@@ -98,12 +98,21 @@
   .popup-sheet{ transform: scale(.90); transform-origin: top center; }
   .logo-drop{ max-height: 26vh; }
 }
+@media (max-width: 768px){
+  .popup-sheet{ transform:none !important; }
+  #bizBackdrop .popup-body{ padding-top:16px !important; }
+}
 
 </style>
 
-<div class="popup-backdrop" role="presentation" id="bizBackdrop">
+<div class="popup-backdrop" role="presentation" id="bizBackdrop" {% if _show_chrome %}hidden{% endif %}>
   <section class="popup-sheet" role="dialog" aria-modal="true" aria-labelledby="popup-title" id="bizSheet">
     <header class="popup-header">
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="bizClosePopup()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
       <h2 id="popup-title" class="popup-title">{{ _('Business') }}</h2>
       <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="bizClosePopup()"></button>
     </header>
@@ -114,6 +123,7 @@
             action="{{ url_for('save_business') }}"
             enctype="multipart/form-data"
             onsubmit="return bizSaveBusinessAndClose(event)">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <div class="grid biz-grid">
           <!-- Logo -->
           <div class="field logo-field" style="grid-column:1/-1">
@@ -206,13 +216,13 @@ function __bizEmbedded(){ return document.body.classList.contains('main-chrome')
 function bizTargetURL(){
   try{
     var target = sessionStorage.getItem('main_url') || '';
-    if (!target) return '{{ url_for("list_sales") }}';
+    if (!target) return '{{ url_for("list_combined") }}';
     var url = new URL(target, location.origin);
     var pth = url.pathname || '';
-    if (pth.startsWith('/settings') || pth.startsWith('/business')) return '{{ url_for("list_sales") }}';
+    if (pth.startsWith('/settings') || pth.startsWith('/business')) return '{{ url_for("list_combined") }}';
     return target;
   }catch(e){
-    return '{{ url_for("list_sales") }}';
+    return '{{ url_for("list_combined") }}';
   }
 }
 
@@ -248,7 +258,8 @@ function bizClosePopup(){
     location.href = bizTargetURL();
   };
 
-  if (!backdrop || !sheet || reduce){ go(); return; }
+  var isMobile = !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
+  if (!backdrop || !sheet || reduce || isMobile){ go(); return; }
 
   backdrop.style.pointerEvents = 'none';
   backdrop.classList.add('leaving');

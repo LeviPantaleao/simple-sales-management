@@ -1,0 +1,950 @@
+# Translations template for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-14 14:30-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: C:/ssm/mailer.py:131
+msgid "Hello"
+msgstr ""
+
+#: C:/ssm/mailer.py:133
+msgid "Use the verification code below to sign in to your account:"
+msgstr ""
+
+#: C:/ssm/mailer.py:134
+msgid ""
+"This code expires in 15 minutes. If you did not try to sign in, you can "
+"safely ignore this email."
+msgstr ""
+
+#: C:/ssm/mailer.py:136
+msgid "Use the verification code below to complete your registration:"
+msgstr ""
+
+#: C:/ssm/mailer.py:137
+msgid ""
+"This code expires in 15 minutes. If you did not request this, you can "
+"safely ignore this email."
+msgstr ""
+
+#: C:/ssm/mailer.py:161 C:/ssm/server.py:721 C:/ssm/server.py:891
+msgid "Email delivery is not configured yet."
+msgstr ""
+
+#: C:/ssm/server.py:476
+msgid "Database not configured."
+msgstr ""
+
+#: C:/ssm/server.py:480
+msgid "Authentication required."
+msgstr ""
+
+#: C:/ssm/server.py:711 C:/ssm/server.py:877 C:/ssm/viewables/login.html:334
+msgid "Database not configured yet."
+msgstr ""
+
+#: C:/ssm/server.py:713 C:/ssm/server.py:879
+msgid "Please complete the human verification."
+msgstr ""
+
+#: C:/ssm/server.py:715 C:/ssm/server.py:745
+msgid "Invalid email or password."
+msgstr ""
+
+#: C:/ssm/server.py:740 C:/ssm/server.py:854 C:/ssm/server.py:911
+#: C:/ssm/server.py:1017
+msgid "Failed to send verification email."
+msgstr ""
+
+#: C:/ssm/server.py:777 C:/ssm/server.py:946
+msgid "A new verification code has been sent to your email."
+msgstr ""
+
+#: C:/ssm/server.py:779 C:/ssm/server.py:948
+msgid "Please wait a few seconds before requesting a new code."
+msgstr ""
+
+#: C:/ssm/server.py:785 C:/ssm/server.py:954
+msgid "Verification code expired. Please request a new code."
+msgstr ""
+
+#: C:/ssm/server.py:787 C:/ssm/server.py:956
+msgid "Too many invalid attempts. Please request a new code."
+msgstr ""
+
+#: C:/ssm/server.py:790 C:/ssm/server.py:959
+msgid "Invalid verification code."
+msgstr ""
+
+#: C:/ssm/server.py:881
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: C:/ssm/server.py:883
+msgid "Password must be at least 6 characters."
+msgstr ""
+
+#: C:/ssm/server.py:885
+msgid "Passwords do not match."
+msgstr ""
+
+#: C:/ssm/server.py:889 C:/ssm/server.py:966
+msgid "An account with this email already exists."
+msgstr ""
+
+#: C:/ssm/server.py:1443 C:/ssm/server.py:2279
+msgid "Light"
+msgstr ""
+
+#: C:/ssm/server.py:1443 C:/ssm/server.py:2279
+msgid "Dark"
+msgstr ""
+
+#: C:/ssm/server.py:1443 C:/ssm/server.py:2278 C:/ssm/server.py:2279
+msgid "Auto"
+msgstr ""
+
+#: C:/ssm/server.py:2420
+msgid "No file"
+msgstr ""
+
+#: C:/ssm/server.py:2426 C:/ssm/server.py:2429
+msgid "Invalid JSON"
+msgstr ""
+
+#: C:/ssm/server.py:2465
+msgid "Missing clients/sales"
+msgstr ""
+
+#: C:/ssm/server.py:2706 C:/ssm/server.py:2796
+msgid "Name is required."
+msgstr ""
+
+#: C:/ssm/server.py:2731
+msgid "Code must have exactly 6 digits (e.g., 012345)."
+msgstr ""
+
+#: C:/ssm/server.py:2764
+msgid "Enter a valid numeric amount (e.g., 1,234.56 or 1.234,56)."
+msgstr ""
+
+#: C:/ssm/server.py:2772
+msgid "Enter a valid final amount (e.g., 1,000.00) or keep 'No Discount'."
+msgstr ""
+
+#: C:/ssm/server.py:2776
+msgid "Final amount cannot be greater than the original amount."
+msgstr ""
+
+#: C:/ssm/server.py:2792
+msgid "Fill the product."
+msgstr ""
+
+#: C:/ssm/server.py:3205 C:/ssm/server.py:3273
+#: C:/ssm/viewables/management.html:4872 C:/ssm/viewables/management.html:4874
+#: C:/ssm/viewables/management.html:5033 C:/ssm/viewables/management.html:5037
+msgid "Failed to save."
+msgstr ""
+
+#: C:/ssm/server.py:3213 C:/ssm/server.py:3934
+msgid "Sale not found."
+msgstr ""
+
+#: C:/ssm/server.py:3221
+msgid "Code must have 6 digits."
+msgstr ""
+
+#: C:/ssm/server.py:3230
+msgid "Nothing to update."
+msgstr ""
+
+#: C:/ssm/server.py:3266
+msgid "Client not found."
+msgstr ""
+
+#: C:/ssm/server.py:3316 C:/ssm/server.py:3977
+msgid "No selection."
+msgstr ""
+
+#: C:/ssm/server.py:3328
+msgid "No matching clients."
+msgstr ""
+
+#: C:/ssm/server.py:3345 C:/ssm/server.py:3441 C:/ssm/server.py:3543
+msgid "Identification"
+msgstr ""
+
+#: C:/ssm/server.py:3346 C:/ssm/server.py:3442 C:/ssm/server.py:3544
+msgid "Date/Hour"
+msgstr ""
+
+#: C:/ssm/server.py:3347 C:/ssm/server.py:3443 C:/ssm/server.py:3545
+#: C:/ssm/viewables/businesspopup.html:174 C:/ssm/viewables/login.html:347
+#: C:/ssm/viewables/management.html:948 C:/ssm/viewables/management.html:3679
+#: C:/ssm/viewables/management.html:3720 C:/ssm/viewables/management.html:3851
+#: C:/ssm/viewables/management.html:3852 C:/ssm/viewables/welcome.html:454
+msgid "Name"
+msgstr ""
+
+#: C:/ssm/server.py:3348 C:/ssm/server.py:3546
+#: C:/ssm/viewables/management.html:953 C:/ssm/viewables/management.html:3683
+#: C:/ssm/viewables/management.html:3724 C:/ssm/viewables/management.html:3859
+#: C:/ssm/viewables/management.html:3860
+msgid "Contact"
+msgstr ""
+
+#: C:/ssm/server.py:3349 C:/ssm/server.py:3547
+#: C:/ssm/viewables/businesspopup.html:184 C:/ssm/viewables/management.html:958
+#: C:/ssm/viewables/management.html:3687 C:/ssm/viewables/management.html:3728
+#: C:/ssm/viewables/management.html:3855 C:/ssm/viewables/management.html:3856
+#: C:/ssm/viewables/welcome.html:464
+msgid "Address"
+msgstr ""
+
+#: C:/ssm/server.py:3350 C:/ssm/server.py:3445 C:/ssm/server.py:3550
+#: C:/ssm/viewables/management.html:885 C:/ssm/viewables/management.html:963
+#: C:/ssm/viewables/management.html:3671 C:/ssm/viewables/management.html:3711
+#: C:/ssm/viewables/management.html:3732 C:/ssm/viewables/management.html:3812
+#: C:/ssm/viewables/management.html:3813 C:/ssm/viewables/management.html:3863
+#: C:/ssm/viewables/management.html:3864
+msgid "Description"
+msgstr ""
+
+#: C:/ssm/server.py:3351 C:/ssm/viewables/base.html:7
+#: C:/ssm/viewables/base.html:1122 C:/ssm/viewables/base.html:1213
+#: C:/ssm/viewables/management.html:2 C:/ssm/viewables/management.html:3321
+#: C:/ssm/viewables/management.html:3328 C:/ssm/viewables/management.html:3695
+#: C:/ssm/viewables/management.html:3736
+msgid "Sales"
+msgstr ""
+
+#: C:/ssm/server.py:3370
+msgid "clients_spreadsheet.csv"
+msgstr ""
+
+#: C:/ssm/server.py:3444 C:/ssm/server.py:3549
+#: C:/ssm/viewables/management.html:852 C:/ssm/viewables/management.html:3659
+#: C:/ssm/viewables/management.html:3703 C:/ssm/viewables/management.html:3784
+#: C:/ssm/viewables/management.html:3786
+msgid "Product"
+msgstr ""
+
+#: C:/ssm/server.py:3446 C:/ssm/server.py:3551
+msgid "Value"
+msgstr ""
+
+#: C:/ssm/server.py:3447 C:/ssm/server.py:3552
+#: C:/ssm/viewables/management.html:875 C:/ssm/viewables/management.html:1003
+#: C:/ssm/viewables/management.html:3801 C:/ssm/viewables/management.html:3827
+msgid "Discount"
+msgstr ""
+
+#: C:/ssm/server.py:3448 C:/ssm/server.py:3553
+#: C:/ssm/viewables/management.html:1009 C:/ssm/viewables/management.html:3832
+msgid "Final Value"
+msgstr ""
+
+#: C:/ssm/server.py:3492
+msgid "sales_spreadsheet.csv"
+msgstr ""
+
+#: C:/ssm/server.py:3548 C:/ssm/viewables/management.html:964
+#: C:/ssm/viewables/management.html:3691
+msgid "Client notes"
+msgstr ""
+
+#: C:/ssm/server.py:3639 C:/ssm/server.py:4004
+msgid "server_receipt"
+msgstr ""
+
+#: C:/ssm/server.py:3641 C:/ssm/server.py:4006
+msgid "receipt"
+msgstr ""
+
+#: C:/ssm/server.py:3854 C:/ssm/viewables/management.html:3606
+msgid "CLIENT"
+msgstr ""
+
+#: C:/ssm/server.py:3858 C:/ssm/viewables/management.html:3607
+#: C:/ssm/viewables/management.html:4587
+msgid "CODE"
+msgstr ""
+
+#: C:/ssm/server.py:3860 C:/ssm/viewables/management.html:3608
+#: C:/ssm/viewables/management.html:4587
+msgid "NAME"
+msgstr ""
+
+#: C:/ssm/server.py:3865 C:/ssm/viewables/management.html:3609
+msgid "SALE"
+msgstr ""
+
+#: C:/ssm/server.py:3869 C:/ssm/viewables/management.html:3610
+#: C:/ssm/viewables/management.html:4587
+msgid "PRODUCT"
+msgstr ""
+
+#: C:/ssm/server.py:3871 C:/ssm/viewables/management.html:3611
+#: C:/ssm/viewables/management.html:4587
+msgid "DESCRIPTION"
+msgstr ""
+
+#: C:/ssm/server.py:3894 C:/ssm/server.py:3905
+#: C:/ssm/viewables/management.html:3612 C:/ssm/viewables/management.html:4587
+msgid "PRICE"
+msgstr ""
+
+#: C:/ssm/server.py:3918
+msgid "Date"
+msgstr ""
+
+#: C:/ssm/server.py:3999
+msgid "No matching sales."
+msgstr ""
+
+#: C:/ssm/viewables/base.html:6 C:/ssm/viewables/base.html:1132
+#: C:/ssm/viewables/base.html:1221 C:/ssm/viewables/management.html:2
+#: C:/ssm/viewables/management.html:3320 C:/ssm/viewables/management.html:3327
+msgid "Clients"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:8 C:/ssm/viewables/base.html:16
+#: C:/ssm/viewables/base.html:1111 C:/ssm/viewables/base.html:1204
+#: C:/ssm/viewables/management.html:2 C:/ssm/viewables/management.html:3409
+#: C:/ssm/viewables/management.html:3414 C:/ssm/viewables/management.html:3426
+#: C:/ssm/viewables/management.html:3431 C:/ssm/viewables/management.html:3537
+#: C:/ssm/viewables/management.html:3648
+msgid "All"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:9 C:/ssm/viewables/base.html:1144
+#: C:/ssm/viewables/base.html:1231 C:/ssm/viewables/management.html:2
+msgid "New Sale"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:10 C:/ssm/viewables/base.html:1181
+#: C:/ssm/viewables/settings.html:2 C:/ssm/viewables/settingspopup.html:74
+msgid "Settings"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:11 C:/ssm/viewables/base.html:1148
+#: C:/ssm/viewables/base.html:1150 C:/ssm/viewables/base.html:1165
+#: C:/ssm/viewables/business.html:3 C:/ssm/viewables/businesspopup.html:116
+#: C:/ssm/viewables/welcome.html:339
+msgid "Business"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:12 C:/ssm/viewables/login.html:2
+#: C:/ssm/viewables/login.html:326 C:/ssm/viewables/login.html:416
+msgid "Sign In"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:13 C:/ssm/viewables/login.html:2
+#: C:/ssm/viewables/login.html:328
+msgid "Create Account"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:14 C:/ssm/viewables/verify_email.html:3
+msgid "Verify Email"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:15 C:/ssm/viewables/verify_email.html:3
+msgid "Verify Sign In"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:1092
+msgid "Toggle menu"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:1173 C:/ssm/viewables/settingspopup.html:154
+msgid "Sign Out"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:1196 C:/ssm/viewables/management.html:3618
+#: C:/ssm/viewables/management.html:3620
+msgid "Navigation"
+msgstr ""
+
+#: C:/ssm/viewables/base.html:1246 C:/ssm/viewables/management.html:3470
+#: C:/ssm/viewables/management.html:3496 C:/ssm/viewables/management.html:3517
+msgid "(Blank)"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:111 C:/ssm/viewables/management.html:916
+#: C:/ssm/viewables/management.html:921 C:/ssm/viewables/management.html:998
+#: C:/ssm/viewables/management.html:3561 C:/ssm/viewables/management.html:3643
+#: C:/ssm/viewables/management.html:3766 C:/ssm/viewables/management.html:3822
+#: C:/ssm/viewables/settingspopup.html:69
+#: C:/ssm/viewables/verify_email.html:255 C:/ssm/viewables/welcome.html:480
+msgid "Back"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:117 C:/ssm/viewables/management.html:923
+#: C:/ssm/viewables/management.html:1004 C:/ssm/viewables/management.html:3567
+#: C:/ssm/viewables/management.html:3649 C:/ssm/viewables/management.html:3772
+#: C:/ssm/viewables/management.html:3828 C:/ssm/viewables/settingspopup.html:75
+msgid "Close"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:129
+#: C:/ssm/viewables/businesspopup.html:134 C:/ssm/viewables/welcome.html:415
+#: C:/ssm/viewables/welcome.html:420
+msgid "Logo"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:145
+#: C:/ssm/viewables/businesspopup.html:151
+#: C:/ssm/viewables/management.html:3585 C:/ssm/viewables/management.html:3590
+#: C:/ssm/viewables/welcome.html:431 C:/ssm/viewables/welcome.html:436
+msgid "Add"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:154
+#: C:/ssm/viewables/management.html:3592 C:/ssm/viewables/welcome.html:439
+msgid "Remove image"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:160 C:/ssm/viewables/management.html:878
+#: C:/ssm/viewables/management.html:3597 C:/ssm/viewables/management.html:3804
+#: C:/ssm/viewables/welcome.html:444
+msgid "Remove"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:175 C:/ssm/viewables/welcome.html:455
+msgid "ACME Co."
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:179 C:/ssm/viewables/welcome.html:459
+msgid "Phone"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:180 C:/ssm/viewables/welcome.html:460
+msgid "(00) 0000-0000"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:185 C:/ssm/viewables/welcome.html:465
+msgid "123 Main St"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:189 C:/ssm/viewables/welcome.html:469
+msgid "Tax ID"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:190 C:/ssm/viewables/welcome.html:470
+msgid "000000000"
+msgstr ""
+
+#: C:/ssm/viewables/businesspopup.html:195
+#: C:/ssm/viewables/businesspopup.html:199
+#: C:/ssm/viewables/management.html:3875 C:/ssm/viewables/management.html:3879
+#: C:/ssm/viewables/management.html:3882 C:/ssm/viewables/management.html:3886
+msgid "Save"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:303 C:/ssm/viewables/settingspopup.html:85
+#: C:/ssm/viewables/verify_email.html:217 C:/ssm/viewables/welcome.html:377
+msgid "Language"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:316
+msgid "Create your account to sync your sales and clients."
+msgstr ""
+
+#: C:/ssm/viewables/login.html:318
+msgid "Sign in to access your sales, clients and receipts."
+msgstr ""
+
+#: C:/ssm/viewables/login.html:324 C:/ssm/viewables/settingspopup.html:151
+msgid "Account"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:335
+msgid ""
+"Connect a PostgreSQL database (DATABASE_URL) in Vercel Storage to enable "
+"accounts and cloud sync."
+msgstr ""
+
+#: C:/ssm/viewables/login.html:348
+msgid "Your name or business"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:351 C:/ssm/viewables/login.html:389
+msgid "Email"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:352 C:/ssm/viewables/login.html:390
+msgid "you@example.com"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:355 C:/ssm/viewables/login.html:393
+msgid "Password"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:359
+msgid "Confirm Password"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:365 C:/ssm/viewables/login.html:377
+#: C:/ssm/viewables/login.html:399 C:/ssm/viewables/login.html:411
+msgid "I am not a robot"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:366 C:/ssm/viewables/login.html:400
+msgid "Verifying…"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:367 C:/ssm/viewables/login.html:401
+msgid "Verified"
+msgstr ""
+
+#: C:/ssm/viewables/login.html:368 C:/ssm/viewables/login.html:402
+msgid "Verification failed. Try again."
+msgstr ""
+
+#: C:/ssm/viewables/login.html:382
+msgid "Continue"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:847 C:/ssm/viewables/management.html:3648
+#: C:/ssm/viewables/management.html:3700
+msgid "Sale"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:854
+msgid "Product or service"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:859 C:/ssm/viewables/management.html:3667
+#: C:/ssm/viewables/management.html:3707 C:/ssm/viewables/management.html:3791
+msgid "Amount"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:877 C:/ssm/viewables/management.html:1017
+#: C:/ssm/viewables/management.html:1021 C:/ssm/viewables/management.html:3803
+#: C:/ssm/viewables/management.html:3837 C:/ssm/viewables/management.html:3841
+msgid "Change"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:886
+msgid "Details"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:900 C:/ssm/viewables/management.html:905
+msgid "Sell"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:922 C:/ssm/viewables/management.html:1362
+#: C:/ssm/viewables/management.html:1375 C:/ssm/viewables/management.html:3648
+#: C:/ssm/viewables/management.html:3663 C:/ssm/viewables/management.html:3676
+msgid "Client"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:926 C:/ssm/viewables/management.html:934
+#: C:/ssm/viewables/management.html:2414 C:/ssm/viewables/management.html:2423
+msgid "Search"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:941
+msgid "No clients"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:949
+msgid "Client name"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:954
+msgid "Phone or email"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:959
+msgid "Street & number"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:968 C:/ssm/viewables/management.html:973
+msgid "Register client"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:1223
+msgid "New client"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:1224
+msgid "Tap to add"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2427 C:/ssm/viewables/management.html:2434
+msgid "Actions"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2435
+msgid "Export spreadsheet"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2440 C:/ssm/viewables/management.html:2484
+#: C:/ssm/viewables/settingspopup.html:165
+msgid "Export"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2444
+msgid "Print receipt"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2450 C:/ssm/viewables/management.html:2515
+msgid "Print"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2454 C:/ssm/viewables/management.html:2462
+#: C:/ssm/viewables/management.html:2537
+msgid "Delete"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2465 C:/ssm/viewables/management.html:2470
+#: C:/ssm/viewables/management.html:2567 C:/ssm/viewables/management.html:3771
+msgid "Edit"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2485 C:/ssm/viewables/management.html:3246
+#: C:/ssm/viewables/management.html:3299
+msgid "Select items to export."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2489 C:/ssm/viewables/management.html:2542
+msgid "Selected count"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2490 C:/ssm/viewables/management.html:2491
+#: C:/ssm/viewables/management.html:2543 C:/ssm/viewables/management.html:2544
+msgid "Select all"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2494 C:/ssm/viewables/management.html:2519
+#: C:/ssm/viewables/management.html:2547 C:/ssm/viewables/management.html:2571
+#: C:/ssm/viewables/management.html:3539
+#: C:/ssm/viewables/settingspopup.html:201
+msgid "Cancel"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2500 C:/ssm/viewables/management.html:2553
+#: C:/ssm/viewables/management.html:3545
+#: C:/ssm/viewables/settingspopup.html:202
+msgid "Confirm"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2516 C:/ssm/viewables/management.html:3300
+msgid "Select a sale to print."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2538 C:/ssm/viewables/management.html:3247
+#: C:/ssm/viewables/management.html:3298
+msgid "Select items to delete."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:2568 C:/ssm/viewables/management.html:3297
+msgid "Select an item in the list to edit."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3315 C:/ssm/viewables/management.html:3322
+msgid "Gross"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3316 C:/ssm/viewables/management.html:3323
+msgid "Final"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3342 C:/ssm/viewables/management.html:3383
+msgid "Order"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3342 C:/ssm/viewables/management.html:3347
+#: C:/ssm/viewables/management.html:3386 C:/ssm/viewables/management.html:3392
+msgid "Ascending"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3342 C:/ssm/viewables/management.html:3352
+#: C:/ssm/viewables/management.html:3394 C:/ssm/viewables/management.html:3400
+msgid "Descending"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3373
+msgid "Filters"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3406
+msgid "Month"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3423
+msgid "Year"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3456 C:/ssm/viewables/management.html:3478
+#: C:/ssm/viewables/management.html:4197
+msgid "No sales yet"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3472 C:/ssm/viewables/management.html:3498
+#: C:/ssm/viewables/management.html:3519
+msgid "Select"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3504 C:/ssm/viewables/management.html:4942
+msgid "No clients yet"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3529
+msgid "Back to top"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3566
+msgid "Receipt"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3599
+msgid "Receipt image"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3602
+msgid "STORE NAME (e.g., Example Optics)"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3603
+msgid "PHONE: (00) 0000-0000"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3604
+msgid "ADDRESS (e.g., Example St, 123)"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3605
+msgid "TAX ID: 00.000.000/0000-00"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3626 C:/ssm/viewables/management.html:3632
+msgid "Generate PDF"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3744
+msgid "Code"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:3745
+msgid "Date/Time"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:4153 C:/ssm/viewables/management.html:4157
+msgid "Failed to delete."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:4173 C:/ssm/viewables/management.html:4177
+msgid "Failed to generate spreadsheet."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:4576
+msgid "TAX ID"
+msgstr ""
+
+#: C:/ssm/viewables/management.html:4895
+msgid "Could not generate the PDF."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:4901
+msgid "Failed to save the PDF."
+msgstr ""
+
+#: C:/ssm/viewables/management.html:4906
+msgid "Failed to generate the PDF."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:82
+msgid "Appearance"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:97 C:/ssm/viewables/welcome.html:387
+msgid "Theme"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:126
+msgid "Directories"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:129
+msgid "Data directory"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:132
+#: C:/ssm/viewables/settingspopup.html:141 C:/ssm/viewables/welcome.html:404
+msgid "Open"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:133
+#: C:/ssm/viewables/settingspopup.html:142 C:/ssm/viewables/welcome.html:405
+msgid "Choose…"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:138 C:/ssm/viewables/welcome.html:399
+msgid "Explorer directory"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:161
+msgid "Data"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:169
+msgid "Import"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:174
+msgid "Reset"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:194
+msgid "Reset all data"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:198
+msgid ""
+"Deletes all sales, clients and business data and restarts the initial "
+"setup. This cannot be undone."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:350
+#: C:/ssm/viewables/settingspopup.html:389
+#: C:/ssm/viewables/settingspopup.html:425
+#: C:/ssm/viewables/settingspopup.html:434
+#: C:/ssm/viewables/settingspopup.html:439
+#: C:/ssm/viewables/settingspopup.html:550
+#: C:/ssm/viewables/settingspopup.html:600
+msgid "Saved"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:375
+#: C:/ssm/viewables/settingspopup.html:529
+#: C:/ssm/viewables/settingspopup.html:583
+#: C:/ssm/viewables/settingspopup.html:698
+msgid "Saving…"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:441
+#: C:/ssm/viewables/settingspopup.html:534
+#: C:/ssm/viewables/settingspopup.html:554
+#: C:/ssm/viewables/settingspopup.html:565
+#: C:/ssm/viewables/settingspopup.html:595
+#: C:/ssm/viewables/settingspopup.html:605
+#: C:/ssm/viewables/settingspopup.html:702
+#: C:/ssm/viewables/settingspopup.html:708
+msgid "Failed to save"
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:475 C:/ssm/viewables/welcome.html:971
+msgid "Enter a valid directory."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:480 C:/ssm/viewables/welcome.html:973
+msgid "Could not open in Explorer."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:482
+msgid "Explorer integration is unavailable outside the desktop app."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:484
+msgid "Error opening the directory."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:492 C:/ssm/viewables/welcome.html:986
+msgid "Folder selection is only available in the desktop app."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:513
+msgid "Error choosing the directory."
+msgstr ""
+
+#: C:/ssm/viewables/settingspopup.html:560
+msgid "Downloading…"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:226
+msgid "Verify your sign in"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:226
+msgid "Verify your email"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:228
+msgid "Enter the 6-digit code sent to"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:243
+msgid "Verification code"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:248
+msgid "Confirm & Sign In"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:248
+msgid "Confirm & Finish"
+msgstr ""
+
+#: C:/ssm/viewables/verify_email.html:253
+msgid "Resend code"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:2 C:/ssm/viewables/welcome.html:326
+msgid "Welcome"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:327
+msgid "Set up your management to get started."
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:331
+msgid "Setup steps"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:333
+msgid "Introduction"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:336
+msgid "Preferences"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:369
+msgid ""
+"Keeps clients and sales in one place, with quick search, JSON "
+"import/export, and 58 mm PDF receipts that carry your business name and "
+"logo."
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:401
+msgid "Choose a folder…"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:481
+msgid "Skip"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:484
+msgid "Next"
+msgstr ""
+
+#: C:/ssm/viewables/welcome.html:485
+msgid "Finish"
+msgstr ""
+

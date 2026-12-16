@@ -1,35 +1,22 @@
-# Ambientes e dependencias (reconstruiveis)
+# Python virtual environments & caches
 .venv/
 venv/
-node_modules/
-
-# Artefatos de build do PyInstaller
-build/
-dist/
-
-# Saida do Inno Setup (instalador vai como asset de Release)
-installer_output/
-
-# Bytecode Python
 __pycache__/
 *.py[cod]
 
-# Dados reais do negocio - NUNCA versionar
+# Local data & databases (never commit)
 data/
 *.db
 *.sqlite3
 
-# Traducoes compiladas (Babel)
-*.mo
-
-# Binario de terceiro - baixar conforme instrucoes do README
-tools/*.exe
-
-# Configuracao local e segredos
+# Environment files & secrets
 .env
+.env*
+!.env.example
+.vercel/
 *.local.json
 
-# Sistema operacional e editores
+# OS & editor files
 Thumbs.db
 desktop.ini
 .DS_Store

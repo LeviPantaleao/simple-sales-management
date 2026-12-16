@@ -63,15 +63,21 @@
 #resetConfirm .popup-body p{ margin:0; color:var(--muted); line-height:1.4; }
 </style>
 
-<div class="popup-backdrop" id="stBackdrop">
+<div class="popup-backdrop" id="stBackdrop" {% if _show_chrome %}hidden{% endif %}>
   <section class="popup-sheet" id="stSheet">
     <header class="popup-header">
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="closePopup()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
       <h2 class="popup-title">{{ _('Settings') }}</h2>
       <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="closePopup()"></button>
     </header>
 
     <div class="popup-body" id="stBody">
       <form id="settingsForm" method="post" action="{{ url_for('save_settings') }}" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <!-- Aparência -->
         <section class="group">
           <div class="legend">{{ _('Appearance') }}</div>
@@ -80,15 +86,12 @@
               <label for="preferred_locale">{{ _('Language') }}</label>
               {% set __pl = (SETTINGS.preferred_locale if SETTINGS is defined else '') %}
               {% if (not __pl) or (__pl == 'auto') %}
-                {% set __tag = ((current_lang_tag() if current_lang_tag is defined else 'en')|lower) %}
-                {% if __tag.startswith('pt') %}{% set __pl = 'pt_BR' %}
-                {% elif __tag.startswith('es') %}{% set __pl = 'es' %}
-                {% else %}{% set __pl = 'en' %}{% endif %}
+                {% set __pl = ((current_lang_tag() if current_lang_tag is defined else 'en')|replace('-','_')) %}
               {% endif %}
               <select id="preferred_locale" name="preferred_locale">
-                <option value="en" {% if __pl=='en' %}selected{% endif %}>English</option>
-                <option value="pt_BR" {% if __pl=='pt_BR' %}selected{% endif %}>Português (Brasil)</option>
-                <option value="es" {% if __pl=='es' %}selected{% endif %}>Español</option>
+                {% for code, label in LANGUAGE_CHOICES %}
+                  <option value="{{ code }}" {% if __pl == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
               </select>
             </div>
             <div class="field">
@@ -96,7 +99,7 @@
               {% set __tm = (SETTINGS.theme_mode if SETTINGS is defined else '') %}
               <select id="theme_mode" name="theme_mode" data-stored="{{ __tm|e }}">
                 {% for val, label in THEME_CHOICES if val != 'auto' %}
-                  <option value="{{ val }}" {% if (__tm == val) %}selected{% endif %}>{{ _(label) }}</option>
+                  <option value="{{ val }}" {% if (__tm == val) %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
               </select>
               <script>
@@ -118,28 +121,16 @@
           </div>
         </section>
 
-        <!-- Diretórios -->
+        {% if CURRENT_USER %}
+        <!-- Conta (modo nuvem) -->
         <section class="group">
-          <div class="legend">{{ _('Directories') }}</div>
-
-          <div class="field" style="grid-column:1/-1">
-            <label for="data_dir">{{ _('Data directory') }}</label>
-            <div class="grid" style="grid-template-columns:1fr auto auto;gap:8px">
-              <input type="text" id="data_dir" name="data_dir" value="{{ SETTINGS.data_dir }}" readonly>
-              <button type="button" class="secondary" data-nosave-on-blur onclick="openDir('data_dir')">{{ _('Open') }}</button>
-              <button type="button" class="secondary" onclick="chooseDir('data_dir')">{{ _('Choose…') }}</button>
-            </div>
-          </div>
-
-          <div class="field" style="grid-column:1/-1">
-            <label for="explorer_dir">{{ _('Explorer directory') }}</label>
-            <div class="grid" style="grid-template-columns:1fr auto auto;gap:8px">
-              <input type="text" id="explorer_dir" name="explorer_dir" value="{{ SETTINGS.explorer_dir }}" readonly>
-              <button type="button" class="secondary" data-nosave-on-blur onclick="openDir('explorer_dir')">{{ _('Open') }}</button>
-              <button type="button" class="secondary" onclick="chooseDir('explorer_dir')">{{ _('Choose…') }}</button>
-            </div>
+          <div class="legend">{{ _('Account') }}</div>
+          <div class="data-row" style="justify-content:space-between">
+            <span style="color:var(--muted);font-size:.92rem">{{ CURRENT_USER.name ~ ' · ' if CURRENT_USER.name else '' }}{{ CURRENT_USER.email }}</span>
+            <a href="{{ url_for('logout') }}" class="secondary" style="text-decoration:none">{{ _('Sign Out') }}</a>
           </div>
         </section>
+        {% endif %}
 
         <!-- Dados (Export/Import/Reset) -->
         <section class="group">
@@ -221,62 +212,7 @@ function __normSlashes(p){
     return s;
   }catch(e){ return String(p || ''); }
 }
-function __withSSMDataSuffix(p){
-  const s = __normSlashes(p);
-  if(!s) return '';
-  const suffix = '/SimpleSalesManagement/data';
-  return s.toLowerCase().endsWith(suffix.toLowerCase()) ? s : (s + suffix);
-}
-function __normalizeDirField(id){
-  try{
-    const el = $(id);
-    if(!el) return;
-    if(id === 'data_dir') el.value = __withSSMDataSuffix(el.value);
-    else el.value = __normSlashes(el.value);
-  }catch(_e){}
-}
-
-
-/* ===== Integração Desktop: __desktopApi() vem de app-common.js (evita duplicação) ===== */
-
-/* aplica tema no Electron (main process) + (opcional) no front, sem depender só de reload */
-async function __applyThemeDesktop(mode){
-  try{
-    const api = __desktopApi();
-    if(api && typeof api.apply_theme_mode === 'function'){
-      await api.apply_theme_mode(mode, null);
-      return true;
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-/* aplica idioma no Electron (título + rota /i18n/set) sem precisar reload “cego” */
-async function __applyLangDesktop(tag){
-  try{
-    const api = __desktopApi();
-    if(api && typeof api.apply_language === 'function'){
-      await api.apply_language(tag);
-      return true;
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-
-/* aplica diretório padrão do Explorer no Electron (diálogo de salvar/baixar) */
-async function __applyExplorerDirDesktop(dir){
-  try{
-    const api = __desktopApi();
-    if(api && typeof api.set_explorer_dir === 'function'){
-      await api.set_explorer_dir(dir);
-      return true;
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-/* ===== Captura / persiste URL de retorno (sales / clients / sale) ===== */
+/* ===== Captura / persiste URL de retorno (all / sales / clients / sale / ai) ===== */
 (function(){
   try{
     const KEY='stReturnUrl';
@@ -305,7 +241,7 @@ async function __applyExplorerDirDesktop(dir){
       const ru = new URL(ref);
       if(ru.origin === location.origin){
         const p = (ru.pathname || '');
-        if (/(^|\/)(sale|sales|clients)(\/|$)/i.test(p)){
+        if (/(^|\/)(all|combined|sale|sales|clients|ai)(\/|$)/i.test(p)){
           setIfValid(ru.pathname + ru.search + ru.hash);
         }
       }
@@ -316,9 +252,15 @@ async function __applyExplorerDirDesktop(dir){
 function __getReturnUrl(){
   try{
     const v = sessionStorage.getItem('stReturnUrl');
-    if(v) return v;
+    if(v){
+      const u = new URL(v, location.origin);
+      const p = (u.pathname || '');
+      if(u.origin === location.origin && !p.startsWith('/settings') && !p.startsWith('/business')){
+        return v;
+      }
+    }
   }catch(_){}
-  return '{{ url_for("list_sales") }}';
+  return '{{ url_for("list_combined") }}';
 }
 
 /* Mostrar 'Saved' pós-reload (fallback quando precisar reload) */
@@ -352,40 +294,40 @@ document.addEventListener('pointerdown', function(e){
     if(inflight){ try{ await inflight; }catch(_){ } }
 
     setHint('{{ _("Saving…") }}');
-    __normalizeDirField('data_dir');
-    __normalizeDirField('explorer_dir');
     const fd = new FormData(form);
+    if(reason !== 'lang'){
+      fd.delete('preferred_locale');
+    }
 
     inflight = fetch(form.action,{method:'POST',body:fd,credentials:'same-origin'})
       .then(async ()=>{
-        // Tema: tenta aplicar no Desktop, e só recarrega se a API não existir
         if(reason === 'theme'){
           const mode = (val('theme_mode') || 'dark').toLowerCase();
-          const ok = await __applyThemeDesktop(mode);
-          setHint('{{ _("Saved") }}');
-
-          if(!ok){
-            try{ sessionStorage.setItem('showSavedHint','1'); }catch(_){}
-            location.reload();
+          if(typeof window.__setThemeMode === 'function'){
+            window.__setThemeMode(mode);
+            setHint('{{ _("Saved") }}');
             return;
           }
+          try{ sessionStorage.setItem('showSavedHint','1'); }catch(_){}
+          location.reload();
           return;
         }
 
-        // Idioma: igual ao tema — não recria nem navega a janela. Ajusta o
-        // cookie `lang` (tem prioridade no servidor, ver _select_locale),
-        // sincroniza o título da janela no desktop e recarrega SÓ o
-        // conteúdo, reabrindo este popup e preservando o scroll da lista —
-        // pro usuário o popup nunca "fecha" nem "recarrega o programa".
         if(reason === 'lang'){
-          const tag = (val('preferred_locale') || 'en');
+          const tag = (val('preferred_locale') || 'auto');
 
           try{
-            document.cookie = 'lang=' + encodeURIComponent(tag) +
-              '; path=/; max-age=' + (60*60*24*365) + '; samesite=Lax';
+            document.cookie = 'lang=; path=/; max-age=0; samesite=Lax';
+            if(tag === 'auto'){
+              document.cookie = 'ssm_lang=; path=/; max-age=0; samesite=Lax';
+              document.cookie = 'ssm_lang_manual=; path=/; max-age=0; samesite=Lax';
+              try{ sessionStorage.removeItem('ssm_auto_lang_v2'); }catch(_){}
+            }else{
+              document.cookie = 'ssm_lang=' + encodeURIComponent(tag) +
+                '; path=/; max-age=' + (60*60*24*365) + '; samesite=Lax';
+              document.cookie = 'ssm_lang_manual=1; path=/; max-age=' + (60*60*24*365) + '; samesite=Lax';
+            }
           }catch(_){}
-
-          await __applyLangDesktop(tag); // no desktop, só atualiza o título
 
           try{ sessionStorage.setItem('showSavedHint','1'); }catch(_){}
           try{ sessionStorage.setItem('stReopenAfterReload','1'); }catch(_){}
@@ -395,92 +337,20 @@ document.addEventListener('pointerdown', function(e){
           return;
         }
 
-        // Explorer dir: atualiza o defaultPath do "Salvar como" no Desktop
-        if(reason === 'explorer'){
-          const dir = (val('explorer_dir') || '');
-          await __applyExplorerDirDesktop(dir);
-          setHint('{{ _("Saved") }}');
-          return;
-        }
-
-        // Outros (data_dir etc.)
         setHint('{{ _("Saved") }}');
       })
       .catch(()=> setHint('{{ _("Failed to save") }}'))
       .finally(()=>{ setTimeout(()=>setHint(''),1600); inflight=null; });
   }
 
-  function debounceSaveOther(){ if(saveTimer)clearTimeout(saveTimer); saveTimer=setTimeout(()=>submitForm('other'),420); }
-function debounceSaveExplorer(){ if(saveTimer)clearTimeout(saveTimer); saveTimer=setTimeout(()=>submitForm('explorer'),420); }
-
   const themeSel = $('theme_mode');
   const langSel  = $('preferred_locale');
-  const dataDir  = $('data_dir');
-  const expDir   = $('explorer_dir');
 
   if(themeSel) themeSel.addEventListener('change', ()=>submitForm('theme'));
   if(langSel)  langSel.addEventListener('change',  ()=>submitForm('lang'));
 
-  function bindAutoSave(el, reason, deb){
-    if(!el) return;
-    el.addEventListener('input', deb);
-    el.addEventListener('change', ()=>submitForm(reason));
-    el.addEventListener('blur', ()=>{
-      if (window.__suppressNextBlurSave){ window.__suppressNextBlurSave=false; return; }
-      submitForm(reason);
-    });
-  }
-
-  bindAutoSave(dataDir, 'other', debounceSaveOther);
-  bindAutoSave(expDir,  'explorer', debounceSaveExplorer);
-
   window.__settingsAutoSave = (reason)=>submitForm(reason || 'other');
 })();
-
-/* ===== Integração Desktop ===== */
-async function openDir(id){
-  const p = val(id);
-  if(!p){ alert('{{ _("Enter a valid directory.") }}'); return; }
-  try{
-    const api = __desktopApi();
-    if(api && typeof api.open_directory === 'function'){
-      const ok = await api.open_directory(p);
-      if(!ok) alert('{{ _("Could not open in Explorer.") }}');
-    }else{
-      alert('{{ _("Explorer integration is unavailable outside the desktop app.") }}');
-    }
-  }catch(e){ console.error(e); alert('{{ _("Error opening the directory.") }}'); }
-}
-
-async function chooseDir(id){
-  const cur = val(id);
-  try{
-    const api = __desktopApi();
-    if(!(api && typeof api.choose_directory === 'function')){
-      alert('{{ _("Folder selection is only available in the desktop app.") }}');
-      return;
-    }
-
-    const chosen = await api.choose_directory(cur);
-    if(!chosen) return; // cancelado
-
-    const el = $(id);
-    if(el){
-      if(id === 'data_dir') el.value = __withSSMDataSuffix(chosen);
-      else el.value = __normSlashes(chosen);
-      try{ el.focus(); }catch(_){}
-    }
-
-    __normalizeDirField(id);
-
-    if (typeof window.__settingsAutoSave === 'function'){
-      window.__settingsAutoSave(id === 'explorer_dir' ? 'explorer' : 'other');
-    }
-  }catch(e){
-    console.error(e);
-    alert('{{ _("Error choosing the directory.") }}');
-  }
-}
 
 /* ===== Data tools ===== */
 function __download(url, filename){
@@ -506,24 +376,6 @@ async function exportData(){
     const filename = j.filename || 'data.json';
     const url = j.download_url;
 
-    // ✅ Desktop (Electron): certeza de “salvou” ou “cancelou”
-    const api = __desktopApi();
-    if(api && typeof api.save_as_from_url === 'function'){
-      const res = await api.save_as_from_url(url, filename);
-      if(res && res.canceled){
-        setHint(''); // cancelou
-        return;
-      }
-      if(res && res.ok){
-        setHint('{{ _("Saved") }}'); // ✅ só aqui
-        setTimeout(()=>setHint(''),1600);
-        return;
-      }
-      setHint('{{ _("Failed to save") }}');
-      return;
-    }
-
-    // Fallback (browser): não tem como saber se salvou/cancelou
     __download(url, filename);
     setHint('{{ _("Downloading…") }}');
     setTimeout(()=>setHint(''),1600);
@@ -717,7 +569,8 @@ function closePopup(){
   if(bd) bd.classList.add('is-closing');
   const embedded = __stEmbedded();
 
-  const ms = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320;
+  const isMobile = !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
+  const ms = (isMobile || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) ? 0 : 320;
   setTimeout(()=>{
     __closing=false;
     if(embedded){

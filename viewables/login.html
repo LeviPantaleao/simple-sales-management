@@ -1,0 +1,752 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Create Account') if auth_mode == 'register' else _('Sign In') }}{% endblock %}
+
+{% block head %}
+<style>
+html.popup-host, html.popup-host body{
+  height:100%;
+  overflow:hidden !important;
+}
+
+.popup-host .app{
+  padding:0 !important;
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden !important;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  width:100%;
+  max-width:none !important;
+  margin:0 !important;
+}
+
+/* ===== Unified Auth Topbar (matches landing.html on desktop, app topbar on mobile) ===== */
+.auth-topbar{
+  position:sticky;
+  top:0;
+  z-index:1200;
+  width:100%;
+  backdrop-filter:saturate(130%) blur(12px);
+  -webkit-backdrop-filter:saturate(130%) blur(12px);
+  background:color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom:1px solid var(--border);
+  flex:0 0 auto;
+}
+.auth-topbar-inner{
+  max-width:1120px;
+  margin:0 auto;
+  height:64px;
+  padding:0 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+
+.auth-stage{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:28px 20px;
+}
+
+.auth-card{
+  margin:auto 0;
+  flex:0 0 auto;
+  width:min(440px, 94vw);
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+
+.auth-head{
+  padding:22px 24px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.auth-brand{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+
+.auth-title{
+  margin:0;
+  font-size:1.45rem;
+  font-weight:900;
+  letter-spacing:.2px;
+  color:var(--text);
+}
+
+.auth-sub{
+  margin:0;
+  font-size:.92rem;
+  color:var(--muted);
+  line-height:1.4;
+}
+
+.auth-left{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+
+.auth-home-link{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  text-decoration:none;
+  color:var(--text);
+  font-family:"Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size:1.18rem;
+  font-weight:600;
+  letter-spacing:-.02em;
+  line-height:1;
+}
+
+.auth-mob-brand{
+  display:none;
+  color:var(--text);
+  font-family:"Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size:1.18rem;
+  font-weight:600;
+  letter-spacing:-.02em;
+  line-height:1;
+  user-select:none;
+  pointer-events:none;
+}
+
+.auth-back-link{
+  display:none;
+  width:38px;
+  height:38px;
+  border-radius:10px;
+  align-items:center;
+  justify-content:center;
+  color:var(--text);
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .15s ease;
+}
+.auth-back-link:hover,
+.auth-back-link:active{
+  background:var(--hover-bg);
+}
+.auth-back-link svg{
+  width:22px;
+  height:22px;
+  display:block;
+}
+
+/* ===== Flag Language Picker (identical to landing.html, borderless trigger) ===== */
+.auth-lang-wrap{ position:relative; }
+.auth-lang-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:36px;
+  padding:0 8px;
+  border-radius:8px;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font-size:.84rem;
+  font-weight:700;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .15s ease;
+}
+.auth-lang-btn:hover{ background:var(--hover-bg); }
+.auth-lang-flag{
+  display:block;
+  width:20px;
+  height:14px;
+  border-radius:2.5px;
+  overflow:hidden;
+  flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(128,128,128,.25);
+}
+.auth-lang-chev{
+  width:14px;
+  height:14px;
+  color:var(--muted);
+  transition:transform .16s ease;
+  flex:0 0 auto;
+}
+.auth-lang-wrap.open .auth-lang-chev{ transform:rotate(180deg); }
+.auth-lang-menu{
+  position:absolute;
+  top:calc(100% + 8px);
+  right:0;
+  min-width:190px;
+  padding:6px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--card);
+  box-shadow:var(--shadow-strong);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  z-index:1300;
+  opacity:0;
+  transform:translateY(-4px) scale(.98);
+  pointer-events:none;
+  transition:opacity .14s ease, transform .14s ease;
+}
+.auth-lang-wrap.open .auth-lang-menu{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.auth-lang-opt{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  padding:8px 10px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--text);
+  font-size:.86rem;
+  font-weight:600;
+  text-align:left;
+  cursor:pointer;
+  transition:background .12s ease;
+}
+.auth-lang-opt:hover{ background:var(--hover-bg); }
+.auth-lang-opt.active{
+  background:color-mix(in srgb, var(--accent) 16%, transparent);
+  color:var(--text);
+  font-weight:700;
+}
+
+.auth-tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  padding:14px 24px 0;
+}
+
+.auth-tab{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:9px 12px;
+  border-radius:var(--radius-md);
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-weight:800;
+  font-size:.92rem;
+  text-decoration:none;
+  transition:border-color .15s ease, background .15s ease;
+}
+
+.auth-tab:hover{
+  background:var(--hover-bg);
+}
+
+.auth-tab.active{
+  background:color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color:color-mix(in srgb, var(--accent) 45%, transparent);
+  color:var(--text);
+}
+
+.auth-body{
+  padding:18px 24px 24px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+.auth-alert{
+  padding:10px 12px;
+  border-radius:var(--radius-md);
+  font-size:.9rem;
+  line-height:1.4;
+  border:1px solid rgba(239,68,68,.4);
+  background:rgba(185,28,28,.14);
+  color:#f87171;
+}
+
+html:not(.dark) .auth-alert{
+  color:#b91c1c;
+}
+
+.auth-notice{
+  padding:10px 12px;
+  border-radius:var(--radius-md);
+  font-size:.86rem;
+  line-height:1.45;
+  border:1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background:color-mix(in srgb, var(--accent) 12%, transparent);
+  color:var(--text);
+}
+
+.auth-form{
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+}
+
+.auth-field{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+.auth-field label{
+  font-size:.88rem;
+  font-weight:700;
+  color:var(--text);
+}
+
+.auth-field input{
+  width:100%;
+  box-sizing:border-box;
+  padding:10px 12px;
+  border-radius:var(--radius-md);
+  border:1px solid var(--input-border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:.96rem;
+  outline:none;
+  transition:border-color .15s ease;
+}
+
+.auth-field input:focus{
+  border-color:var(--accent);
+}
+
+.auth-submit{
+  margin-top:4px;
+  width:100%;
+  padding:11px 16px;
+  border-radius:var(--radius-md);
+  border:1px solid transparent;
+  background:var(--accent);
+  color:var(--paper);
+  font-weight:800;
+  font-size:.98rem;
+  cursor:pointer;
+  transition:filter .15s ease;
+}
+
+.auth-submit:hover{
+  filter:brightness(1.06);
+}
+
+.auth-submit:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+}
+
+/* Open-source ALTCHA Proof-of-Work CAPTCHA widget */
+.altcha-box{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:var(--radius-md);
+  border:1px solid var(--border);
+  background:var(--bg);
+  user-select:none;
+}
+.altcha-box[data-state="verified"]{
+  border-color:color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.altcha-box[data-state="error"]{
+  border-color:rgba(239,68,68,.55);
+}
+.altcha-trigger{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:transparent;
+  border:0;
+  padding:0;
+  color:var(--text);
+  font-size:.9rem;
+  font-weight:700;
+  cursor:pointer;
+  text-align:left;
+  outline:none;
+}
+.altcha-trigger:focus,
+.altcha-trigger:focus-visible{
+  outline:none;
+  box-shadow:none;
+}
+.altcha-check{
+  width:20px;
+  height:20px;
+  border-radius:5px;
+  border:2px solid var(--border-strong);
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.altcha-trigger:focus-visible .altcha-check{
+  border-color:var(--accent);
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.altcha-box[data-state="verified"] .altcha-check{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--paper);
+}
+.altcha-check svg{
+  width:13px;
+  height:13px;
+  display:none;
+}
+.altcha-box[data-state="verified"] .altcha-check svg.ico-ok{ display:block; }
+.altcha-spinner{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:2px solid var(--border-strong);
+  border-top-color:var(--accent);
+  display:none;
+  animation:altchaSpin .7s linear infinite;
+}
+.altcha-box[data-state="busy"] .altcha-spinner{ display:block; }
+.altcha-box[data-state="busy"] .altcha-check{ border-color:transparent; }
+@keyframes altchaSpin{ to{ transform:rotate(360deg); } }
+.altcha-brand{
+  font-size:.72rem;
+  font-weight:800;
+  letter-spacing:.04em;
+  color:var(--muted);
+  opacity:.8;
+  flex:0 0 auto;
+}
+
+@media (max-width:768px){
+  html.popup-host, html.popup-host body{
+    height:100dvh;
+    overflow:hidden !important;
+    background:var(--bg);
+  }
+  .popup-host .app{
+    padding:0 !important;
+    height:100dvh;
+    min-height:0;
+    overflow:hidden !important;
+    display:flex !important;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    background:var(--bg);
+  }
+  .auth-topbar{
+    padding-top:env(safe-area-inset-top);
+  }
+  .auth-topbar-inner{
+    height:56px;
+    padding:0 12px 0 8px;
+  }
+  .auth-home-link{
+    display:none;
+  }
+  .auth-back-link{
+    display:inline-flex;
+  }
+  .auth-mob-brand{
+    display:inline-block;
+  }
+  .auth-stage{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    padding:0;
+  }
+  .auth-card{
+    margin:0;
+    width:100%;
+    max-width:none;
+    flex:0 0 auto;
+    border:0;
+    border-radius:0;
+    background:transparent;
+  }
+  .auth-head{
+    padding:16px 20px 16px;
+    border-bottom:1px solid var(--border);
+  }
+  .auth-title{ font-size:1.45rem; }
+  .auth-sub{ font-size:.96rem; }
+  .auth-tabs{ padding:16px 20px 0; gap:10px; }
+  .auth-tab{
+    padding:11px 12px;
+    font-size:.96rem;
+    background:var(--card);
+  }
+  .auth-body{
+    padding:18px 20px max(32px, env(safe-area-inset-bottom));
+    gap:16px;
+  }
+  .auth-field label{ font-size:.94rem; }
+  .auth-field input{
+    background:var(--card);
+    padding:12px 14px;
+    font-size:16px;
+  }
+  .altcha-box{
+    background:var(--card);
+    padding:12px 14px;
+  }
+  .auth-submit{
+    padding:13px 16px;
+    font-size:1rem;
+  }
+}
+</style>
+<script src="{{ url_for('altcha_widget_js') }}" defer></script>
+{% endblock %}
+
+{% macro auth_lang_flag(code) -%}
+  {%- if code == 'pt_BR' -%}
+    <svg class="auth-lang-flag" viewBox="0 0 20 14" aria-hidden="true">
+      <rect width="20" height="14" fill="#009c3b"/>
+      <polygon points="10,1.6 18.2,7 10,12.4 1.8,7" fill="#ffdf00"/>
+      <circle cx="10" cy="7" r="3.2" fill="#002776"/>
+      <path d="M7.1 6.4c1.9-.6 4.1-.3 5.8.7" fill="none" stroke="#fff" stroke-width=".9"/>
+    </svg>
+  {%- elif code == 'es' -%}
+    <svg class="auth-lang-flag" viewBox="0 0 20 14" aria-hidden="true">
+      <rect width="20" height="14" fill="#aa151b"/>
+      <rect y="3.5" width="20" height="7" fill="#f1bf00"/>
+    </svg>
+  {%- elif code == 'fr' -%}
+    <svg class="auth-lang-flag" viewBox="0 0 20 14" aria-hidden="true">
+      <rect width="6.7" height="14" fill="#0055a4"/>
+      <rect x="6.7" width="6.6" height="14" fill="#ffffff"/>
+      <rect x="13.3" width="6.7" height="14" fill="#ef4135"/>
+    </svg>
+  {%- elif code == 'de' -%}
+    <svg class="auth-lang-flag" viewBox="0 0 20 14" aria-hidden="true">
+      <rect width="20" height="4.7" fill="#111111"/>
+      <rect y="4.7" width="20" height="4.6" fill="#dd0000"/>
+      <rect y="9.3" width="20" height="4.7" fill="#ffce00"/>
+    </svg>
+  {%- elif code == 'it' -%}
+    <svg class="auth-lang-flag" viewBox="0 0 20 14" aria-hidden="true">
+      <rect width="6.7" height="14" fill="#009246"/>
+      <rect x="6.7" width="6.6" height="14" fill="#ffffff"/>
+      <rect x="13.3" width="6.7" height="14" fill="#ce2b37"/>
+    </svg>
+  {%- else -%}
+    <svg class="auth-lang-flag" viewBox="0 0 20 14" aria-hidden="true">
+      <rect width="20" height="14" fill="#ffffff"/>
+      <rect y="0" width="20" height="1.2" fill="#b22234"/>
+      <rect y="2.2" width="20" height="1.1" fill="#b22234"/>
+      <rect y="4.3" width="20" height="1.1" fill="#b22234"/>
+      <rect y="6.4" width="20" height="1.1" fill="#b22234"/>
+      <rect y="8.5" width="20" height="1.1" fill="#b22234"/>
+      <rect y="10.6" width="20" height="1.1" fill="#b22234"/>
+      <rect y="12.8" width="20" height="1.2" fill="#b22234"/>
+      <rect width="9" height="7.5" fill="#3c3b6e"/>
+    </svg>
+  {%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+{% set _cur_lang = (current_lang_tag() if current_lang_tag is defined else 'en')|replace('-','_') %}
+{% set _cur_lang_label = dict(LANGUAGE_CHOICES).get(_cur_lang, 'English') %}
+
+<header class="auth-topbar">
+  <div class="auth-topbar-inner">
+    <div class="auth-left">
+      <a href="{{ url_for('home') }}" class="auth-home-link" aria-label="Simple Sales Management" title="Simple Sales Management">SSM</a>
+      <a href="{{ url_for('home') }}" class="auth-back-link" aria-label="{{ _('Back') }}" title="{{ _('Back') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </a>
+      <span class="auth-mob-brand" aria-hidden="true">SSM</span>
+    </div>
+
+    <div class="auth-lang-wrap" id="authLangWrap">
+      <button type="button" class="auth-lang-btn" id="authLangBtn" aria-haspopup="menu" aria-expanded="false" aria-label="{{ _('Language') }}: {{ _cur_lang_label }}" title="{{ _cur_lang_label }}">
+        {{ auth_lang_flag(_cur_lang) }}
+        <svg class="auth-lang-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <div class="auth-lang-menu" role="menu" aria-label="{{ _('Language') }}">
+        {% for code, label in LANGUAGE_CHOICES %}
+        <button type="button" class="auth-lang-opt {% if _cur_lang == code %}active{% endif %}" role="menuitem" onclick="switchAuthLang('{{ code }}')">
+          {{ auth_lang_flag(code) }}
+          <span>{{ label }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="auth-stage">
+<section class="auth-card" role="main" aria-labelledby="authTitle">
+  <header class="auth-head">
+    <div class="auth-brand">
+      <h1 class="auth-title" id="authTitle">Simple Sales Management</h1>
+      <p class="auth-sub">
+        {% if auth_mode == 'register' %}
+          {{ _('Create your account to sync your sales and clients.') }}
+        {% else %}
+          {{ _('Sign in to access your sales, clients and receipts.') }}
+        {% endif %}
+      </p>
+    </div>
+  </header>
+
+  <nav class="auth-tabs" aria-label="{{ _('Account') }}">
+    <a class="auth-tab {% if auth_mode != 'register' %}active{% endif %}"
+       href="{{ url_for('login_page', next=next_url or None) }}">{{ _('Sign In') }}</a>
+    <a class="auth-tab {% if auth_mode == 'register' %}active{% endif %}"
+       href="{{ url_for('register_page', next=next_url or None) }}">{{ _('Create Account') }}</a>
+  </nav>
+
+  <div class="auth-body">
+    {% if not CLOUD_DB_READY %}
+      <div class="auth-notice" role="status">
+        <strong>{{ _('Database not configured yet.') }}</strong><br/>
+        {{ _('Connect a PostgreSQL database (DATABASE_URL) in Vercel Storage to enable accounts and cloud sync.') }}
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="auth-alert" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if auth_mode == 'register' %}
+      <form class="auth-form" method="post" action="{{ url_for('register_page') }}" autocomplete="on">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url|e }}"/>{% endif %}
+        <div class="auth-field">
+          <label for="reg_name">{{ _('Name') }}</label>
+          <input id="reg_name" name="name" type="text" value="{{ name|e }}" autocomplete="name" placeholder="{{ _('Your name or business') }}"/>
+        </div>
+        <div class="auth-field">
+          <label for="reg_email">{{ _('Email') }}</label>
+          <input id="reg_email" name="email" type="email" required value="{{ email|e }}" autocomplete="email" placeholder="{{ _('you@example.com') }}"/>
+        </div>
+        <div class="auth-field">
+          <label for="reg_password">{{ _('Password') }}</label>
+          <input id="reg_password" name="password" type="password" required minlength="6" autocomplete="new-password"/>
+        </div>
+        <div class="auth-field">
+          <label for="reg_confirm">{{ _('Confirm Password') }}</label>
+          <input id="reg_confirm" name="confirm_password" type="password" required minlength="6" autocomplete="new-password"/>
+        </div>
+        <div class="altcha-box"
+             data-altcha-widget
+             data-challenge-url="{{ url_for('captcha_challenge') }}"
+             data-label-idle="{{ _('I am not a robot') }}"
+             data-label-busy="{{ _('Verifying…') }}"
+             data-label-ok="{{ _('Verified') }}"
+             data-label-err="{{ _('Verification failed. Try again.') }}">
+          <input type="hidden" name="altcha" value=""/>
+          <button type="button" class="altcha-trigger" role="checkbox" aria-checked="false" data-altcha-trigger>
+            <span class="altcha-check" aria-hidden="true">
+              <span class="altcha-spinner"></span>
+              <svg class="ico-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+            <span data-altcha-text>{{ _('I am not a robot') }}</span>
+          </button>
+          <span class="altcha-brand">ALTCHA</span>
+        </div>
+        <button type="submit" class="auth-submit" {% if not CLOUD_DB_READY %}disabled data-force-disabled="1"{% else %}disabled{% endif %}>
+          {{ _('Continue') }}
+        </button>
+      </form>
+    {% else %}
+      <form class="auth-form" method="post" action="{{ url_for('login_page') }}" autocomplete="on">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url|e }}"/>{% endif %}
+        <div class="auth-field">
+          <label for="login_email">{{ _('Email') }}</label>
+          <input id="login_email" name="email" type="email" required autofocus value="{{ email|e }}" autocomplete="email" placeholder="{{ _('you@example.com') }}"/>
+        </div>
+        <div class="auth-field">
+          <label for="login_password">{{ _('Password') }}</label>
+          <input id="login_password" name="password" type="password" required autocomplete="current-password"/>
+        </div>
+        <div class="altcha-box"
+             data-altcha-widget
+             data-challenge-url="{{ url_for('captcha_challenge') }}"
+             data-label-idle="{{ _('I am not a robot') }}"
+             data-label-busy="{{ _('Verifying…') }}"
+             data-label-ok="{{ _('Verified') }}"
+             data-label-err="{{ _('Verification failed. Try again.') }}">
+          <input type="hidden" name="altcha" value=""/>
+          <button type="button" class="altcha-trigger" role="checkbox" aria-checked="false" data-altcha-trigger>
+            <span class="altcha-check" aria-hidden="true">
+              <span class="altcha-spinner"></span>
+              <svg class="ico-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+            <span data-altcha-text>{{ _('I am not a robot') }}</span>
+          </button>
+          <span class="altcha-brand">ALTCHA</span>
+        </div>
+        <button type="submit" class="auth-submit" {% if not CLOUD_DB_READY %}disabled data-force-disabled="1"{% else %}disabled{% endif %}>
+          {{ _('Sign In') }}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+</div>
+
+<script>
+function switchAuthLang(tag){
+  var cur = window.location.pathname + window.location.search;
+  window.location.href = '/i18n/set?lang=' + encodeURIComponent(tag) + '&next=' + encodeURIComponent(cur);
+}
+(function(){
+  var wrap = document.getElementById('authLangWrap');
+  var btn  = document.getElementById('authLangBtn');
+  if(!wrap || !btn) return;
+  function setOpen(v){
+    wrap.classList.toggle('open', !!v);
+    btn.setAttribute('aria-expanded', v ? 'true' : 'false');
+  }
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    setOpen(!wrap.classList.contains('open'));
+  });
+  document.addEventListener('click', function(e){
+    if(wrap.classList.contains('open') && !wrap.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') setOpen(false);
+  });
+})();
+</script>
+{% endblock %}

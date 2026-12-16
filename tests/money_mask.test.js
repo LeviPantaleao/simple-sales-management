@@ -1,9 +1,9 @@
-// Testa o algoritmo da máscara de dinheiro estilo caixa eletrônico usada em
-// viewables/sale.html (funções moneyMaskCents/renderMoneyMask/enforceMoneyMask).
-// Roda com: node --test tests\money_mask.test.js
+// Tests the ATM-style money input mask algorithm used in viewables/app-common.js
+// (moneyMaskCents / renderMoneyMask / enforceMoneyMask).
+// Run with: node --test tests/money_mask.test.js
 //
-// Este arquivo replica a lógica pura (sem DOM) para poder testá-la fora do
-// Electron/navegador. Se o algoritmo em sale.html mudar, atualize aqui junto.
+// Replicates the pure logic (no DOM) so it runs directly in Node.js CI.
+// If the algorithm in app-common.js changes, update this test accordingly.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

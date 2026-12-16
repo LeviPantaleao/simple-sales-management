@@ -1,6 +1,12 @@
 flask
 flask-babel
+flask-wtf
+flask-limiter
 babel
 pillow
 fpdf2
-pyinstaller
+openpyxl
+psycopg[binary]
+python-dotenv
+werkzeug
+edge-tts>=7.2.7

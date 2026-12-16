@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -16,7 +16,35 @@ jobs:
         with:
           node-version: 22
 
-      # The only test in the repo: tests/money_mask.test.js (pure Node,
-      # standard library only — no dependency install needed).
-      - name: Run tests
-        run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile gettext translations
+        run: pybabel compile -d translations
+
+      - name: Check Python syntax
+        run: python -m py_compile app.py server.py db.py ai_assistant.py captcha.py mailer.py languages.py
+
+      - name: Smoke-test Flask SaaS routes
+        env:
+          VERCEL: "1"
+          SECRET_KEY: "ci-test-secret-key"
+        run: |
+          python -c "
+          from app import app
+          app.testing = True
+          with app.test_client() as c:
+              assert c.get('/').status_code == 200
+              assert c.get('/home').status_code == 200
+              assert c.get('/login').status_code == 200
+              assert c.get('/app-common.js').status_code == 200
+          print('Flask SaaS route smoke test passed')
+          "
+
+      - name: Run JavaScript tests
+        run: node --test tests/money_mask.test.js

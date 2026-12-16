@@ -1,0 +1,2659 @@
+{% extends "base.html" %}
+{% block title %}{{ _('AI Assistant') }}{% endblock %}
+
+{% block head %}
+<style>
+/* ===== Desktop AI Assistant — Minimalist & 100% Cohesive with SSM ===== */
+body.main-chrome .app{
+  padding:20px 28px 24px !important;
+  display:flex;
+  flex-direction:column;
+  height:calc(100vh - 54px);
+  overflow:hidden !important;
+}
+
+.ai-shell{
+  width:100%;
+  max-width:860px;
+  margin:0 auto;
+  flex:1 1 auto;
+  min-height:0;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* Minimalist Top Bar: Conversation Selector (left) + New Chat (right) */
+.ai-head{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex:0 0 auto;
+  background:var(--card);
+}
+
+.ai-conv-wrap{
+  position:relative;
+  min-width:0;
+  flex:0 1 420px;
+}
+.ai-conv-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+  height:36px;
+  padding:0 11px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:.9rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease, border-color .15s ease;
+}
+.ai-conv-btn:hover{ background:var(--hover-bg); }
+.ai-conv-btn svg{ width:16px; height:16px; color:var(--muted); flex:0 0 auto; }
+.ai-conv-btn .chev{ transition:transform .16s ease; }
+.ai-conv-wrap.open .ai-conv-btn .chev{ transform:rotate(180deg); }
+.ai-conv-label{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.ai-conv-menu{
+  position:absolute;
+  top:calc(100% + 8px);
+  left:0;
+  width:min(360px, 70vw);
+  max-height:360px;
+  overflow-y:auto;
+  padding:6px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--card);
+  box-shadow:var(--shadow-strong);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  z-index:1200;
+  opacity:0;
+  transform:translateY(-4px) scale(.98);
+  pointer-events:none;
+  transition:opacity .14s ease, transform .14s ease;
+}
+.ai-conv-wrap.open .ai-conv-menu{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.ai-conv-new-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  border:0;
+  border-radius:8px;
+  background:color-mix(in srgb, var(--accent) 14%, transparent);
+  color:var(--text);
+  font-size:.86rem;
+  font-weight:700;
+  padding:8px 10px;
+  margin-bottom:4px;
+  cursor:pointer;
+  text-align:left;
+  transition:background .12s ease;
+}
+.ai-conv-new-item:hover{ background:color-mix(in srgb, var(--accent) 22%, transparent); }
+.ai-conv-new-item svg{ width:16px; height:16px; color:var(--accent); flex:0 0 auto; }
+.ai-conv-new-item:active{ opacity:.82; }
+.ai-conv-sep{
+  display:block;
+  height:1px;
+  background:var(--border);
+  margin:2px 4px 4px;
+}
+.ai-conv-empty{
+  padding:14px 10px;
+  text-align:center;
+  font-size:.84rem;
+  color:var(--muted);
+}
+.ai-conv-item{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  border-radius:8px;
+  padding:2px 4px 2px 2px;
+  transition:background .12s ease;
+}
+.ai-conv-item:hover{ background:var(--hover-bg); }
+.ai-conv-item.active{
+  background:color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.ai-conv-pick{
+  flex:1 1 auto;
+  min-width:0;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font-size:.86rem;
+  font-weight:600;
+  text-align:left;
+  padding:7px 8px;
+  cursor:pointer;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.ai-conv-item.active .ai-conv-pick{ font-weight:700; }
+.ai-conv-del{
+  width:28px; height:28px;
+  padding:0 !important;
+  margin:0;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--muted);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  line-height:0;
+  cursor:pointer;
+  flex:0 0 auto;
+  opacity:.72;
+  transition:background .12s ease, color .12s ease, opacity .12s ease;
+}
+.ai-conv-del:hover{
+  background:color-mix(in srgb, var(--text) 10%, transparent);
+  color:var(--text);
+  opacity:1;
+}
+.ai-conv-del svg{ width:15px; height:15px; display:block; }
+
+/* Message feed */
+.ai-feed{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:22px 24px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+/* Empty state */
+.ai-empty{
+  margin:auto;
+  max-width:540px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  padding:16px 8px;
+}
+.ai-empty h2{
+  margin:0;
+  font-size:1.18rem;
+  font-weight:800;
+  color:var(--text);
+}
+.ai-empty p{
+  margin:0;
+  font-size:.92rem;
+  color:var(--muted);
+  line-height:1.5;
+}
+.ai-prompts{
+  margin-top:6px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  width:100%;
+}
+.ai-prompt-chip{
+  text-align:left;
+  padding:10px 13px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:.86rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s ease, border-color .15s ease;
+}
+.ai-prompt-chip:hover{
+  background:var(--hover-bg);
+  border-color:color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+
+/* Messages */
+.ai-msg{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  max-width:82%;
+}
+.ai-msg.user{
+  align-self:flex-end;
+  align-items:flex-end;
+}
+.ai-msg.assistant{
+  align-self:flex-start;
+  align-items:flex-start;
+  max-width:86%;
+}
+.ai-msg.assistant.has-sheet{
+  max-width:98%;
+  width:100%;
+}
+.ai-msg.assistant.has-sheet .ai-bubble{
+  width:100%;
+}
+
+/* Embedded SSM Spreadsheet Preview inside AI messages (1:1 match with Export Spreadsheet) */
+.ai-sheet-card{
+  margin:10px 0 4px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--card);
+  overflow:hidden;
+}
+.ai-sheet-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 10px;
+  border-bottom:1px solid var(--border);
+  background:color-mix(in srgb, var(--card) 94%, var(--bg));
+}
+.ai-sheet-meta{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:.8rem;
+  font-weight:700;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+}
+.ai-sheet-meta svg{ width:15px; height:15px; flex:0 0 auto; color:var(--muted); }
+.ai-sheet-acts{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+}
+.ai-sheet-fmt{
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border-radius:6px;
+  background:color-mix(in srgb, var(--border) 55%, transparent);
+}
+.ai-sheet-fmt button{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:.74rem;
+  font-weight:700;
+  padding:3px 7px !important;
+  border-radius:4px;
+  cursor:pointer;
+  line-height:1.1;
+}
+.ai-sheet-fmt button.active{
+  background:var(--accent);
+  color:var(--paper);
+}
+.ai-sheet-dl{
+  width:30px; height:30px;
+  padding:0 !important;
+  margin:0;
+  border-radius:7px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  line-height:0;
+  cursor:pointer;
+  transition:background .14s ease, border-color .14s ease, color .14s ease;
+}
+.ai-sheet-dl:hover:not(:disabled){
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--paper);
+}
+.ai-sheet-dl:disabled{ opacity:.5; cursor:wait; }
+.ai-sheet-dl svg{ width:15px; height:15px; display:block; }
+
+.ai-sheet-wrap{
+  max-height:320px;
+  overflow:auto;
+  background:color-mix(in srgb, var(--bg) 52%, var(--card));
+}
+.ai-sheet-tbl{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:.84rem;
+  font-variant-numeric:tabular-nums;
+}
+.ai-sheet-tbl th,
+.ai-sheet-tbl td{
+  padding:7px 11px;
+  border-bottom:1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-right:1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  text-align:left;
+  white-space:nowrap;
+  max-width:260px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ai-sheet-tbl th:last-child,
+.ai-sheet-tbl td:last-child{ border-right:0; }
+.ai-sheet-tbl thead th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:color-mix(in srgb, var(--card) 96%, var(--bg));
+  font-size:.78rem;
+  font-weight:800;
+  color:var(--muted);
+  border-bottom:1px solid var(--border);
+}
+.ai-sheet-tbl .col-idx{
+  width:36px;
+  min-width:36px;
+  text-align:center;
+  color:var(--muted);
+  font-weight:700;
+  background:color-mix(in srgb, var(--card) 94%, var(--bg));
+  position:sticky;
+  left:0;
+  z-index:1;
+}
+.ai-sheet-tbl thead th.col-idx{ z-index:3; }
+.ai-sheet-tbl .col-num{ text-align:right; }
+.ai-sheet-tbl .col-code{ color:var(--muted); font-weight:700; }
+.ai-sheet-tbl tbody tr:hover td{
+  background:color-mix(in srgb, var(--hover-bg) 65%, transparent);
+}
+.ai-sheet-tbl tfoot td{
+  position:sticky;
+  bottom:0;
+  z-index:2;
+  background:color-mix(in srgb, var(--card) 96%, var(--bg));
+  border-top:1px solid var(--border);
+  border-bottom:0;
+  font-weight:800;
+  color:var(--text);
+}
+.ai-sheet-tbl tfoot td.col-idx{ z-index:3; }
+.ai-bubble{
+  padding:11px 15px;
+  border-radius:12px;
+  font-size:.94rem;
+  line-height:1.55;
+  color:var(--text);
+  word-break:break-word;
+}
+.ai-msg.user .ai-bubble{
+  background:color-mix(in srgb, var(--accent) 16%, var(--bg));
+  border:1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-bottom-right-radius:4px;
+}
+.ai-msg.assistant .ai-bubble{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-bottom-left-radius:4px;
+}
+.ai-bubble p{ margin:0 0 8px; }
+.ai-bubble p:last-child{ margin-bottom:0; }
+.ai-bubble ul, .ai-bubble ol{ margin:4px 0 8px 18px; padding:0; }
+.ai-bubble li{ margin:2px 0; }
+.ai-bubble code{
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.86em;
+  padding:1px 5px;
+  border-radius:5px;
+  background:color-mix(in srgb, var(--border) 60%, transparent);
+}
+.ai-bubble pre.ai-pre{
+  margin:8px 0;
+  padding:10px 12px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:color-mix(in srgb, var(--card) 92%, var(--bg));
+  overflow-x:auto;
+  font-family:inherit;
+  font-size:.88rem;
+  line-height:1.5;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.ai-bubble pre.ai-pre code{
+  padding:0;
+  background:transparent;
+  font-family:inherit;
+  font-size:inherit;
+}
+.ai-bubble strong{ font-weight:800; }
+
+.ai-msg-actions{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  opacity:0;
+  transition:opacity .15s ease;
+}
+.ai-msg:hover .ai-msg-actions{ opacity:1; }
+.ai-speak-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:26px; height:26px;
+  padding:0 !important;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  border-radius:6px;
+  line-height:0;
+  transition:background .12s ease, color .12s ease;
+}
+.ai-speak-btn:hover{
+  background:var(--hover-bg);
+  color:var(--text);
+}
+.ai-speak-btn.copied{
+  color:var(--accent);
+}
+.ai-speak-btn svg{ width:14px; height:14px; display:block; }
+
+.ai-err-box{
+  padding:10px 13px;
+  border-radius:10px;
+  border:1px solid rgba(239,68,68,.42);
+  background:rgba(185,28,28,.12);
+  color:#f87171;
+  font-size:.88rem;
+}
+html:not(.dark) .ai-err-box{ color:#b91c1c; }
+
+/* Minimalist Composer: Textarea OR Live Audio Waves directly inside the input field + Mic button only */
+.ai-composer{
+  padding:14px 16px 16px;
+  border-top:1px solid var(--border);
+  background:var(--card);
+  flex:0 0 auto;
+}
+.ai-input-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:52px;
+  padding:7px 8px 7px 14px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  transition:border-color .16s ease, background .16s ease;
+}
+.ai-input-row:focus-within{
+  border-color:color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.ai-input-row.voice-active{
+  border-color:color-mix(in srgb, var(--accent) 55%, var(--border));
+  background:color-mix(in srgb, var(--accent) 6%, var(--bg));
+}
+.ai-input-row.voice-capturing{
+  border-color:rgba(239,68,68,.55);
+  background:color-mix(in srgb, #ef4444 6%, var(--bg));
+}
+
+.ai-field-box{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  align-items:center;
+}
+.ai-textarea{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:24px;
+  max-height:132px;
+  resize:none;
+  border:0 !important;
+  outline:none !important;
+  box-shadow:none !important;
+  background:transparent !important;
+  color:var(--text);
+  font-family:inherit;
+  font-size:.95rem;
+  line-height:1.45;
+  padding:6px 0;
+}
+.ai-textarea::placeholder{ color:var(--muted); }
+.ai-input-row.voice-active .ai-textarea{ display:none; }
+
+/* Live Audio Waveform mathematically centered inside the input field */
+.ai-wave-field{
+  display:none;
+  flex:1 1 auto;
+  min-width:0;
+  height:36px;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:10px;
+  user-select:none;
+}
+.ai-input-row.voice-active .ai-wave-field{ display:grid; }
+
+.ai-wave-bars{
+  grid-column:2;
+  justify-self:center;
+  height:28px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  min-width:0;
+}
+.ai-wave-bars span{
+  display:block;
+  width:3px;
+  height:4px;
+  border-radius:999px;
+  background:var(--accent);
+  opacity:.88;
+  transition:height 65ms ease-out, background .15s ease;
+}
+.ai-input-row.voice-capturing .ai-wave-bars span{
+  background:#ef4444;
+}
+.ai-wave-status{
+  grid-column:3;
+  justify-self:end;
+  font-size:.82rem;
+  font-weight:700;
+  color:var(--muted);
+  white-space:nowrap;
+}
+
+.ai-cbtn{
+  width:38px; height:38px;
+  padding:0 !important;
+  margin:0;
+  border-radius:9px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--text);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  line-height:0;
+  cursor:pointer;
+  flex:0 0 auto;
+  transition:background .15s ease, border-color .15s ease, color .15s ease;
+}
+.ai-cbtn[hidden]{ display:none !important; }
+.ai-cbtn:hover:not(:disabled){ background:var(--hover-bg); }
+.ai-cbtn:disabled{ opacity:.48; cursor:not-allowed; }
+.ai-cbtn svg{ width:18px; height:18px; display:block; }
+.ai-cbtn svg[hidden]{ display:none !important; }
+.ai-cbtn.recording{
+  background:#ef4444;
+  border-color:#ef4444;
+  color:#fff;
+}
+.ai-cbtn.recording:hover{ filter:brightness(1.06); background:#ef4444; }
+.ai-cbtn.stop{
+  background:color-mix(in srgb, #ef4444 16%, var(--card));
+  border-color:rgba(239,68,68,.45);
+  color:#f87171;
+}
+.ai-cbtn.dismiss-mobile{
+  display:none;
+}
+.ai-cbtn.send-mobile{
+  display:none;
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--paper);
+}
+.ai-cbtn.send-mobile:hover:not(:disabled){
+  filter:brightness(1.06);
+  background:var(--accent);
+}
+
+/* ===== Mobile-First Full-Screen AI Chat Adaptation (<= 768px) ===== */
+@media (max-width: 768px){
+  html, body.main-chrome.is-ai-page{
+    height:100dvh !important;
+    min-height:100dvh !important;
+    overflow:hidden !important;
+  }
+  body.main-chrome.is-ai-page .keep-shell{
+    height:100dvh !important;
+    min-height:100dvh !important;
+    overflow:hidden !important;
+  }
+  body.main-chrome.is-ai-page .app{
+    padding:0 !important;
+    margin-left:0 !important;
+    flex:1 1 auto !important;
+    height:calc(100dvh - 56px) !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+  }
+  .ai-shell{
+    max-width:100%;
+    height:100%;
+    border:0;
+    border-radius:0;
+    background:var(--bg);
+  }
+  .ai-head{
+    padding:8px 12px;
+    gap:8px;
+    background:var(--bg);
+  }
+  .ai-conv-wrap{
+    flex:1 1 auto;
+    min-width:0;
+  }
+  .ai-conv-btn{
+    width:100%;
+    justify-content:space-between;
+    height:38px;
+    padding:0 11px;
+    background:var(--card);
+    font-size:.88rem;
+  }
+  .ai-conv-label{
+    flex:1 1 auto;
+    text-align:left;
+  }
+  .ai-conv-menu{
+    width:calc(100vw - 24px);
+    max-width:420px;
+    max-height:55dvh;
+    top:calc(100% + 6px);
+    box-shadow:0 12px 32px rgba(0,0,0,.38);
+  }
+  .ai-conv-pick{
+    padding:10px 8px;
+    font-size:.9rem;
+  }
+  .ai-conv-del{
+    width:34px;
+    height:34px;
+    opacity:.88;
+  }
+  .ai-conv-new-item{
+    padding:10px 10px;
+    font-size:.88rem;
+  }
+
+  .ai-feed{
+    padding:14px 12px calc(152px + env(safe-area-inset-bottom));
+    gap:12px;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+  }
+  body.is-ai-page.ai-typing .ai-feed{
+    padding-bottom:78px;
+  }
+  .ai-empty{
+    padding:8px 4px;
+    gap:10px;
+  }
+  .ai-empty h2{
+    font-size:1.08rem;
+  }
+  .ai-empty p{
+    font-size:.88rem;
+  }
+  .ai-prompts{
+    grid-template-columns:1fr;
+    gap:8px;
+  }
+  .ai-prompt-chip{
+    padding:11px 13px;
+    font-size:.88rem;
+    background:var(--card);
+  }
+
+  .ai-msg{
+    max-width:90%;
+  }
+  .ai-msg.assistant{
+    max-width:92%;
+  }
+  .ai-msg.assistant.has-sheet{
+    max-width:100%;
+    width:100%;
+  }
+  .ai-bubble{
+    padding:10px 13px;
+    font-size:.94rem;
+    line-height:1.5;
+  }
+  .ai-msg.assistant .ai-bubble{
+    background:var(--card);
+  }
+  .ai-msg-actions{
+    opacity:.85;
+  }
+  .ai-speak-btn{
+    width:32px;
+    height:32px;
+  }
+  .ai-speak-btn svg{
+    width:16px;
+    height:16px;
+  }
+
+  .ai-sheet-card{
+    margin:8px 0 2px;
+    border-radius:10px;
+  }
+  .ai-sheet-bar{
+    padding:7px 9px;
+    gap:8px;
+  }
+  .ai-sheet-meta{
+    font-size:.76rem;
+  }
+  .ai-sheet-dl{
+    width:34px;
+    height:34px;
+  }
+  .ai-sheet-wrap{
+    max-height:44dvh;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+  }
+  .ai-sheet-tbl{
+    font-size:.8rem;
+  }
+  .ai-sheet-tbl th,
+  .ai-sheet-tbl td{
+    padding:6px 9px;
+    max-width:210px;
+  }
+
+  /* On mobile, .ai-composer is empty because #aiInputRow mounts directly inside #mobileDockSearch */
+  .ai-composer{
+    display:none !important;
+  }
+  #mobileDockSearch .ai-input-row{
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    min-height:44px;
+    padding:0;
+    margin:0;
+    border:0 !important;
+    border-radius:0;
+    background:transparent !important;
+    width:100%;
+  }
+  #mobileDockSearch .ai-field-box{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:44px;
+    padding:0 8px 0 12px;
+    gap:6px;
+    border-radius:14px;
+    border:1px solid var(--border-strong);
+    background:color-mix(in srgb, var(--hover-bg) 92%, var(--text) 6%);
+    display:flex;
+    align-items:center;
+    transition:border-color .16s ease, background .16s ease;
+  }
+  html:not(.dark) #mobileDockSearch .ai-field-box{
+    background:color-mix(in srgb, var(--bg) 65%, #ffffff 35%);
+  }
+  #mobileDockSearch .ai-input-row:focus-within .ai-field-box{
+    border-color:var(--accent);
+  }
+  #mobileDockSearch .ai-input-row.voice-active .ai-field-box{
+    border-color:color-mix(in srgb, var(--accent) 60%, var(--border-strong));
+    background:color-mix(in srgb, var(--accent) 10%, var(--hover-bg));
+  }
+  #mobileDockSearch .ai-input-row.voice-capturing .ai-field-box{
+    border-color:rgba(239,68,68,.65);
+    background:color-mix(in srgb, #ef4444 10%, var(--hover-bg));
+  }
+  #mobileDockSearch .ai-textarea{
+    font-size:16px;
+    line-height:22px;
+    height:42px;
+    min-height:42px;
+    max-height:92px;
+    padding:10px 0;
+  }
+  #mobileDockSearch .ai-textarea:placeholder-shown{
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  #mobileDockSearch .ai-textarea::placeholder{
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  #mobileDockSearch .ai-wave-field{
+    height:42px;
+  }
+  /* Microphone / Send / Stop button sits in the exact 44x44 FAB slot of #mobileDockSearch */
+  #mobileDockSearch .ai-cbtn{
+    width:44px;
+    min-width:44px;
+    height:44px;
+    border-radius:14px;
+    border:1px solid var(--border-strong);
+    background:color-mix(in srgb, var(--hover-bg) 92%, var(--text) 6%);
+    color:var(--icon);
+  }
+  html:not(.dark) #mobileDockSearch .ai-cbtn{
+    background:color-mix(in srgb, var(--bg) 65%, #ffffff 35%);
+  }
+  #mobileDockSearch .ai-cbtn.recording{
+    background:#ef4444;
+    border-color:#ef4444;
+    color:#fff;
+  }
+  #mobileDockSearch .ai-cbtn.send-mobile{
+    width:32px;
+    min-width:32px;
+    height:32px;
+    border-radius:9px;
+    border:0;
+    background:var(--accent);
+    color:var(--paper);
+    align-self:flex-end;
+    margin-bottom:5px;
+  }
+  #mobileDockSearch .ai-cbtn.send-mobile svg{
+    width:16px;
+    height:16px;
+  }
+  #mobileDockSearch .ai-cbtn.stop{
+    background:color-mix(in srgb, #ef4444 18%, var(--hover-bg));
+    border-color:rgba(239,68,68,.5);
+    color:#f87171;
+  }
+  #mobileDockSearch .ai-cbtn.dismiss-mobile svg{
+    width:22px;
+    height:22px;
+  }
+  /* Inline compact green Send button inside the input pill when user has typed text */
+  #mobileDockSearch .ai-input-row.has-text:not(.voice-active) .ai-cbtn.send-mobile:not([hidden]){
+    display:inline-flex;
+  }
+  /* Entering typing on mobile swaps the right-side Mic button for the downward chevron "⌄" (exact match to Search!) */
+  body.is-ai-page.ai-typing #mobileDockSearch .ai-input-row:not(.voice-active) #btnMic{
+    display:none !important;
+  }
+  body.is-ai-page.ai-typing #mobileDockSearch .ai-input-row:not(.voice-active) #btnMobileDismiss:not([hidden]){
+    display:inline-flex !important;
+  }
+}
+
+@media (max-width: 520px){
+  .ai-wave-bars span:nth-child(n+21){
+    display:none;
+  }
+  .ai-wave-status{
+    font-size:.76rem;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ai-shell" id="aiShell">
+  <header class="ai-head">
+    <div class="ai-conv-wrap" id="aiConvWrap">
+      <button type="button" id="aiConvBtn" class="ai-conv-btn" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span id="aiConvLabel" class="ai-conv-label">{{ _('New Chat') }}</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <div id="aiConvMenu" class="ai-conv-menu" role="menu" aria-label="{{ _('Conversations') }}"></div>
+    </div>
+  </header>
+
+  <div class="ai-feed" id="aiFeed">
+    <div class="ai-empty" id="aiEmpty">
+      <h2>{{ _('Ask or edit your SSM data') }}</h2>
+      <p>{{ _('Talk by text or microphone. The assistant reads live totals, searches sales and clients, and can create, update, or delete records.') }}</p>
+      <div class="ai-prompts">
+        <button type="button" class="ai-prompt-chip" data-prompt="{{ _('Give me a summary of my sales and top products.') }}">{{ _('Give me a summary of my sales and top products.') }}</button>
+        <button type="button" class="ai-prompt-chip" data-prompt="{{ _('List my 5 most recent sales.') }}">{{ _('List my 5 most recent sales.') }}</button>
+        <button type="button" class="ai-prompt-chip" data-prompt="{{ _('Show my business details.') }}">{{ _('Show my business details.') }}</button>
+        <button type="button" class="ai-prompt-chip" data-prompt="{{ _('Who are my clients with the most sales?') }}">{{ _('Who are my clients with the most sales?') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ai-composer" id="aiComposer">
+    <div class="ai-input-row" id="aiInputRow">
+      <div class="ai-field-box" id="aiFieldBox">
+        <textarea id="aiInput" class="ai-textarea" rows="1" enterkeyhint="send"
+                  placeholder="{{ _('Ask or speak...') }}"
+                  data-placeholder-desktop="{{ _('Ask about your sales, edit a client, or click the mic to speak...') }}"
+                  data-placeholder-mobile="{{ _('Ask or speak...') }}"></textarea>
+
+        <div class="ai-wave-field" id="aiWaveField" aria-live="polite">
+          <div class="ai-wave-bars" id="aiWaveBars"></div>
+          <span class="ai-wave-status" id="aiWaveStatus">{{ _('Listening...') }}</span>
+        </div>
+
+        <button type="button" id="btnMobileSend" class="ai-cbtn send-mobile" title="{{ _('Send') }}" aria-label="{{ _('Send') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="5 12 12 5 19 12"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" id="btnMobileDismiss" class="ai-cbtn dismiss-mobile" title="{{ _('Back') }}" aria-label="{{ _('Back') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <button type="button" id="btnMic" class="ai-cbtn" title="{{ _('Microphone') }}" aria-label="{{ _('Microphone') }}">
+        <svg id="icoMic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+        <svg id="icoMicStop" viewBox="0 0 24 24" fill="currentColor" hidden>
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+        </svg>
+      </button>
+
+      <button type="button" id="btnStop" class="ai-cbtn stop" hidden title="{{ _('Stop') }}" aria-label="{{ _('Stop') }}">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const LANG_TAG = {{ (current_lang_tag() if current_lang_tag is defined else 'en')|tojson }};
+  const I18N = {
+    newChat: {{ _('New Chat')|tojson }},
+    noChats: {{ _('No saved conversations yet.')|tojson }},
+    deleteChat: {{ _('Delete')|tojson }},
+    listening: {{ _('Listening...')|tojson }},
+    transcribing: {{ _('Transcribing...')|tojson }},
+    responding: {{ _('Speaking...')|tojson }},
+    listen: {{ _('Listen')|tojson }},
+    copy: {{ _('Copy')|tojson }},
+    copied: {{ _('Copied')|tojson }},
+    micDenied: {{ _('Microphone access was denied.')|tojson }},
+    rowOne: {{ _('row')|tojson }},
+    rowMany: {{ _('rows')|tojson }},
+    colOne: {{ _('column')|tojson }},
+    colMany: {{ _('columns')|tojson }},
+    total: {{ _('Total')|tojson }},
+    download: {{ _('Download')|tojson }},
+    tableReady: {{ _('Here is the table you requested.')|tojson }},
+    codeWord: {{ _('code')|tojson }},
+  };
+
+  const feed = document.getElementById('aiFeed');
+  const emptyEl = document.getElementById('aiEmpty');
+  const composerHost = document.getElementById('aiComposer');
+  const inputRow = document.getElementById('aiInputRow');
+  const dockSlot = document.getElementById('mobileDockSearch');
+  const input = document.getElementById('aiInput');
+
+  // Mount #aiInputRow directly inside #mobileDockSearch on mobile (<=768px) — exact same capsule as Sales/Clients!
+  (function(){
+    const mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+    function syncDockMount(){
+      const isMob = !!(mq && mq.matches);
+      if(isMob && dockSlot){
+        if(inputRow.parentNode !== dockSlot) dockSlot.appendChild(inputRow);
+        const mobPh = input.getAttribute('data-placeholder-mobile');
+        if(mobPh) input.placeholder = mobPh;
+        if(!input.value) input.style.height = '42px';
+      }else if(composerHost){
+        if(inputRow.parentNode !== composerHost) composerHost.appendChild(inputRow);
+        const deskPh = input.getAttribute('data-placeholder-desktop');
+        if(deskPh) input.placeholder = deskPh;
+        if(!input.value) input.style.height = 'auto';
+        document.body.classList.remove('ai-typing');
+      }
+    }
+    syncDockMount();
+    if(mq){
+      if(mq.addEventListener) mq.addEventListener('change', syncDockMount);
+      else if(mq.addListener) mq.addListener(syncDockMount);
+    }
+  })();
+  const waveBarsEl = document.getElementById('aiWaveBars');
+  const waveStatus = document.getElementById('aiWaveStatus');
+  const btnMic = document.getElementById('btnMic');
+  const btnMobileSend = document.getElementById('btnMobileSend');
+  const btnMobileDismiss = document.getElementById('btnMobileDismiss');
+  const icoMic = document.getElementById('icoMic');
+  const icoMicStop = document.getElementById('icoMicStop');
+  const btnStop = document.getElementById('btnStop');
+  const isMobileScreen = () => !!(window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
+  const convWrap = document.getElementById('aiConvWrap');
+  const convBtn = document.getElementById('aiConvBtn');
+  const convLabel = document.getElementById('aiConvLabel');
+  const convMenu = document.getElementById('aiConvMenu');
+
+  // Create 32 sleek audio wave bars inside the input field
+  const BAR_COUNT = 32;
+  const waveBars = [];
+  for(let i = 0; i < BAR_COUNT; i++){
+    const sp = document.createElement('span');
+    waveBarsEl.appendChild(sp);
+    waveBars.push(sp);
+  }
+  const barHistory = new Array(BAR_COUNT).fill(0.08);
+
+  let currentConvId = null;
+  let currentConvTitle = '';
+  let conversationsList = [];
+  let history = [];
+  let busy = false;
+  let abortCtrl = null;
+
+  /* =====================================================================
+     1. CONVERSATION HISTORY PERSISTENCE (PostgreSQL via /api/ai/conversations)
+     ===================================================================== */
+  function setConvMenuOpen(open){
+    convWrap.classList.toggle('open', !!open);
+    convBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function renderConvMenu(){
+    convMenu.innerHTML = '';
+
+    // Mobile-only "New Chat" action inside the conversation dropdown (replaces top-right '+' button)
+    const newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.className = 'ai-conv-new-item';
+    newBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>' + escHtml(I18N.newChat) + '</span>';
+    newBtn.addEventListener('click', ()=>{
+      setConvMenuOpen(false);
+      startFreshChat();
+    });
+    convMenu.appendChild(newBtn);
+
+    const sep = document.createElement('div');
+    sep.className = 'ai-conv-sep';
+    convMenu.appendChild(sep);
+
+    if(!conversationsList.length){
+      const em = document.createElement('div');
+      em.className = 'ai-conv-empty';
+      em.textContent = I18N.noChats;
+      convMenu.appendChild(em);
+      return;
+    }
+    conversationsList.forEach(c=>{
+      const row = document.createElement('div');
+      row.className = 'ai-conv-item' + (c.id === currentConvId ? ' active' : '');
+
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'ai-conv-pick';
+      pick.textContent = c.title || I18N.newChat;
+      pick.title = c.title || I18N.newChat;
+      pick.addEventListener('click', ()=>{
+        setConvMenuOpen(false);
+        loadConversation(c.id);
+      });
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ai-conv-del';
+      del.title = I18N.deleteChat;
+      del.setAttribute('aria-label', I18N.deleteChat);
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+      del.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        deleteConversation(c.id);
+      });
+
+      row.appendChild(pick);
+      row.appendChild(del);
+      convMenu.appendChild(row);
+    });
+  }
+
+  async function refreshConversations(){
+    try{
+      const r = await fetch('/api/ai/conversations');
+      const j = await r.json().catch(()=>null);
+      if(j && j.ok && Array.isArray(j.conversations)){
+        conversationsList = j.conversations;
+        renderConvMenu();
+      }
+    }catch(_e){}
+  }
+
+  async function saveCurrentConversation(){
+    if(!history.length) return;
+    try{
+      const r = await fetch('/api/ai/conversations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: currentConvId || '',
+          title: currentConvTitle || '',
+          messages: history,
+        }),
+      });
+      const j = await r.json().catch(()=>null);
+      if(j && j.ok && j.conversation){
+        currentConvId = j.conversation.id;
+        currentConvTitle = j.conversation.title || I18N.newChat;
+        convLabel.textContent = currentConvTitle;
+        await refreshConversations();
+      }
+    }catch(_e){}
+  }
+
+  async function loadConversation(cid){
+    if(!cid || busy) return;
+    VoiceEngine.stop();
+    try{
+      const r = await fetch('/api/ai/conversations/' + encodeURIComponent(cid));
+      const j = await r.json().catch(()=>null);
+      if(!(j && j.ok && j.conversation)) return;
+      currentConvId = j.conversation.id;
+      currentConvTitle = j.conversation.title || I18N.newChat;
+      convLabel.textContent = currentConvTitle;
+      history = Array.isArray(j.conversation.messages) ? j.conversation.messages.slice() : [];
+      feed.querySelectorAll('.ai-msg, .ai-err-box').forEach(n => n.remove());
+      if(!history.length){
+        if(emptyEl) emptyEl.hidden = false;
+      }else{
+        if(emptyEl) emptyEl.hidden = true;
+        history.forEach(m=>{
+          if(m.role === 'user'){
+            appendUserMessage(m.content);
+          }else if(m.role === 'assistant'){
+            const ui = createAssistantMessage();
+            renderAssistantContent(ui, m.content, true);
+            attachSpeakButton(ui, m.content);
+          }
+        });
+        scrollBottom();
+      }
+      renderConvMenu();
+    }catch(_e){}
+  }
+
+  async function deleteConversation(cid){
+    try{
+      const r = await fetch('/api/ai/conversations/' + encodeURIComponent(cid), { method: 'DELETE' });
+      const j = await r.json().catch(()=>null);
+      if(j && j.ok){
+        conversationsList = conversationsList.filter(c => c.id !== cid);
+        if(currentConvId === cid){
+          startFreshChat();
+        }
+        renderConvMenu();
+      }
+    }catch(_e){}
+  }
+
+  function startFreshChat(){
+    VoiceEngine.stop();
+    if(abortCtrl){ try{ abortCtrl.abort(); }catch(_e){} }
+    currentConvId = null;
+    currentConvTitle = '';
+    convLabel.textContent = I18N.newChat;
+    history = [];
+    feed.querySelectorAll('.ai-msg, .ai-err-box').forEach(n => n.remove());
+    if(emptyEl) emptyEl.hidden = false;
+    renderConvMenu();
+    if(!voiceSessionActive && !isMobileScreen()) input.focus();
+  }
+
+  convBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const willOpen = !convWrap.classList.contains('open');
+    if(willOpen) refreshConversations();
+    setConvMenuOpen(willOpen);
+  });
+  document.addEventListener('click', (e)=>{
+    if(convWrap.classList.contains('open') && !convWrap.contains(e.target)){
+      setConvMenuOpen(false);
+    }
+  });
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape') setConvMenuOpen(false);
+  });
+
+  /* =====================================================================
+     2. OPEN-SOURCE NATURAL NEURAL TTS (edge-tts Multilingual Neural voices)
+        - Streams human-grade neural MP3 audio via /api/ai/tts
+        - Prefetches sentences in parallel for low-latency real-time speech
+        - Instant AbortController cancellation on barge-in interruption
+     ===================================================================== */
+  const LANG_BASE = String(LANG_TAG || 'en').replace('_', '-').split('-')[0].toLowerCase();
+
+  const VoiceEngine = (function(){
+    let queue = [];
+    let playing = false;
+    let currentAudio = null;
+    let runEpoch = 0;
+    let idleListeners = [];
+    let activeControllers = new Set();
+
+    function onIdle(fn){ if(typeof fn === 'function') idleListeners.push(fn); }
+    function notifyIdle(){ idleListeners.forEach(fn=>{ try{ fn(); }catch(_e){} }); }
+    function isSpeaking(){ return !!(playing || queue.length > 0 || currentAudio); }
+
+    function cleanForSpeech(raw){
+      let s = String(raw || '');
+      // Strip fenced code blocks and Markdown table separator/pipe lines (ASCII or Unicode dashes)
+      s = s.replace(/```[\s\S]*?```/g, ' ');
+      s = s.replace(/^\s*\|?[\s:\-–—−─━]+(?:\|[\s:\-–—−─━]+)+\|?\s*$/gm, ' ');
+      // Remove markdown syntax cleanly
+      s = s.replace(/`([^`]+)`/g, '$1');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '$1');
+      s = s.replace(/\*([^*]+)\*/g, '$1');
+      s = s.replace(/^#+\s*/gm, '');
+      s = s.replace(/^\s*[-*•]\s+/gm, '');
+
+      // Normalize Unicode thin/non-breaking spaces & collapse space-separated thousands
+      // (e.g. "R$ 3 215,00" or "3\u202F215,00" -> "R$ 3215,00") so TTS never splits them!
+      s = s.replace(/[\u00A0\u202F\u2009\u2007]/g, ' ');
+      s = s.replace(/(\d{1,3})((?: \d{3})+)(?=[.,]\d{1,2}\b|\b)/g, (_, first, rest)=> first + rest.replace(/ /g, ''));
+
+      // Convert currency into natural spoken words instead of reading symbols literally
+      function splitMoneyParts(numStr){
+        const num = String(numStr || '').trim();
+        let whole = num, cents = '';
+        if(num.includes('.') && num.includes(',')){
+          if(num.lastIndexOf(',') > num.lastIndexOf('.')){
+            const p = num.split(',');
+            whole = p[0].replace(/\./g, '');
+            cents = p[1] || '';
+          }else{
+            const p = num.split('.');
+            whole = p[0].replace(/,/g, '');
+            cents = p[1] || '';
+          }
+        }else if(num.includes(',')){
+          const p = num.split(',');
+          if(p.length === 2 && p[1].length <= 2){ whole = p[0]; cents = p[1]; }
+          else { whole = num.replace(/,/g, ''); }
+        }else if(num.includes('.')){
+          const p = num.split('.');
+          if(p.length === 2 && p[1].length <= 2){ whole = p[0]; cents = p[1]; }
+          else { whole = num.replace(/\./g, ''); }
+        }
+        const wInt = parseInt(whole, 10);
+        const cInt = cents ? parseInt(cents.padEnd(2, '0').slice(0, 2), 10) : 0;
+        return { wInt, cInt };
+      }
+
+      const moneyNumRe = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)';
+      if(LANG_BASE === 'pt'){
+        s = s.replace(new RegExp('R\\$\\s*' + moneyNumRe, 'g'), (_, num)=>{
+          const { wInt, cInt } = splitMoneyParts(num);
+          if(!Number.isFinite(wInt)) return num;
+          const rUnit = wInt === 1 ? 'real' : 'reais';
+          const cUnit = cInt === 1 ? 'centavo' : 'centavos';
+          if(wInt === 0 && cInt > 0) return cInt + ' ' + cUnit;
+          if(cInt > 0) return wInt + ' ' + rUnit + ' e ' + cInt + ' ' + cUnit;
+          return wInt + ' ' + rUnit;
+        });
+      }else if(LANG_BASE === 'en'){
+        s = s.replace(new RegExp('\\$\\s*' + moneyNumRe, 'g'), (_, num)=>{
+          const { wInt, cInt } = splitMoneyParts(num);
+          if(!Number.isFinite(wInt)) return num;
+          const dUnit = wInt === 1 ? 'dollar' : 'dollars';
+          const cUnit = cInt === 1 ? 'cent' : 'cents';
+          if(wInt === 0 && cInt > 0) return cInt + ' ' + cUnit;
+          if(cInt > 0) return wInt + ' ' + dUnit + ' and ' + cInt + ' ' + cUnit;
+          return wInt + ' ' + dUnit;
+        });
+      }else if(LANG_BASE === 'es'){
+        s = s.replace(new RegExp('(?:R\\$|\\$|€)\\s*' + moneyNumRe, 'g'), (_, num)=>{
+          const { wInt, cInt } = splitMoneyParts(num);
+          if(!Number.isFinite(wInt)) return num;
+          return cInt > 0 ? (wInt + ' con ' + cInt) : String(wInt);
+        });
+      }
+
+      // Convert "#104821" -> "código 104821" / "code 104821" (never read "hashtag"/"cerquilha")
+      s = s.replace(/(?:c[oó]digo|code)?\s*#(\d+)/gi, ' ' + I18N.codeWord + ' $1');
+      // Convert numbered list prefixes "1. " into smoother pause without saying "ponto"
+      s = s.replace(/^\s*(\d+)\.\s+/gm, '$1, ');
+      // Replace dashes/slashes/pipes/bullets with natural comma pauses
+      s = s.replace(/[—–|·/]/g, ', ');
+      // Remove leftover special symbols so TTS never spells punctuation
+      s = s.replace(/[_~>#*[\]{}()✓×Σ•]/g, ' ');
+      s = s.replace(/\s*,\s*(?:,\s*)+/g, ', ');
+      s = s.replace(/\s+/g, ' ').trim();
+      return s;
+    }
+
+    function splitIntoChunks(text, maxLen){
+      if(text.length <= maxLen) return [text];
+      const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
+      const chunks = [];
+      let cur = '';
+      for(const p of parts){
+        const piece = p.trim();
+        if(!piece) continue;
+        if((cur.length + piece.length + 1) > maxLen && cur){
+          chunks.push(cur.trim());
+          cur = piece;
+        }else{
+          cur = cur ? (cur + ' ' + piece) : piece;
+        }
+      }
+      if(cur.trim()) chunks.push(cur.trim());
+      return chunks.length ? chunks : [text];
+    }
+
+    function fetchNeuralAudio(text, myEpoch){
+      const ctrl = new AbortController();
+      activeControllers.add(ctrl);
+      return fetch('/api/ai/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+        signal: ctrl.signal,
+      }).then(r => {
+        if(!r.ok || myEpoch !== runEpoch) return null;
+        return r.blob();
+      }).catch(()=> null)
+        .finally(()=> activeControllers.delete(ctrl));
+    }
+
+    function pickBestFallbackVoice(){
+      try{
+        const voices = window.speechSynthesis.getVoices() || [];
+        const target = String(LANG_TAG || 'en').replace('_', '-').toLowerCase();
+        const matching = voices.filter(v => String(v.lang || '').toLowerCase().startsWith(LANG_BASE));
+        if(!matching.length) return null;
+        return (
+          matching.find(v => /natural|neural|online/i.test(v.name) && String(v.lang).toLowerCase() === target) ||
+          matching.find(v => /natural|neural|online/i.test(v.name)) ||
+          matching.find(v => /google/i.test(v.name)) ||
+          matching.find(v => String(v.lang).toLowerCase() === target) ||
+          matching[0]
+        );
+      }catch(_e){ return null; }
+    }
+
+    function speakWebSpeech(text, myEpoch){
+      return new Promise((resolve)=>{
+        if(!('speechSynthesis' in window) || myEpoch !== runEpoch){ resolve(); return; }
+        try{
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = String(LANG_TAG || 'en').replace('_', '-');
+          const v = pickBestFallbackVoice();
+          if(v) u.voice = v;
+          u.rate = 1.03;
+          u.onend = () => resolve();
+          u.onerror = () => resolve();
+          window.speechSynthesis.speak(u);
+        }catch(_e){ resolve(); }
+      });
+    }
+
+    function playAudioUrl(url, isObjectUrl, myEpoch){
+      return new Promise((resolve)=>{
+        if(myEpoch !== runEpoch){
+          if(isObjectUrl) URL.revokeObjectURL(url);
+          resolve(false);
+          return;
+        }
+        const a = new Audio();
+        a.preload = 'auto';
+        a.src = url;
+        currentAudio = a;
+        let done = false;
+        function finish(ok){
+          if(done) return;
+          done = true;
+          if(currentAudio === a) currentAudio = null;
+          if(isObjectUrl) try{ URL.revokeObjectURL(url); }catch(_e){}
+          resolve(ok);
+        }
+        a.onended = () => finish(true);
+        a.onerror = () => finish(false);
+        a.play().catch(()=> finish(false));
+      });
+    }
+
+    async function playNext(){
+      if(playing) return;
+      if(!queue.length) return;
+      playing = true;
+      const myEpoch = runEpoch;
+
+      while(queue.length && myEpoch === runEpoch){
+        const item = queue.shift();
+        if(!item || !item.text) continue;
+        let played = false;
+        if(item.streamUrl){
+          // Progressive chunked MP3 playback: starts speaking on the very first MP3 frame (~200ms)
+          played = await playAudioUrl(item.streamUrl, false, myEpoch);
+        }else if(item.audioPromise){
+          try{
+            const blob = await item.audioPromise;
+            if(myEpoch !== runEpoch) break;
+            if(blob && blob.size > 0){
+              played = await playAudioUrl(URL.createObjectURL(blob), true, myEpoch);
+            }
+          }catch(_e){}
+        }
+        if(played || myEpoch !== runEpoch) continue;
+        await speakWebSpeech(item.text, myEpoch);
+      }
+
+      playing = false;
+      if(myEpoch === runEpoch && !queue.length) notifyIdle();
+    }
+
+    function enqueueSentence(rawText){
+      const text = cleanForSpeech(rawText);
+      if(!text) return;
+      const myEpoch = runEpoch;
+      const chunks = splitIntoChunks(text, 220);
+      for(let i = 0; i < chunks.length; i++){
+        const chunk = chunks[i];
+        const useDirectStream = !playing && queue.length === 0 && i === 0 && chunk.length <= 420;
+        if(useDirectStream){
+          queue.push({
+            text: chunk,
+            streamUrl: '/api/ai/tts?text=' + encodeURIComponent(chunk),
+            audioPromise: null,
+          });
+        }else{
+          queue.push({
+            text: chunk,
+            streamUrl: null,
+            audioPromise: fetchNeuralAudio(chunk, myEpoch),
+          });
+        }
+      }
+      playNext();
+    }
+
+    function stop(){
+      runEpoch++;
+      queue = [];
+      activeControllers.forEach(c => { try{ c.abort(); }catch(_e){} });
+      activeControllers.clear();
+      if(currentAudio){
+        try{ currentAudio.pause(); currentAudio.removeAttribute('src'); currentAudio.load(); }catch(_e){}
+        currentAudio = null;
+      }
+      if('speechSynthesis' in window){
+        try{ window.speechSynthesis.cancel(); }catch(_e){}
+      }
+      playing = false;
+    }
+
+    let audioUnlocked = false;
+    function unlockAudio(){
+      if(audioUnlocked) return;
+      audioUnlocked = true;
+      try{
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if(AC){
+          const ctx = new AC();
+          if(ctx.state === 'suspended') ctx.resume().catch(()=>{});
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+          setTimeout(()=>{ try{ ctx.close(); }catch(_e){} }, 120);
+        }
+      }catch(_e){}
+    }
+
+    return { enqueueSentence, stop, isSpeaking, onIdle, unlockAudio };
+  })();
+
+  /* =====================================================================
+     3. HANDS-FREE GPT VOICE MODE WITH IN-INPUT LIVE AUDIO WAVES
+        - Waves render directly inside the input box (typing blocked)
+        - Adaptive VAD auto-transcribes & sends after ~1.35s of silence
+        - Echo-resistant barge-in interrupts AI immediately when user speaks
+     ===================================================================== */
+  let recStream = null, recCtx = null, recNode = null, recSrc = null;
+  let voiceSessionActive = false;
+  let voiceState = 'off';
+  let voiceTurnEpoch = 0;
+  let preRoll = [];
+  let utterChunks = [];
+  let noiseFloor = 0.008;
+  let speechStartFrames = 0;
+  let bargeInFrames = 0;
+  let voicedMs = 0;
+  let silenceMs = 0;
+  let listenResumeTimer = null;
+
+  function pushWaveLevel(rms){
+    const norm = Math.max(0.08, Math.min(1, rms * 10.5));
+    barHistory.shift();
+    barHistory.push(norm);
+    for(let i = 0; i < BAR_COUNT; i++){
+      // Gentle envelope tapers ends slightly for a natural waveform look
+      const edge = Math.sin(((i + 0.5) / BAR_COUNT) * Math.PI);
+      const h = Math.max(4, Math.round(4 + barHistory[i] * 24 * (0.45 + 0.55 * edge)));
+      waveBars[i].style.height = h + 'px';
+    }
+  }
+
+  function resetWaveBars(){
+    barHistory.fill(0.08);
+    for(let i = 0; i < BAR_COUNT; i++) waveBars[i].style.height = '4px';
+  }
+
+  function encodeWav16k(float32Samples, srcRate){
+    const targetRate = 16000;
+    let samples = float32Samples;
+    if(srcRate !== targetRate && srcRate > 0){
+      const ratio = srcRate / targetRate;
+      const newLen = Math.max(1, Math.round(float32Samples.length / ratio));
+      const down = new Float32Array(newLen);
+      for(let i = 0; i < newLen; i++){
+        const start = Math.floor(i * ratio);
+        const end = Math.min(float32Samples.length, Math.floor((i + 1) * ratio));
+        let sum = 0, cnt = 0;
+        for(let j = start; j < end; j++){ sum += float32Samples[j]; cnt++; }
+        down[i] = cnt ? (sum / cnt) : (float32Samples[start] || 0);
+      }
+      samples = down;
+    }
+    const buf = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buf);
+    function writeStr(off, s){ for(let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + samples.length * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, targetRate, true);
+    view.setUint32(28, targetRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, samples.length * 2, true);
+    let offset = 44;
+    for(let i = 0; i < samples.length; i++){
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      offset += 2;
+    }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  function setVoiceUiState(state){
+    voiceState = state;
+    if(listenResumeTimer){ clearTimeout(listenResumeTimer); listenResumeTimer = null; }
+    const active = voiceSessionActive && state !== 'off';
+    inputRow.classList.toggle('voice-active', active);
+    inputRow.classList.toggle('voice-capturing', active && state === 'capturing');
+    input.disabled = active;
+    btnMic.classList.toggle('recording', active);
+    icoMic.hidden = active;
+    icoMicStop.hidden = !active;
+
+    if(!active){
+      resetWaveBars();
+      return;
+    }
+    if(state === 'listening' || state === 'capturing'){
+      waveStatus.textContent = I18N.listening;
+    }else if(state === 'transcribing'){
+      waveStatus.textContent = I18N.transcribing;
+    }else if(state === 'responding'){
+      waveStatus.textContent = I18N.responding;
+    }
+  }
+
+  function scheduleReturnToListening(){
+    if(!voiceSessionActive || voiceState !== 'responding') return;
+    if(busy || VoiceEngine.isSpeaking()) return;
+    if(listenResumeTimer) clearTimeout(listenResumeTimer);
+    listenResumeTimer = setTimeout(()=>{
+      listenResumeTimer = null;
+      if(voiceSessionActive && voiceState === 'responding' && !busy && !VoiceEngine.isSpeaking()){
+        preRoll = [];
+        speechStartFrames = 0;
+        bargeInFrames = 0;
+        setVoiceUiState('listening');
+      }
+    }, 240);
+  }
+  VoiceEngine.onIdle(scheduleReturnToListening);
+
+  function triggerBargeIn(frameMs){
+    voiceTurnEpoch++;
+    if(abortCtrl){ try{ abortCtrl.abort(); }catch(_e){} }
+    VoiceEngine.stop();
+    utterChunks = preRoll.slice();
+    preRoll = [];
+    voicedMs = frameMs * Math.max(3, bargeInFrames);
+    silenceMs = 0;
+    speechStartFrames = 0;
+    bargeInFrames = 0;
+    setVoiceUiState('capturing');
+  }
+
+  async function flushUtterance(){
+    if(!voiceSessionActive || voiceState !== 'capturing') return;
+    const rate = recCtx ? recCtx.sampleRate : 48000;
+    const chunks = utterChunks.slice();
+    utterChunks = [];
+    voicedMs = 0;
+    silenceMs = 0;
+    bargeInFrames = 0;
+
+    let total = 0;
+    chunks.forEach(c => total += c.length);
+    if(total < 2400){
+      setVoiceUiState('listening');
+      return;
+    }
+
+    const myEpoch = ++voiceTurnEpoch;
+    setVoiceUiState('transcribing');
+
+    const merged = new Float32Array(total);
+    let pos = 0;
+    chunks.forEach(c => { merged.set(c, pos); pos += c.length; });
+    const wavBlob = encodeWav16k(merged, rate);
+
+    try{
+      const fd = new FormData();
+      fd.append('audio', wavBlob, 'voice.wav');
+      const r = await fetch('/api/ai/transcribe', { method: 'POST', body: fd });
+      const j = await r.json().catch(()=>null);
+      if(!voiceSessionActive || myEpoch !== voiceTurnEpoch) return;
+
+      const cleaned = String((j && j.ok && j.text) ? j.text : '').trim();
+      const hasContent = /[\p{L}\p{N}]/u.test(cleaned);
+      if(cleaned && hasContent){
+        setVoiceUiState('responding');
+        sendMessage(cleaned, true, myEpoch);
+      }else{
+        if(j && !j.ok && j.error) appendError(j.error);
+        setVoiceUiState('listening');
+      }
+    }catch(e){
+      if(!voiceSessionActive || myEpoch !== voiceTurnEpoch) return;
+      appendError(String(e));
+      setVoiceUiState('listening');
+    }
+  }
+
+  function stopVoiceSession(skipFocus){
+    voiceSessionActive = false;
+    voiceTurnEpoch++;
+    VoiceEngine.stop();
+    if(listenResumeTimer){ clearTimeout(listenResumeTimer); listenResumeTimer = null; }
+    try{ if(recNode) recNode.disconnect(); }catch(_e){}
+    try{ if(recSrc) recSrc.disconnect(); }catch(_e){}
+    try{ if(recCtx) recCtx.close(); }catch(_e){}
+    try{ if(recStream) recStream.getTracks().forEach(t => t.stop()); }catch(_e){}
+    recNode = recSrc = recCtx = recStream = null;
+    preRoll = [];
+    utterChunks = [];
+    setVoiceUiState('off');
+    if(!skipFocus && !isMobileScreen()) input.focus();
+  }
+
+  async function startVoiceSession(){
+    if(voiceSessionActive) return;
+    VoiceEngine.unlockAudio();
+    VoiceEngine.stop();
+
+    try{
+      recStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        }
+      });
+    }catch(_e){
+      appendError(I18N.micDenied);
+      return;
+    }
+
+    const AC = window.AudioContext || window.webkitAudioContext;
+    recCtx = new AC();
+    if(recCtx.state === 'suspended'){ try{ await recCtx.resume(); }catch(_e){} }
+    const sampleRate = recCtx.sampleRate || 48000;
+    const bufSize = 2048;
+    const frameMs = (bufSize / sampleRate) * 1000;
+
+    recSrc = recCtx.createMediaStreamSource(recStream);
+    recNode = recCtx.createScriptProcessor(bufSize, 1, 1);
+    const silentGain = recCtx.createGain();
+    silentGain.gain.value = 0;
+
+    noiseFloor = 0.008;
+    preRoll = [];
+    utterChunks = [];
+    speechStartFrames = 0;
+    bargeInFrames = 0;
+    voicedMs = 0;
+    silenceMs = 0;
+
+    recNode.onaudioprocess = (ev)=>{
+      if(!voiceSessionActive) return;
+      const ch = ev.inputBuffer.getChannelData(0);
+      const copy = new Float32Array(ch);
+
+      let sumSq = 0;
+      for(let i = 0; i < copy.length; i += 2){
+        const v = copy[i];
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / (copy.length / 2));
+      pushWaveLevel(rms);
+
+      if(voiceState === 'listening'){
+        if(rms < 0.045) noiseFloor = noiseFloor * 0.96 + rms * 0.04;
+        const speechThresh = Math.max(0.018, Math.min(0.075, noiseFloor * 2.8));
+        preRoll.push(copy);
+        if(preRoll.length > 9) preRoll.shift();
+
+        if(rms >= speechThresh){
+          speechStartFrames++;
+          if(speechStartFrames >= 2){
+            utterChunks = preRoll.slice();
+            preRoll = [];
+            voicedMs = frameMs * speechStartFrames;
+            silenceMs = 0;
+            speechStartFrames = 0;
+            setVoiceUiState('capturing');
+          }
+        }else{
+          speechStartFrames = 0;
+        }
+      }else if(voiceState === 'capturing'){
+        utterChunks.push(copy);
+        const speechThresh = Math.max(0.018, Math.min(0.075, noiseFloor * 2.8));
+        const silenceThresh = Math.max(0.013, speechThresh * 0.72);
+        if(rms >= silenceThresh){
+          voicedMs += frameMs;
+          silenceMs = 0;
+        }else{
+          silenceMs += frameMs;
+        }
+
+        const totalMs = voicedMs + silenceMs;
+        if((voicedMs >= 320 && silenceMs >= 950) || totalMs >= 45000){
+          flushUtterance();
+        }else if(voicedMs < 320 && silenceMs >= 1400){
+          utterChunks = [];
+          voicedMs = 0;
+          silenceMs = 0;
+          setVoiceUiState('listening');
+        }
+      }else if(voiceState === 'transcribing' || voiceState === 'responding'){
+        preRoll.push(copy);
+        if(preRoll.length > 9) preRoll.shift();
+        const aiSpeakingNow = VoiceEngine.isSpeaking();
+        const bargeThresh = aiSpeakingNow
+          ? Math.max(0.052, Math.min(0.14, noiseFloor * 4.5))
+          : Math.max(0.032, Math.min(0.10, noiseFloor * 3.5));
+        const neededFrames = aiSpeakingNow ? 6 : 4;
+
+        if(rms >= bargeThresh){
+          bargeInFrames++;
+          if(bargeInFrames >= neededFrames){
+            triggerBargeIn(frameMs);
+          }
+        }else{
+          bargeInFrames = Math.max(0, bargeInFrames - 1);
+        }
+      }
+    };
+
+    recSrc.connect(recNode);
+    recNode.connect(silentGain);
+    silentGain.connect(recCtx.destination);
+
+    voiceSessionActive = true;
+    setVoiceUiState('listening');
+  }
+  function handlePageLeave(){
+    stopVoiceSession(true);
+    try{ input.blur(); }catch(_e){}
+  }
+  window.addEventListener('pagehide', handlePageLeave);
+  window.addEventListener('beforeunload', handlePageLeave);
+
+  /* =====================================================================
+     4. MARKDOWN + EMBEDDED SPREADSHEET PREVIEW + HUMAN VOICE STREAMING
+     ===================================================================== */
+  function escHtml(s){
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fmtInline(s){
+    let clean = String(s || '').replace(/[\u00A0\u202F\u2009\u2007]/g, ' ');
+    clean = clean.replace(/(R\$\s*)(\d{1,3})((?: \d{3})+)(?=,\d{2}\b|\b)/g, (_, cur, first, rest)=> cur + first + rest.replace(/ /g, '.'));
+    return escHtml(clean)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  }
+
+  function isTableSepLine(line){
+    const t = String(line || '').trim();
+    return /^\|?[\s:\-–—−─━]+(?:\|[\s:\-–—−─━]+)+\|?$/.test(t) && /[\-–—−─━]/.test(t);
+  }
+  function splitTableRow(line){
+    let t = line.trim();
+    if(t.startsWith('|')) t = t.slice(1);
+    if(t.endsWith('|')) t = t.slice(0, -1);
+    return t.split('|').map(c => c.trim().replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1'));
+  }
+
+  function parseMoneyValue(raw){
+    let s = String(raw || '').trim();
+    if(!s) return null;
+    // Normalize space / NBSP / narrow NBSP thousands separators like "3 215,00" -> "3215,00"
+    s = s.replace(/[\u00A0\u202F\u2009\u2007]/g, ' ');
+    s = s.replace(/(\d{1,3})((?: \d{3})+)(?=[.,]\d{1,2}\b|\b)/g, (_, first, rest)=> first + rest.replace(/ /g, ''));
+    if(!/^(?:R\$|\$|€|£)?\s*-?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})$|^(?:R\$|\$|€|£)?\s*-?\d+(?:[.,]\d{2})$|^(?:R\$|\$|€|£)\s*-?\d+(?:[.,]\d{1,2})?$/.test(s)) return null;
+    let clean = s.replace(/[^\d,.\-]/g, '');
+    if(clean.includes(',') && clean.includes('.')){
+      if(clean.lastIndexOf(',') > clean.lastIndexOf('.')) clean = clean.replace(/\./g, '').replace(',', '.');
+      else clean = clean.replace(/,/g, '');
+    }else if(clean.includes(',')){
+      clean = clean.replace(',', '.');
+    }
+    const n = Number(clean);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function parseIntValue(raw){
+    const s = String(raw || '').trim();
+    if(!/^-?\d{1,9}$/.test(s)) return null;
+    const n = parseInt(s, 10);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function buildSpreadsheetCard(headers, rows, titleHint){
+    // Drop a leading "#" / "Pos" rank column since SSM Spreadsheet Preview adds its own sticky "#" column
+    let cols = headers.slice();
+    let dataRows = rows.map(r => r.slice());
+    if(cols.length > 1 && /^(#|pos\.?|rank|n[º°]?)$/i.test(cols[0].trim())){
+      cols = cols.slice(1);
+      dataRows = dataRows.map(r => r.slice(1));
+    }
+
+    // Detect column types (code / money / int / text) for alignment & Σ Total row
+    const colMeta = cols.map((label, ci)=>{
+      const vals = dataRows.map(r => String(r[ci] || '').trim()).filter(Boolean);
+      const low = label.toLowerCase();
+      if(vals.length && (/c[oó]d|identif|^id$/i.test(low) || vals.every(v => /^#?\d{6}$/.test(v)))){
+        return { label, type: 'code' };
+      }
+      if(vals.length && vals.every(v => parseMoneyValue(v) !== null)){
+        return { label, type: 'money' };
+      }
+      if(vals.length && !/tel|fone|phone|contat/i.test(low) && vals.every(v => parseIntValue(v) !== null)){
+        return { label, type: 'int' };
+      }
+      return { label, type: 'text' };
+    });
+
+    const card = document.createElement('div');
+    card.className = 'ai-sheet-card';
+
+    let fmt = 'xlsx';
+    const bar = document.createElement('div');
+    bar.className = 'ai-sheet-bar';
+
+    const meta = document.createElement('div');
+    meta.className = 'ai-sheet-meta';
+    const rWord = dataRows.length === 1 ? I18N.rowOne : I18N.rowMany;
+    const cWord = cols.length === 1 ? I18N.colOne : I18N.colMany;
+    meta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>' + escHtml(dataRows.length + ' ' + rWord + ' · ' + cols.length + ' ' + cWord) + '</span>';
+
+    const acts = document.createElement('div');
+    acts.className = 'ai-sheet-acts';
+
+    const fmtToggle = document.createElement('div');
+    fmtToggle.className = 'ai-sheet-fmt';
+    const btnXlsx = document.createElement('button');
+    btnXlsx.type = 'button'; btnXlsx.className = 'active'; btnXlsx.textContent = '.xlsx';
+    const btnCsv = document.createElement('button');
+    btnCsv.type = 'button'; btnCsv.textContent = '.csv';
+    btnXlsx.addEventListener('click', ()=>{ fmt = 'xlsx'; btnXlsx.classList.add('active'); btnCsv.classList.remove('active'); });
+    btnCsv.addEventListener('click', ()=>{ fmt = 'csv'; btnCsv.classList.add('active'); btnXlsx.classList.remove('active'); });
+    fmtToggle.appendChild(btnXlsx);
+    fmtToggle.appendChild(btnCsv);
+
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'ai-sheet-dl';
+    dlBtn.title = I18N.download;
+    dlBtn.setAttribute('aria-label', I18N.download);
+    dlBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+    dlBtn.addEventListener('click', async ()=>{
+      dlBtn.disabled = true;
+      try{
+        const r = await fetch('/api/ai/export_table', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: titleHint || currentConvTitle || 'spreadsheet',
+            columns: cols,
+            rows: dataRows,
+            format: fmt,
+          }),
+        });
+        const j = await r.json().catch(()=>null);
+        if(j && j.ok && j.download_url){
+          const a = document.createElement('a');
+          a.href = j.download_url;
+          a.download = j.filename || ('spreadsheet.' + fmt);
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }else{
+          appendError((j && j.error) ? j.error : 'Download failed.');
+        }
+      }catch(e){
+        appendError(String(e));
+      }finally{
+        dlBtn.disabled = false;
+      }
+    });
+
+    acts.appendChild(fmtToggle);
+    acts.appendChild(dlBtn);
+    bar.appendChild(meta);
+    bar.appendChild(acts);
+    card.appendChild(bar);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-sheet-wrap';
+    const tbl = document.createElement('table');
+    tbl.className = 'ai-sheet-tbl';
+
+    const thead = document.createElement('thead');
+    const trH = document.createElement('tr');
+    const thIdx = document.createElement('th');
+    thIdx.className = 'col-idx'; thIdx.textContent = '#';
+    trH.appendChild(thIdx);
+    colMeta.forEach(cm=>{
+      const th = document.createElement('th');
+      th.textContent = cm.label;
+      if(cm.type === 'money' || cm.type === 'int') th.className = 'col-num';
+      trH.appendChild(th);
+    });
+    thead.appendChild(trH);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    dataRows.forEach((row, ri)=>{
+      const tr = document.createElement('tr');
+      const tdI = document.createElement('td');
+      tdI.className = 'col-idx'; tdI.textContent = String(ri + 1);
+      tr.appendChild(tdI);
+      colMeta.forEach((cm, ci)=>{
+        const td = document.createElement('td');
+        let val = String(row[ci] || '').trim();
+        if(cm.type === 'money'){
+          const parsedM = parseMoneyValue(val);
+          if(parsedM !== null){
+            const prefix = /^(R\$|\$|€|£)\s*/.exec(val);
+            const formatted = parsedM.toLocaleString(String(LANG_TAG || 'en').replace('_', '-'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            val = prefix ? (prefix[1] + ' ' + formatted) : formatted;
+          }
+          td.className = 'col-num';
+        }else if(cm.type === 'int'){
+          td.className = 'col-num';
+        }else if(cm.type === 'code'){
+          td.className = 'col-code';
+        }
+        td.textContent = val;
+        td.title = val;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+
+    // Add Σ Total row if at least one numeric column is present and > 1 row
+    const hasNumeric = colMeta.some(cm => cm.type === 'money' || cm.type === 'int');
+    if(hasNumeric && dataRows.length > 1){
+      const tfoot = document.createElement('tfoot');
+      const trF = document.createElement('tr');
+      const tdS = document.createElement('td');
+      tdS.className = 'col-idx'; tdS.textContent = 'Σ';
+      trF.appendChild(tdS);
+      let labeled = false;
+      colMeta.forEach((cm, ci)=>{
+        const td = document.createElement('td');
+        if(cm.type === 'money'){
+          const sum = dataRows.reduce((acc, r) => acc + (parseMoneyValue(r[ci]) || 0), 0);
+          td.className = 'col-num';
+          td.textContent = sum.toLocaleString(String(LANG_TAG || 'en').replace('_', '-'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }else if(cm.type === 'int'){
+          const sum = dataRows.reduce((acc, r) => acc + (parseIntValue(r[ci]) || 0), 0);
+          td.className = 'col-num';
+          td.textContent = String(sum);
+        }else if(!labeled){
+          td.textContent = I18N.total;
+          labeled = true;
+        }
+        trF.appendChild(td);
+      });
+      tfoot.appendChild(trF);
+      tbl.appendChild(tfoot);
+    }
+
+    wrap.appendChild(tbl);
+    card.appendChild(wrap);
+    return card;
+  }
+
+  function renderAssistantContent(ui, raw, interactive){
+    const lines = String(raw || '').split('\n');
+    const frag = document.createDocumentFragment();
+    let hasTable = false;
+    let i = 0;
+    let ulEl = null;
+
+    function flushUl(){
+      if(ulEl){ frag.appendChild(ulEl); ulEl = null; }
+    }
+
+    while(i < lines.length){
+      const line = lines[i];
+
+      // Handle fenced code blocks (``` ... ```) cleanly without showing raw backticks
+      if(/^\s*```/.test(line)){
+        flushUl();
+        i++;
+        const codeLines = [];
+        while(i < lines.length && !/^\s*```\s*$/.test(lines[i])){
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if(i < lines.length && /^\s*```\s*$/.test(lines[i])) i++;
+        const bodyTxt = codeLines.join('\n').trim();
+        if(bodyTxt){
+          const pre = document.createElement('pre');
+          pre.className = 'ai-pre';
+          const code = document.createElement('code');
+          code.textContent = bodyTxt;
+          pre.appendChild(code);
+          frag.appendChild(pre);
+        }
+        continue;
+      }
+
+      // Detect Markdown table block: header row with `|` + optional blank line + separator row `|---|` (ASCII or Unicode dashes)
+      let sepIdx = -1;
+      if(line.includes('|')){
+        let probe = i + 1;
+        while(probe < lines.length && !lines[probe].trim()) probe++;
+        if(probe < lines.length && isTableSepLine(lines[probe])) sepIdx = probe;
+      }
+      if(sepIdx !== -1){
+        flushUl();
+        const headers = splitTableRow(line);
+        i = sepIdx + 1;
+        const tRows = [];
+        while(i < lines.length){
+          const cur = lines[i];
+          if(!cur.trim()){
+            // Allow single blank line only if another pipe row immediately follows
+            let nxt = i + 1;
+            while(nxt < lines.length && !lines[nxt].trim()) nxt++;
+            if(nxt < lines.length && lines[nxt].includes('|') && !isTableSepLine(lines[nxt])){
+              i = nxt;
+              continue;
+            }
+            break;
+          }
+          if(isTableSepLine(cur)){ i++; continue; }
+          if(!cur.includes('|')) break;
+
+          // Merge wrapped continuation lines if a cell had an embedded newline before the row closed
+          let combined = cur;
+          let cells = splitTableRow(combined);
+          while(cells.length < headers.length && (i + 1) < lines.length && lines[i + 1].trim() && !isTableSepLine(lines[i + 1])){
+            const nextL = lines[i + 1];
+            if(nextL.trim().startsWith('|') && splitTableRow(nextL).length >= headers.length) break;
+            combined += ' ' + nextL.trim();
+            cells = splitTableRow(combined);
+            i++;
+          }
+          if(cells.some(Boolean)) tRows.push(cells);
+          i++;
+        }
+        if(headers.length >= 2 && tRows.length >= 1){
+          hasTable = true;
+          frag.appendChild(buildSpreadsheetCard(headers, tRows, currentConvTitle));
+        }
+        continue;
+      }
+
+      const mLi = /^\s*[-*•]\s+(.*)$/.exec(line);
+      if(mLi){
+        if(!ulEl) ulEl = document.createElement('ul');
+        const li = document.createElement('li');
+        li.innerHTML = fmtInline(mLi[1]);
+        ulEl.appendChild(li);
+      }else{
+        flushUl();
+        if(line.trim() && !isTableSepLine(line)){
+          const p = document.createElement('p');
+          p.innerHTML = fmtInline(line);
+          frag.appendChild(p);
+        }
+      }
+      i++;
+    }
+    flushUl();
+
+    ui.bubble.innerHTML = '';
+    if(frag.childNodes.length) ui.bubble.appendChild(frag);
+    else ui.bubble.innerHTML = '<p></p>';
+    ui.wrap.classList.toggle('has-sheet', hasTable);
+  }
+
+  function wantsDetailedNarration(userText){
+    return /\b(leia|ler|narre|narrar|fale cada|diga todos|cite todos|fale os nomes|em voz alta|read aloud|narrate|read each|say each|speak all)\b/i.test(String(userText || ''));
+  }
+
+  function extractSpokenSummary(raw, detailed){
+    const text = String(raw || '');
+    const hasTable = /\|.*\|(?:[\r\n]+\s*){1,2}\|?[\s:\-–—−─━]+(?:\|[\s:\-–—−─━]+)+/.test(text);
+    const listLines = text.split('\n').filter(l => /^\s*(?:[-*•]|\d+\.)\s+/.test(l));
+    const isLongList = listLines.length >= 4;
+
+    if(!detailed && (hasTable || isLongList)){
+      // Speak ONLY the natural intro before the table/list (never narrate every row of a top 10!)
+      const preLines = [];
+      for(const l of text.split('\n')){
+        if(l.includes('|') || isTableSepLine(l) || /^\s*(?:[-*•]|\d+\.)\s+/.test(l)) break;
+        if(l.trim()) preLines.push(l.trim());
+      }
+      const intro = preLines.join(' ').trim();
+      return intro || I18N.tableReady;
+    }
+
+    if(detailed && hasTable){
+      // User explicitly asked to narrate: turn table rows into natural human sentences!
+      const lines = text.split('\n');
+      const out = [];
+      for(let i = 0; i < lines.length; i++){
+        if(lines[i].includes('|') && (i + 1) < lines.length && isTableSepLine(lines[i + 1])){
+          const hdrs = splitTableRow(lines[i]);
+          i += 2;
+          while(i < lines.length && lines[i].includes('|') && lines[i].trim()){
+            const cells = splitTableRow(lines[i]);
+            const parts = [];
+            for(let c = 0; c < hdrs.length; c++){
+              if(cells[c]) parts.push(hdrs[c] + ' ' + cells[c]);
+            }
+            if(parts.length) out.push(parts.join(', ') + '.');
+            i++;
+          }
+          i--;
+        }else if(lines[i].trim() && !isTableSepLine(lines[i])){
+          out.push(lines[i].trim());
+        }
+      }
+      return out.join(' ');
+    }
+    return text;
+  }
+
+  function scrollBottom(){ feed.scrollTop = feed.scrollHeight; }
+
+  function appendError(msg){
+    if(emptyEl) emptyEl.hidden = true;
+    const div = document.createElement('div');
+    div.className = 'ai-err-box';
+    div.textContent = String(msg || 'Error');
+    feed.appendChild(div);
+    scrollBottom();
+  }
+
+  function createCopyButton(text){
+    const copyIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const okIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ai-speak-btn';
+    btn.title = I18N.copy;
+    btn.setAttribute('aria-label', I18N.copy);
+    btn.innerHTML = copyIco;
+    let resetTimer = null;
+    btn.addEventListener('click', async ()=>{
+      const val = String(text || '');
+      let ok = false;
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          await navigator.clipboard.writeText(val);
+          ok = true;
+        }
+      }catch(_e){}
+      if(!ok){
+        try{
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        }catch(_e){}
+      }
+      if(ok){
+        btn.innerHTML = okIco;
+        btn.classList.add('copied');
+        btn.title = I18N.copied;
+        if(resetTimer) clearTimeout(resetTimer);
+        resetTimer = setTimeout(()=>{
+          btn.innerHTML = copyIco;
+          btn.classList.remove('copied');
+          btn.title = I18N.copy;
+        }, 1600);
+      }
+    });
+    return btn;
+  }
+
+  function appendUserMessage(text){
+    if(emptyEl) emptyEl.hidden = true;
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-msg user';
+    const b = document.createElement('div');
+    b.className = 'ai-bubble';
+    b.textContent = text;
+    const actions = document.createElement('div');
+    actions.className = 'ai-msg-actions';
+    actions.appendChild(createCopyButton(text));
+    wrap.appendChild(b);
+    wrap.appendChild(actions);
+    feed.appendChild(wrap);
+    scrollBottom();
+  }
+
+  function createAssistantMessage(){
+    if(emptyEl) emptyEl.hidden = true;
+    const wrap = document.createElement('div');
+    wrap.className = 'ai-msg assistant';
+    const bubble = document.createElement('div');
+    bubble.className = 'ai-bubble';
+    bubble.innerHTML = '<p style="color:var(--muted)">…</p>';
+    const actions = document.createElement('div');
+    actions.className = 'ai-msg-actions';
+    wrap.appendChild(bubble);
+    wrap.appendChild(actions);
+    feed.appendChild(wrap);
+    scrollBottom();
+    return { wrap, bubble, actions };
+  }
+
+  function attachSpeakButton(ui, text, detailed){
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'ai-speak-btn';
+    playBtn.title = I18N.listen;
+    playBtn.setAttribute('aria-label', I18N.listen);
+    playBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+    playBtn.addEventListener('click', ()=>{
+      VoiceEngine.unlockAudio();
+      VoiceEngine.stop();
+      const spoken = extractSpokenSummary(text, !!detailed);
+      VoiceEngine.enqueueSentence(spoken);
+    });
+    ui.actions.appendChild(playBtn);
+    ui.actions.appendChild(createCopyButton(text));
+  }
+
+  function syncInputActions(){
+    const hasTxt = !!(input.value && input.value.trim().length > 0);
+    inputRow.classList.toggle('has-text', hasTxt);
+    if(btnMobileSend) btnMobileSend.hidden = busy || voiceSessionActive;
+    if(btnMobileDismiss) btnMobileDismiss.hidden = busy || voiceSessionActive;
+  }
+
+  function setBusy(v){
+    busy = !!v;
+    if(voiceSessionActive){
+      btnMic.hidden = false;
+      btnStop.hidden = true;
+    }else{
+      btnMic.hidden = busy;
+      btnStop.hidden = !busy;
+    }
+    syncInputActions();
+  }
+
+  async function sendMessage(overrideText, speakReply, turnEpoch){
+    const text = String(overrideText !== undefined ? overrideText : (input.value || '')).trim();
+    if(!text || busy) return;
+    if(typeof turnEpoch === 'number' && turnEpoch !== voiceTurnEpoch) return;
+
+    const detailedNarration = wantsDetailedNarration(text);
+    VoiceEngine.stop();
+    if(overrideText === undefined){
+      input.value = '';
+      autoResize();
+    }
+    appendUserMessage(text);
+    if(voiceSessionActive && voiceState !== 'responding'){
+      setVoiceUiState('responding');
+    }
+
+    const ui = createAssistantMessage();
+    let fullText = '';
+    let spokenCursor = 0;
+    let voiceStoppedForTable = false;
+    let spokeAnything = false;
+
+    function flushSentences(forceAll){
+      if(!speakReply) return;
+      if(voiceStoppedForTable) return;
+
+      const tail = fullText.slice(spokenCursor);
+      if(!tail) return;
+
+      // Stop real-time narration the moment a Markdown table or long ranking list begins (unless user asked to narrate!)
+      if(!detailedNarration){
+        const tableStart = tail.search(/(?:^|\n)\s*\|/);
+        const listMatches = fullText.match(/(?:^|\n)\s*(?:[-*•]|\d+\.)\s+/g);
+        const listCutoff = (listMatches && listMatches.length >= 3) ? tail.search(/(?:^|\n)\s*(?:[-*•]|\d+\.)\s+/) : -1;
+        const cutAt = (tableStart >= 0 && listCutoff >= 0) ? Math.min(tableStart, listCutoff) : (tableStart >= 0 ? tableStart : listCutoff);
+
+        if(cutAt >= 0){
+          const introChunk = tail.slice(0, cutAt).trim();
+          if(introChunk){
+            VoiceEngine.enqueueSentence(introChunk);
+            spokeAnything = true;
+          }else if(!spokeAnything){
+            VoiceEngine.enqueueSentence(I18N.tableReady);
+            spokeAnything = true;
+          }
+          voiceStoppedForTable = true;
+          spokenCursor = fullText.length;
+          return;
+        }
+      }
+
+      if(forceAll){
+        if(detailedNarration && /\|.*\|/.test(fullText)){
+          if(!spokeAnything){
+            VoiceEngine.enqueueSentence(extractSpokenSummary(fullText, true));
+            spokeAnything = true;
+          }
+        }else if(tail.trim()){
+          VoiceEngine.enqueueSentence(tail);
+          spokeAnything = true;
+        }
+        spokenCursor = fullText.length;
+        return;
+      }
+
+      // Stream sentence-by-sentence ONLY after punctuation + whitespace (never at end-of-chunk `$`
+      // so decimal/thousand separators like "R$ 1.200,81" are NEVER split mid-stream!)
+      if(tail.includes('|')) return;
+      const m = /^([\s\S]*?[.!?])\s+|^([\s\S]*?)\n/.exec(tail);
+      const sentence = m ? (m[1] || m[2] || '').trim() : '';
+      if(m && sentence.length >= 12 && !/(?:^|\s)\d{1,2}\.$/.test(sentence) && !/\b(?:R\$|Sr|Sra|Dr|Dra|Prof|nº)\.?$/i.test(sentence)){
+        VoiceEngine.enqueueSentence(sentence);
+        spokeAnything = true;
+        spokenCursor += m[0].length;
+      }
+    }
+
+    setBusy(true);
+    abortCtrl = new AbortController();
+
+    try{
+      const resp = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+        body: JSON.stringify({
+          message: text,
+          history: history.slice(-8),
+        }),
+        signal: abortCtrl.signal,
+      });
+
+      if(!resp.ok){
+        const j = await resp.json().catch(()=>null);
+        ui.wrap.remove();
+        appendError((j && j.error) ? j.error : ('HTTP ' + resp.status));
+        setBusy(false);
+        return;
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buf = '';
+      let curEvt = 'message';
+
+      while(true){
+        const { value, done } = await reader.read();
+        if(done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop() || '';
+
+        for(const rawLine of lines){
+          const line = rawLine.trim();
+          if(!line){ curEvt = 'message'; continue; }
+          if(line.startsWith('event:')){ curEvt = line.slice(6).trim(); continue; }
+          if(!line.startsWith('data:')) continue;
+          let data = null;
+          try{ data = JSON.parse(line.slice(5).trim()); }catch(_e){ continue; }
+
+          if(curEvt === 'replace'){
+            fullText = String(data.text || '');
+            spokenCursor = 0;
+            voiceStoppedForTable = false;
+            spokeAnything = false;
+            VoiceEngine.stop();
+            if(fullText){
+              renderAssistantContent(ui, fullText, false);
+            }else{
+              ui.bubble.innerHTML = '<p style="color:var(--muted)">…</p>';
+              ui.wrap.classList.remove('has-sheet');
+            }
+            scrollBottom();
+          }else if(curEvt === 'delta' && data.text){
+            fullText += data.text;
+            renderAssistantContent(ui, fullText, false);
+            flushSentences(false);
+            scrollBottom();
+          }else if(curEvt === 'error'){
+            appendError(data.message || 'Error');
+          }
+        }
+      }
+
+      flushSentences(true);
+
+      if(fullText.trim()){
+        renderAssistantContent(ui, fullText, true);
+        history.push({ role: 'user', content: text });
+        history.push({ role: 'assistant', content: fullText.trim() });
+        attachSpeakButton(ui, fullText.trim(), detailedNarration);
+        await saveCurrentConversation();
+      }else{
+        ui.wrap.remove();
+      }
+    }catch(e){
+      if(e && e.name !== 'AbortError'){
+        appendError(String(e));
+      }else if(!fullText.trim()){
+        ui.wrap.remove();
+      }
+    }finally{
+      abortCtrl = null;
+      setBusy(false);
+      if(voiceSessionActive){
+        scheduleReturnToListening();
+      }else if(!isMobileScreen()){
+        input.focus();
+      }
+    }
+  }
+
+  /* =====================================================================
+     5. INPUT & BUTTON EVENTS
+     ===================================================================== */
+  function autoResize(){
+    if(isMobileScreen() && !input.value){
+      input.style.height = '42px';
+      syncInputActions();
+      return;
+    }
+    input.style.height = 'auto';
+    const maxH = isMobileScreen() ? 92 : 132;
+    const minH = isMobileScreen() ? 42 : 24;
+    input.style.height = Math.min(maxH, Math.max(minH, input.scrollHeight)) + 'px';
+    syncInputActions();
+  }
+  let aiTypingFadeTimer = null;
+  function enterMobileTyping(){
+    if(!isMobileScreen()) return;
+    if(aiTypingFadeTimer){ clearTimeout(aiTypingFadeTimer); aiTypingFadeTimer = null; }
+    if(document.body.classList.contains('ai-typing')) return;
+    document.body.classList.add('dock-fading');
+    aiTypingFadeTimer = setTimeout(()=>{
+      document.body.classList.add('ai-typing');
+      requestAnimationFrame(()=>{
+        document.body.classList.remove('dock-fading');
+        scrollBottom();
+      });
+    }, 95);
+  }
+  function exitMobileTyping(){
+    if(!isMobileScreen()) return;
+    if(aiTypingFadeTimer){ clearTimeout(aiTypingFadeTimer); aiTypingFadeTimer = null; }
+    try{
+      input.setAttribute('readonly', 'readonly');
+      input.blur();
+      setTimeout(()=>{ try{ input.removeAttribute('readonly'); }catch(_e){} }, 140);
+    }catch(_e){}
+    if(!document.body.classList.contains('ai-typing')) return;
+    document.body.classList.add('dock-fading');
+    aiTypingFadeTimer = setTimeout(()=>{
+      document.body.classList.remove('ai-typing');
+      requestAnimationFrame(()=>{ document.body.classList.remove('dock-fading'); });
+    }, 110);
+  }
+
+  input.addEventListener('input', autoResize);
+  input.addEventListener('focus', ()=>{
+    if(isMobileScreen()){
+      enterMobileTyping();
+      setTimeout(scrollBottom, 180);
+    }
+  });
+  input.addEventListener('blur', ()=>{
+    if(isMobileScreen()){
+      setTimeout(()=>{
+        if(document.activeElement !== input) exitMobileTyping();
+      }, 120);
+    }
+  });
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', ()=>{
+      if(isMobileScreen()) scrollBottom();
+    });
+  }
+  input.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      if(isMobileScreen()) exitMobileTyping();
+      sendMessage(undefined, false);
+    }
+  });
+  if(btnMobileDismiss){
+    btnMobileDismiss.addEventListener('mousedown', (e)=>{ e.preventDefault(); });
+    btnMobileDismiss.addEventListener('touchstart', (e)=>{ e.preventDefault(); exitMobileTyping(); }, { passive: false });
+    btnMobileDismiss.addEventListener('click', (e)=>{ e.preventDefault(); exitMobileTyping(); });
+  }
+  if(btnMobileSend){
+    btnMobileSend.addEventListener('mousedown', (e)=>{ e.preventDefault(); });
+    btnMobileSend.addEventListener('click', ()=>{
+      if(isMobileScreen()) exitMobileTyping();
+      sendMessage(undefined, false);
+    });
+  }
+  btnStop.addEventListener('click', ()=>{
+    if(abortCtrl) abortCtrl.abort();
+    VoiceEngine.stop();
+  });
+  btnMic.addEventListener('click', ()=>{
+    if(voiceSessionActive) stopVoiceSession();
+    else startVoiceSession();
+  });
+
+  document.querySelectorAll('.ai-prompt-chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const p = btn.getAttribute('data-prompt') || btn.textContent || '';
+      sendMessage(p, false);
+    });
+  });
+
+  // Load saved conversations list on startup
+  refreshConversations();
+})();
+</script>
+
+<!-- Business & Settings popups compatible with Desktop AI Assistant -->
+{% include "businesspopup.html" %}
+{% include "settingspopup.html" %}
+{% endblock %}

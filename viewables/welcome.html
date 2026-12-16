@@ -4,7 +4,6 @@
 {% block head %}
 <style>
 /* ===================== WELCOME (central popup over Sales bg) ===================== */
-/* pywebview: evita scroll duplo / “pulo” de viewport */
 html.popup-host, html.popup-host body{
   height:100%;
   overflow:hidden;
@@ -267,13 +266,49 @@ html.popup-host, html.popup-host body{
 @media (prefers-reduced-motion: reduce){
   *{ scroll-behavior:auto !important; }
 }
+
+/* ===== Mobile full-page wizard (<= 768px) ===== */
+@media (max-width: 768px){
+  html.popup-host, html.popup-host body{
+    height:auto;
+    min-height:100dvh;
+    overflow:auto !important;
+  }
+  .popup-host .app{
+    display:block !important;
+    min-height:100dvh;
+    padding:0 !important;
+  }
+  .container.welcome-sheet{
+    width:100vw;
+    max-width:100vw;
+    min-height:100dvh;
+    max-height:none;
+    border:0;
+    border-radius:0;
+    background:var(--bg);
+    box-shadow:none;
+  }
+  .welcome-scroll{
+    padding:20px 16px calc(24px + env(safe-area-inset-bottom));
+    overflow:visible;
+  }
+  .wizard-title{ font-size:1.55rem; }
+  .wizard-sub{ font-size:.96rem; }
+  .intro-title{ font-size:1.35rem; }
+  .intro-lead{ font-size:1.05rem; }
+  .footer-actions{
+    margin-top:20px;
+    padding-top:14px;
+  }
+}
 </style>
 
 <script>
 /* Fundo (iframe do base.html) já abre em Sales */
 (function(){
   try{
-    sessionStorage.setItem('main_url', "{{ url_for('list_sales') }}");
+    sessionStorage.setItem('main_url', "{{ url_for('list_combined') }}");
     sessionStorage.setItem('prev_scroll_y', '0');
     sessionStorage.removeItem('keep_scroll');
     sessionStorage.removeItem('force_scroll_top');
@@ -305,6 +340,7 @@ html.popup-host, html.popup-host body{
     </div>
 
     <form id="setupForm" method="post" action="{{ url_for('first_setup_save') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
       <!-- hidden values -->
       <input type="hidden" id="setup_lang" name="lang" value="{{ (current_lang_tag() if current_lang_tag is defined else 'en')|e }}">
       <input type="hidden" id="setup_theme" name="theme_mode" value="{{ (current_theme_mode() if current_theme_mode is defined else 'auto')|e }}">
@@ -329,8 +365,8 @@ html.popup-host, html.popup-host body{
       <!-- ===== Introdução ===== -->
       <section class="group panel active" id="panel-intro" role="tabpanel" tabindex="-1">
         <div class="intro-body">
-          <h2 class="intro-title">{{ _('Simple Sales Management') }}</h2>
-          <p class="intro-lead">{{ _('Keeps clients and sales in one place, with quick search and receipts that already carry your business name and logo. Works in Portuguese, English, and Spanish, with a light or dark theme, and keeps everything stored locally on your computer.') }}</p>
+          <h2 class="intro-title">Simple Sales Management</h2>
+          <p class="intro-lead">{{ _('Keeps clients and sales in one place, with quick search, JSON import/export, and 58 mm PDF receipts that carry your business name and logo.') }}</p>
         </div>
       </section>
 
@@ -339,10 +375,10 @@ html.popup-host, html.popup-host body{
         <div class="grid">
           <div class="field">
             <label for="langSelect">{{ _('Language') }}</label>
-            <select id="langSelect" name="lang_select">
-              <option value="en">English</option>
-              <option value="pt_BR">Português (Brasil)</option>
-              <option value="es">Español</option>
+            <select id="langSelect" name="lang_select" data-machine-lang="{{ MACHINE_LOCALE|e }}">
+              {% for code, label in LANGUAGE_CHOICES %}
+                <option value="{{ code }}" {% if (current_lang_tag()|replace('-','_')) == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
             </select>
           </div>
 
@@ -351,23 +387,11 @@ html.popup-host, html.popup-host body{
             <label for="themeSelect">{{ _('Theme') }}</label>
             <select id="themeSelect" name="theme_select">
               {% for val, label in THEME_CHOICES if val != 'auto' %}
-                <option value="{{ val }}">{{ _(label) }}</option>
+                <option value="{{ val }}">{{ label }}</option>
               {% endfor %}
             </select>
           </div>
 
-          {# ✅ mesmo padrão do Settings: input readonly + .secondary (Open/Choose…) —
-             sem "Data directory" aqui (fica só como valor fixo, ver hidden acima) #}
-          <div class="field" style="grid-column:1/-1">
-            <label for="explorerDirInput">{{ _('Explorer directory') }}</label>
-            <div class="dir-row">
-              <input id="explorerDirInput" type="text" placeholder="{{ _('Choose a folder…') }}"
-                     value="{{ (SETTINGS.explorer_dir if SETTINGS is defined else (EXPLORER_DIR if EXPLORER_DIR is defined else (DEFAULT_DIR if DEFAULT_DIR is defined else '')))|e }}"
-                     readonly>
-              <button type="button" class="secondary" id="btnOpenExplorerDir">{{ _('Open') }}</button>
-              <button type="button" class="secondary" id="btnPickExplorerDir">{{ _('Choose…') }}</button>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -492,61 +516,6 @@ html.popup-host, html.popup-host body{
   }
 
   
-/* ===== Integração Desktop: __desktopApi() vem de app-common.js (evita duplicação) ===== */
-
-async function __applyThemeDesktop(mode){
-  try{
-    var api = __desktopApi();
-    if(api && typeof api.apply_theme_mode === 'function'){
-      await api.apply_theme_mode(String(__coerceTheme(mode||'')), null);
-      return true;
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-async function __applyLangDesktop(tag){
-  try{
-    var api = __desktopApi();
-    if(api && typeof api.apply_language === 'function'){
-      await api.apply_language(String(tag||'en'));
-      return true;
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-async function __applyExplorerDirDesktop(dir){
-  try{
-    var api = __desktopApi();
-    if(api && typeof api.set_explorer_dir === 'function'){
-      await api.set_explorer_dir(String(dir||''));
-      return true;
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-async function __openDirectoryDesktop(path){
-  try{
-    var api = __desktopApi();
-    if(api && typeof api.open_directory === 'function'){
-      return await api.open_directory(String(path||''));
-    }
-  }catch(e){ console.error(e); }
-  return false;
-}
-
-async function __chooseDirectoryDesktop(cur){
-  try{
-    var api = __desktopApi();
-    if(api && typeof api.choose_directory === 'function'){
-      return await api.choose_directory(String(cur||''));
-    }
-  }catch(e){ console.error(e); }
-  return null;
-}
-
 /* ===== Auto-save (igual settings.html) ===== */
 var __welcomeSaveTimer = null;
 var __welcomeInflight = null;
@@ -565,7 +534,9 @@ async function __saveSettingsNow(reason){
   if(__welcomeRestoring) return;
   var payload = __collectSettingsPayload();
   var fd = new FormData();
-  fd.append('preferred_locale', payload.preferred_locale || 'en');
+  if(reason === 'lang'){
+    fd.append('preferred_locale', payload.preferred_locale || 'en');
+  }
   fd.append('theme_mode', payload.theme_mode || __coerceTheme(''));
   fd.append('data_dir', payload.data_dir || '');
   fd.append('explorer_dir', payload.explorer_dir || '');
@@ -578,16 +549,6 @@ async function __saveSettingsNow(reason){
       .finally(function(){ __welcomeInflight=null; });
 
     await __welcomeInflight;
-  }catch(e){ console.error(e); }
-
-  try{
-    if(reason === 'theme'){
-      await __applyThemeDesktop(payload.theme_mode || __coerceTheme(''));
-    }else if(reason === 'explorer'){
-      await __applyExplorerDirDesktop(payload.explorer_dir || '');
-    }else if(reason === 'lang'){
-      await __applyLangDesktop(payload.preferred_locale || 'en');
-    }
   }catch(e){ console.error(e); }
 }
 
@@ -767,46 +728,41 @@ function clearServerSnap(){
     }
   }catch(e){}
 
-  /* ===== Language ===== */
+  /* ===== Language (sempre inicia no idioma da máquina do usuário) ===== */
   var langSel = $('#langSelect');
   var hLang   = $('#setup_lang');
 
   try{
-    var storedRaw = ((localStorage.getItem('preferred_locale') || localStorage.getItem('lang') || '') + '').trim();
+    var SUPPORTED_LANGS = {{ LANGUAGE_CHOICES|map(attribute=0)|list|tojson }};
+    var BASE_MAP = { en:'en', pt:'pt_BR', es:'es', fr:'fr', de:'de', it:'it' };
 
-// No 'Auto' option: if a legacy value is present, ignore it.
-if(storedRaw && storedRaw.toLowerCase() === 'auto') storedRaw = '';
+    function normLang(raw){
+      var cur = ((raw || '') + '').trim();
+      if(!cur || cur.toLowerCase() === 'auto') return '';
+      var base = cur.replace('_', '-').split('-')[0].toLowerCase();
+      var mapped = BASE_MAP[base] || '';
+      return (mapped && SUPPORTED_LANGS.indexOf(mapped) >= 0) ? mapped : '';
+    }
 
-// Effective language as rendered by the server (/i18n/set seed, cookie, etc.)
-var docRaw = ((document.documentElement.getAttribute('lang') || '') + '').trim();
+    function detectMachineLang(){
+      try{
+        var navList = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || navigator.userLanguage || ''];
+        for(var i = 0; i < navList.length; i++){
+          var hit = normLang(navList[i]);
+          if(hit) return hit;
+        }
+      }catch(_){}
+      var serverMachine = langSel ? normLang(langSel.getAttribute('data-machine-lang') || '') : '';
+      return serverMachine || 'en';
+    }
 
-function normLang(raw){
-  var cur = ((raw || '') + '').trim();
-  if(!cur) return '';
-  cur = cur.replace('-', '_').slice(0,5);
-  if(cur.toLowerCase().indexOf('pt')===0) cur = 'pt_BR';
-  else cur = cur.slice(0,2).toLowerCase();
-  return (cur && ['en','pt_BR','es'].indexOf(cur) >= 0) ? cur : '';
-}
-
-var stored = normLang(storedRaw);
-var docLang = normLang(docRaw);
-
-// ✅ Prefer the language actually used by the page (docLang) when available.
-// This fixes the case where the installer seed forces a lang via cookie,
-// but localStorage still contains a previous value (e.g., 'en').
-var cur = docLang || stored || 'en';
-
-if(langSel){
-  langSel.value = cur;
-  if(hLang) hLang.value = cur;
-
-  // ✅ Keep localStorage consistent with the rendered language.
-  if(docLang && docLang !== stored){
-    try{ localStorage.setItem('preferred_locale', docLang); }catch(e){}
-    try{ localStorage.setItem('lang', docLang); }catch(e){}
-  }
-}
+    var docLang = normLang((document.documentElement.getAttribute('lang') || '') + '') || 'en';
+    if(langSel){
+      langSel.value = docLang;
+      if(hLang) hLang.value = docLang;
+      try{ localStorage.setItem('preferred_locale', docLang); }catch(_){}
+      try{ localStorage.setItem('lang', docLang); }catch(_){}
+    }
   }catch(e){
     try{ if(langSel) langSel.value='en'; if(hLang) hLang.value='en'; }catch(_){}
   }
@@ -815,6 +771,7 @@ if(langSel){
     langSel.addEventListener('change', function(){
       var v = (langSel.value || 'en');
       if(hLang) hLang.value = v;
+      try{ sessionStorage.setItem('ssm_welcome_lang_chosen', '1'); }catch(_){}
       try{ localStorage.setItem('preferred_locale', v); }catch(e){}
       try{ localStorage.setItem('lang', v); }catch(e){}
 
@@ -824,17 +781,8 @@ if(langSel){
       // salva no servidor + aplica imediatamente (igual Settings)
       try{ __saveSettingsNow('lang'); }catch(e){}
 
-      // aplica imediatamente (igual Settings)
       try{
         var next = (location.pathname || '/') + (location.search || '') + (location.hash || '');
-        // No desktop, o main process só sincroniza o título da janela — não
-        // navega mais por conta própria. O cookie `lang` + reload são feitos
-        // aqui, pelo mesmo caminho no Electron e no browser.
-        try{
-          if(window.ssm && typeof window.ssm.applyLanguage === 'function'){
-            window.ssm.applyLanguage(v);
-          }
-        }catch(e){}
         location.assign('/i18n/set?lang=' + encodeURIComponent(v) + '&next=' + encodeURIComponent(next));
       }catch(e){}
     });
@@ -878,23 +826,11 @@ if(langSel){
         }
       }catch(e){}
 
-      // salva no servidor + aplica tema nativo (janela) — igual settings.html
+      // salva no servidor — igual settings.html
       try{ __saveSettingsNow('theme'); }catch(e){}
-      try{ __applyThemeDesktop(mode); }catch(e){}
     });
   }
 
-  /* ===== pywebview readiness ===== */
-  var pyReady = false;
-  function markReady(){ pyReady = true; }
-  try{
-    if(window.pywebview && window.pywebview.api) pyReady = true;
-  }catch(e){}
-  document.addEventListener('pywebviewready', function(){ markReady(); });
-
-  
-/* ===== Directories — mesmo padrão do Settings: só explorer_dir tem UI
-   (data_dir fica fixo no hidden #setup_data_dir, sem campo/botões aqui) ===== */
 var explorerDirInput = $('#explorerDirInput');
 
 var hDataDir = $('#setup_data_dir');
@@ -910,57 +846,6 @@ function norm(v){
   if(hDataDir) hDataDir.value = val;
   try{ localStorage.setItem('data_dir', val); }catch(e){}
 })();
-
-function setExplorerDir(v, doSave){
-  var val = norm(v);
-  if(explorerDirInput) explorerDirInput.value = val;
-  if(hExplorerDir) hExplorerDir.value = val;
-  if(hCompatDefault) hCompatDefault.value = val;
-  try{ localStorage.setItem('explorer_dir', val); }catch(e){}
-  try{ localStorage.setItem('default_directory', val); }catch(e){}
-  if(doSave !== false){
-    __debounceSave('explorer');
-    __applyExplorerDirDesktop(val);
-  }
-}
-
-(function initDirs(){
-  var initExp = '';
-  try{ initExp = (hExplorerDir && hExplorerDir.value) ? hExplorerDir.value : ''; }catch(e){}
-  if(!initExp){
-    try{ initExp = localStorage.getItem('explorer_dir') || localStorage.getItem('default_directory') || ''; }catch(e){}
-  }
-  if(!initExp) initExp = DEFAULT_EXPLORER_DIR || '';
-  setExplorerDir(initExp, false);
-
-  __applyExplorerDirDesktop(initExp);
-})();
-
-/* ===== Botões: Explorer directory ===== */
-var btnOpenExplorerDir = $('#btnOpenExplorerDir');
-if(btnOpenExplorerDir){
-  btnOpenExplorerDir.addEventListener('click', async function(){
-    var p = norm((explorerDirInput && explorerDirInput.value) ? explorerDirInput.value : '');
-    if(!p){ alert('{{ _("Enter a valid directory.") }}'); return; }
-    var ok = await __openDirectoryDesktop(p);
-    if(!ok) alert('{{ _("Could not open in Explorer.") }}');
-  });
-}
-
-var btnPickExplorerDir = $('#btnPickExplorerDir');
-if(btnPickExplorerDir){
-  btnPickExplorerDir.addEventListener('click', async function(){
-    var cur = norm((explorerDirInput && explorerDirInput.value) ? explorerDirInput.value : '');
-    var chosen = await __chooseDirectoryDesktop(cur);
-    if(chosen){
-      setExplorerDir(chosen, false);
-      await __saveSettingsNow('explorer');
-    }else{
-      alert('{{ _("Folder selection is only available in the desktop app.") }}');
-    }
-  });
-}
-
 
 /* ===== Logo (dataurl) ===== */
   var logoFile = $('#logoFile');
@@ -1038,7 +923,6 @@ if(btnSkip){
       _safeSetLS('theme_mode', tm);
       try{ if(window.__setThemeMode) window.__setThemeMode(tm); else document.documentElement.dataset.theme = tm; }catch(e){}
       try{ if(hTheme) hTheme.value = tm; }catch(e){}
-      try{ await __applyThemeDesktop(tm); }catch(e){}
 
       // restaura lang (localStorage) — cookie via /i18n/set no redirect
       var lg = (base.preferred_locale || 'en');
@@ -1058,7 +942,6 @@ if(btnSkip){
       try{ if(hExplorerDir) hExplorerDir.value = ed; }catch(e){}
       try{ if(explorerDirInput) explorerDirInput.value = ed; }catch(e){}
       try{ if(hCompatDefault) hCompatDefault.value = ed; }catch(e){}
-      try{ await __applyExplorerDirDesktop(ed); }catch(e){}
     }catch(e){}
 
     // reverte no servidor (Settings) para não "vazar" a alteração ao vivo
@@ -1079,13 +962,13 @@ if(btnSkip){
 
     // garante próxima tela no idioma restaurado
     try{
-      var next = "{{ url_for('list_sales') }}";
+      var next = "{{ url_for('list_combined') }}";
       var lg2 = (base.preferred_locale || 'en');
       location.assign('/i18n/set?lang=' + encodeURIComponent(lg2) + '&next=' + encodeURIComponent(next));
       return;
     }catch(e){}
 
-    location.assign("{{ url_for('list_sales') }}");
+    location.assign("{{ url_for('list_combined') }}");
   });
 }
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _('New Sale') if mode == 'sale' else (_('Sales') if mode == 'sales' else _('Clients')) }}{% endblock %}
+{% block title %}{{ _('New Sale') if mode == 'sale' else (_('Sales') if mode == 'sales' else (_('All') if mode == 'combined' else _('Clients'))) }}{% endblock %}
 
 {% block head %}
 {% if mode == 'sale' %}
@@ -277,6 +277,30 @@ textarea{ min-height:110px; max-height:60vh; resize:none; field-sizing:content }
   #clientPicker.picker-backdrop.open .picker-sheet{
     transform:translateX(-50%) scale(1);
     top:16px; max-height:calc(100vh - 32px);
+  }
+}
+@media (max-width:768px){
+  #clientPicker .picker-sheet,
+  #clientPicker.picker-backdrop.open .picker-sheet{
+    top:0 !important;
+    left:0 !important;
+    width:100vw !important;
+    height:100dvh !important;
+    max-height:100dvh !important;
+    transform:none !important;
+    border-radius:0 !important;
+    border:0 !important;
+  }
+  #clientPicker #pickerBackBtn,
+  #clientPicker #pickerHeaderBtn{
+    display:none !important;
+  }
+  .page-shell .actions{
+    justify-content:stretch;
+  }
+  .page-shell .actions .primary{
+    width:100%;
+    justify-content:center;
   }
 }
 
@@ -679,6 +703,7 @@ body.lock-scroll{ position: fixed; inset: 0; width: 100%; top: var(--lock-top, 0
    .picker-actions e o .popup-close vêm de base.html (evita duplicação com
    sale.html). Só os z-index por popup (empilhamento entre si) ficam aqui. */
 #printPicker{ z-index:4200; }
+#csvPicker  { z-index:4205; }
 #viewPicker { z-index:4210; }
 #editPicker { z-index:4220; }
 #sDiscPopup { z-index:4230; }
@@ -806,6 +831,243 @@ body.lock-scroll{ position: fixed; inset: 0; width: 100%; top: var(--lock-top, 0
 #printPreviewSheet.psb-dragging #psbThumb, #printPreviewSheet.psb-active #psbThumb{ background: var(--psb-thumb-active-bg); opacity:1; }
 #printPreviewSheet.psb-dragging, #printPreviewSheet.psb-dragging *{ user-select:none !important; }
 
+/* ===================== SPREADSHEET PREVIEW (Desktop-first) ===================== */
+#csvPreviewSheet.picker-sheet{
+  width:min(960px, calc(100vw - var(--sidebar-current-w, 0px) - 48px), 92vw);
+  max-height:88vh;
+  border-color:var(--border);
+  border-radius:10px;
+}
+#csvPreviewSheet .picker-body{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  overflow:hidden;
+  min-height:0;
+  padding:16px 18px;
+}
+.csv-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.csv-file-wrap{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1 1 280px;
+  max-width:460px;
+  min-width:0;
+  padding:0 10px;
+  height:38px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:color-mix(in srgb, var(--card) 96%, #121518);
+  transition:border-color .16s ease;
+}
+.csv-file-wrap:focus-within{
+  border-color:var(--accent);
+  box-shadow:none;
+}
+.csv-file-wrap svg{
+  width:16px; height:16px; flex:0 0 auto; color:var(--muted);
+}
+.csv-file-wrap input{
+  flex:1 1 auto;
+  min-width:0;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  height:100%;
+  font-size:.9rem;
+  font-weight:600;
+  color:var(--text);
+  outline:none;
+}
+.csv-fmt-toggle{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border-radius:6px;
+  background:color-mix(in srgb, var(--border) 55%, transparent);
+}
+.csv-fmt-btn{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:.76rem;
+  font-weight:700;
+  padding:3px 7px;
+  border-radius:4px;
+  cursor:pointer;
+  line-height:1.1;
+  transition:background .14s ease, color .14s ease;
+}
+.csv-fmt-btn:hover{ color:var(--text); }
+.csv-fmt-btn.active{
+  background:var(--accent);
+  color:var(--paper);
+}
+.csv-stats{
+  flex:0 0 auto;
+  font-size:.84rem;
+  font-weight:700;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.csv-col-bar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.csv-col-label{
+  font-size:.78rem;
+  font-weight:800;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-right:2px;
+  flex:0 0 auto;
+}
+.csv-col-chips{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.csv-col-chips .chip{
+  font-size:.82rem;
+  padding:5px 10px;
+  cursor:pointer;
+  user-select:none;
+}
+.csv-col-chips .chip:not(.active){
+  opacity:.62;
+}
+.csv-sheet-wrap{
+  flex:1 1 auto;
+  min-height:220px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:color-mix(in srgb, var(--bg) 52%, var(--card));
+  overflow:auto;
+  position:relative;
+  scrollbar-width:thin;
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track);
+}
+.csv-sheet-wrap::-webkit-scrollbar{ width:10px; height:10px; }
+.csv-sheet-wrap::-webkit-scrollbar-track{ background:var(--scroll-track); }
+.csv-sheet-wrap::-webkit-scrollbar-thumb{
+  background:var(--scroll-thumb);
+  border:2px solid var(--scroll-track);
+  border-radius:8px;
+}
+.csv-sheet-wrap::-webkit-scrollbar-corner{ background:var(--scroll-track); }
+.csv-table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:.88rem;
+  line-height:1.35;
+}
+.csv-table th,
+.csv-table td{
+  padding:8px 12px;
+  border-bottom:1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-right:1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  text-align:left;
+  vertical-align:middle;
+  white-space:nowrap;
+}
+.csv-table th:last-child,
+.csv-table td:last-child{ border-right:0; }
+.csv-table thead th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:color-mix(in srgb, var(--card) 95%, var(--bg));
+  border-bottom:1px solid var(--border);
+  font-size:.8rem;
+  font-weight:800;
+  color:var(--muted);
+  user-select:none;
+}
+.csv-table .col-idx{
+  position:sticky;
+  left:0;
+  z-index:1;
+  width:42px;
+  min-width:42px;
+  text-align:center;
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb, var(--card) 94%, var(--bg));
+  border-right:1px solid var(--border);
+  user-select:none;
+}
+.csv-table thead th.col-idx{ z-index:4; }
+.csv-table tbody td{
+  color:var(--text);
+  max-width:280px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.csv-table tbody tr:nth-child(even) td:not(.col-idx){
+  background:color-mix(in srgb, var(--text) 2.2%, transparent);
+}
+.csv-table tbody tr:hover td:not(.col-idx){
+  background:color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.csv-table .is-num{
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.csv-table .is-code{
+  font-variant-numeric:tabular-nums;
+  color:var(--muted);
+  font-weight:700;
+}
+.csv-table .is-empty{
+  color:var(--muted);
+  opacity:.55;
+}
+.csv-table tfoot td{
+  position:sticky;
+  bottom:0;
+  z-index:2;
+  background:color-mix(in srgb, var(--card) 96%, var(--bg));
+  border-top:1px solid var(--border);
+  border-bottom:0;
+  font-weight:800;
+  color:var(--text);
+}
+.csv-table tfoot td.col-idx{
+  z-index:4;
+  color:var(--muted);
+  font-weight:800;
+}
+.csv-state{
+  display:grid;
+  place-items:center;
+  min-height:200px;
+  padding:24px;
+  color:var(--muted);
+  font-weight:600;
+  text-align:center;
+}
+
 /* Utilitários */
 .hide{display:none!important}
 /* .card.hidden (fade + display:none atrasado) fica lá em cima, junto de .card */
@@ -819,6 +1081,7 @@ body.lock-scroll{ position: fixed; inset: 0; width: 100%; top: var(--lock-top, 0
 <section class="container">
   <div class="page-shell">
     <form method="post" action="{{ url_for('post_new_sale') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
       <section>
         <div class="legend">{{ _('Sale') }}</div>
 
@@ -889,6 +1152,11 @@ body.lock-scroll{ position: fixed; inset: 0; width: 100%; top: var(--lock-top, 0
 <div id="clientPicker" class="picker-backdrop" aria-hidden="true">
   <section class="picker-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
     <header class="picker-header">
+      <button type="button" id="pickerMobileBack" class="mobile-back-btn" aria-label="{{ _('Back') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
       <button type="button" id="pickerBackBtn" class="icon-btn icon-back" aria-label="{{ _('Back') }}" tabindex="-1" aria-hidden="true"></button>
       <h3 id="picker-title" class="picker-title">{{ _('Client') }}</h3>
       <button type="button" id="pickerHeaderBtn" class="icon-btn icon-x" aria-label="{{ _('Close') }}"></button>
@@ -966,6 +1234,11 @@ body.lock-scroll{ position: fixed; inset: 0; width: 100%; top: var(--lock-top, 0
 <div id="discPopup" class="picker-backdrop" aria-hidden="true">
   <section id="discSheet" class="picker-sheet" style="width:min(520px,92vw)" role="dialog" aria-modal="true" aria-labelledby="disc-title">
     <header class="popup-header">
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="document.getElementById('discCloseBtn')?.click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
       <h3 id="disc-title" class="popup-title">{{ _('Discount') }}</h3>
       <button type="button" id="discCloseBtn" class="popup-close" aria-label="{{ _('Close') }}"></button>
     </header>
@@ -1468,6 +1741,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Mobile "<" unificado: volta de Cadastrar para a lista, ou fecha o picker
+  const pickerMobileBack = document.getElementById('pickerMobileBack');
+  if(pickerMobileBack){
+    pickerMobileBack.addEventListener('click', ()=>{
+      if(registerMode && !registerMode.hidden){
+        enterSelectMode();
+        applyClientFilter(pickerQ.value || '');
+      }else{
+        closeClientPicker();
+      }
+    });
+  }
+
   let qTimer = null;
   pickerQ.addEventListener('input', ()=>{
     if(qTimer) clearTimeout(qTimer);
@@ -1952,10 +2238,18 @@ html.ps-compact .page-search-inner{
 }
 
 .page-search-icon{width:18px;height:18px;color:var(--muted);opacity:.9;flex:0 0 auto}
+.page-search-form{flex:1 1 auto;min-width:0;display:flex;margin:0;padding:0}
 .page-search-input{
   width:100%;min-width:0;border-radius:10px;border:1px solid var(--input-border);
   background:var(--input-bg);color:var(--text);
   padding:10px 12px;font-size:.95rem;outline:0;
+  -webkit-appearance:none;appearance:none;
+}
+.page-search-input::-webkit-search-decoration,
+.page-search-input::-webkit-search-cancel-button,
+.page-search-input::-webkit-search-results-button,
+.page-search-input::-webkit-search-results-decoration{
+  -webkit-appearance:none;appearance:none;display:none;
 }
 .page-search-input::placeholder{color:var(--muted)}
 .page-search-input:focus{border-color:var(--accent)}
@@ -2121,6 +2415,422 @@ body.main-chrome #bulkPanel{display:none!important}
   .page-search,.page-search-inner,.page-actions,.actdial{transition:none!important}
   .actfab svg.plus{transition:none!important;transform:none!important}
 }
+.code-pill{
+  display:inline-block;
+  margin-left:8px;
+  padding:2px 7px;
+  border-radius:6px;
+  font-size:.76rem;
+  font-weight:700;
+  color:var(--muted);
+  background:color-mix(in srgb, var(--border) 65%, transparent);
+  vertical-align:middle;
+}
+.view-sec-title{
+  font-size:.78rem;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:14px 0 8px;
+}
+.view-sec-title:first-child{margin-top:0}
+.card .who.who-with-code{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+  overflow:hidden;
+}
+.card .who.who-with-code .who-name{
+  flex:0 1 auto;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.card .who.who-with-code .code-pill{
+  margin-left:0;
+  flex:0 0 auto;
+}
+.combined-sales-list{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.combined-sale-item{
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:color-mix(in srgb, var(--bg) 42%, var(--card));
+}
+.combined-sale-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+}
+.combined-sale-prod{
+  font-weight:700;
+  color:var(--text);
+  overflow-wrap:anywhere;
+}
+.combined-sale-val{
+  font-weight:800;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  flex:0 0 auto;
+}
+.combined-sale-meta{
+  font-size:.82rem;
+  color:var(--muted);
+  margin-top:2px;
+}
+.combined-sale-desc{
+  font-size:.9rem;
+  color:var(--text);
+  opacity:.9;
+  margin-top:6px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+/* ===== Collapsible mobile filter bar & search-back button (hidden on desktop) ===== */
+.mobile-filter-bar{display:none}
+.search-back-btn{display:none}
+
+/* ===== Mobile adaptations for integrated bottom searchbar, collapsible filters, FAB & cards (<= 768px) ===== */
+@media (max-width:768px){
+  /* Never hide the mobile bottom searchbar during boot/section transitions */
+  html.ps-boot body.main-chrome .page-search-row{
+    opacity:1 !important;
+    pointer-events:auto !important;
+  }
+  /* Collapse desktop top search reservation AND remove stacking context so fixed .page-search-row sits ABOVE .mobile-dock */
+  body.main-chrome .page-search{
+    position:static !important;
+    isolation:auto !important;
+    z-index:auto !important;
+    height:0 !important;
+    min-height:0 !important;
+    margin:0 !important;
+    overflow:visible;
+  }
+  body.main-chrome.app-scrolled .page-search{
+    margin-bottom:0 !important;
+  }
+
+  /* Search + actions live directly INSIDE #mobileDockSearch as normal flow (zero detachment from dock!) */
+  .page-search-row{
+    position:static !important;
+    top:auto !important;
+    bottom:auto !important;
+    left:auto !important;
+    right:auto !important;
+    transform:none !important;
+    width:100% !important;
+    max-width:100% !important;
+    height:44px !important;
+    min-height:44px !important;
+    max-height:44px !important;
+    display:flex !important;
+    align-items:center;
+    gap:0 !important;
+    padding:0 !important;
+    margin:0 !important;
+    z-index:auto !important;
+    contain:none !important;
+    will-change:auto !important;
+  }
+  /* Clean swap for subtotals and filter bar while typing (pure opacity fade on main content, zero layout animation during keyboard slide) */
+  body.has-list-search .subtotals,
+  body.has-list-search .mobile-filter-bar{
+    opacity:1;
+    transition:opacity 180ms ease;
+  }
+  body.has-list-search.dock-fading .subtotals,
+  body.has-list-search.dock-fading .mobile-filter-bar{
+    opacity:0;
+  }
+  body.has-list-search.search-typing .subtotals,
+  body.has-list-search.search-typing .mobile-filter-bar{
+    display:none !important;
+  }
+
+  /* Mobile downward chevron exit-typing button (replaces FAB in the exact right-side slot while typing) */
+  .search-back-btn{
+    display:none;
+    place-items:center;
+    box-sizing:border-box;
+    width:44px;
+    min-width:44px;
+    height:44px !important;
+    min-height:44px !important;
+    max-height:44px !important;
+    padding:0;
+    margin-left:8px;
+    margin-right:0;
+    border-radius:14px;
+    border:1px solid var(--border-strong);
+    background:color-mix(in srgb, var(--hover-bg) 92%, var(--text) 6%) !important;
+    color:var(--icon);
+    cursor:pointer;
+    flex:0 0 auto;
+    -webkit-tap-highlight-color:transparent;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  html:not(.dark) .search-back-btn{
+    background:color-mix(in srgb, var(--bg) 65%, #ffffff 35%) !important;
+  }
+  .search-back-btn svg{width:22px;height:22px;display:block;flex:0 0 auto}
+  .search-back-btn:active{opacity:.75}
+  body.has-list-search.search-typing .search-back-btn{
+    display:grid;
+  }
+
+  .page-search-inner{
+    flex:1 1 auto !important;
+    min-width:0 !important;
+    width:auto !important;
+    box-sizing:border-box !important;
+    height:44px !important;
+    min-height:44px !important;
+    max-height:44px !important;
+    padding:0 12px !important;
+    border-radius:14px !important;
+    gap:8px;
+    transition:none !important;
+  }
+  .page-search-inner.glass{
+    background:color-mix(in srgb, var(--hover-bg) 92%, var(--text) 6%) !important;
+    border:1px solid var(--border-strong) !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  html:not(.dark) .page-search-inner.glass{
+    background:color-mix(in srgb, var(--bg) 65%, #ffffff 35%) !important;
+    border:1px solid var(--border-strong) !important;
+  }
+  .page-search-input{
+    background:transparent !important;
+    background-color:transparent !important;
+    border:0 !important;
+    color:var(--text) !important;
+    padding:0 2px !important;
+    height:40px !important;
+    min-height:0 !important;
+    line-height:40px !important;
+    font-size:16px;
+  }
+  .page-actions{
+    position:relative !important;
+    left:auto !important;
+    right:auto !important;
+    top:auto !important;
+    transform:none !important;
+    flex:0 0 auto;
+    width:44px;
+    margin-left:8px;
+    transition:none !important;
+  }
+  /* While typing, hide FAB cleanly while dock is faded out so searchbar fills the right side */
+  body.has-list-search.search-typing .page-actions{
+    display:none !important;
+  }
+  .actfab{
+    width:44px !important;
+    height:44px !important;
+    border-radius:14px !important;
+  }
+  .actfab.glass{
+    background:color-mix(in srgb, var(--hover-bg) 92%, var(--text) 6%) !important;
+    border:1px solid var(--border-strong) !important;
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  html:not(.dark) .actfab.glass{
+    background:color-mix(in srgb, var(--bg) 65%, #ffffff 35%) !important;
+    border:1px solid var(--border-strong) !important;
+  }
+  /* FAB action dial opens UPWARDS above the floating dock */
+  .actdial{
+    top:auto !important;
+    bottom:calc(100% + 14px) !important;
+    right:0 !important;
+    flex-direction:column-reverse;
+    transform:translateY(6px) scale(.98);
+  }
+  .actdial[data-open="1"]{
+    transform:translateY(0) scale(1);
+  }
+  /* Touch devices don't hover: show clear labels on FAB dial items */
+  .actmini{
+    height:46px;
+    padding:0 16px;
+    font-size:.96rem;
+    box-shadow:0 6px 18px rgba(0,0,0,.24);
+  }
+  .actmini span{
+    max-width:170px !important;
+    margin-left:10px !important;
+    opacity:1 !important;
+  }
+  /* Keep selection hints & scroll-to-top comfortably above the unified floating dock */
+  .fab-hint{
+    bottom:calc(150px + env(safe-area-inset-bottom)) !important;
+    left:50% !important;
+    right:auto !important;
+    translate:-50% 0 !important;
+    transform:none !important;
+    width:min(calc(100vw - 20px), 440px) !important;
+    min-width:0 !important;
+    max-width:min(calc(100vw - 20px), 440px) !important;
+    padding:12px 14px;
+    gap:10px;
+  }
+  .scroll-top-btn{
+    bottom:calc(150px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Readable subtotals + clean single Filters toggle button (all filters collapsed by default) */
+  .subtotals{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 16px;
+    font-size:.98rem;
+    line-height:1.35;
+    margin-bottom:12px;
+  }
+  .mobile-filter-bar{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .mf-toggle{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    padding:10px 14px;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:var(--bg);
+    color:var(--text);
+    font-size:.96rem;
+    font-weight:700;
+    cursor:pointer;
+    white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .mf-toggle:active{background:var(--hover-bg)}
+  .mf-toggle svg{width:17px;height:17px;display:block}
+  .mf-toggle .mf-chev{margin-left:auto;transition:transform .18s ease}
+  .mf-toggle[aria-expanded="true"] .mf-chev{transform:rotate(180deg)}
+
+  /* Collapsed by default on mobile; opens smoothly when toggled */
+  section.controls.mobile-collapsible{
+    display:none;
+    padding:12px 0 6px;
+    margin-bottom:12px;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+  }
+  section.controls.mobile-collapsible[data-open="1"]{
+    display:block;
+  }
+  section.controls.mobile-collapsible .filters{
+    margin-bottom:12px;
+  }
+  section.controls.mobile-collapsible .legend{
+    font-size:.94rem;
+    margin-bottom:8px;
+  }
+  section.controls.mobile-collapsible .chip{
+    font-size:.92rem;
+    padding:7px 12px;
+  }
+
+  .card{
+    padding:16px 16px;
+    gap:8px 12px;
+  }
+  .card .who{font-size:1.05rem;line-height:1.3}
+  .card .when{font-size:.9rem}
+  .card .desc{font-size:.96rem;line-height:1.4}
+  .card .val,.card .count{font-size:1.05rem}
+  .print-scroll-wrap{
+    justify-content:center;
+  }
+  #printPreviewSheet .picker-actions .primary,
+  #csvPreviewSheet .picker-actions .primary,
+  #editSheet .picker-actions .primary{
+    width:100%;
+    justify-content:center;
+  }
+  /* Mobile Spreadsheet Preview adaptations (full-page touch layout) */
+  #csvPreviewSheet .picker-body{
+    padding:12px !important;
+    gap:10px;
+  }
+  .csv-toolbar{
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+  }
+  .csv-file-wrap{
+    flex:0 0 auto;
+    max-width:none;
+    width:100%;
+    height:42px;
+  }
+  .csv-file-wrap input{
+    font-size:.96rem;
+  }
+  .csv-stats{
+    font-size:.84rem;
+  }
+  .csv-col-bar{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding-bottom:2px;
+  }
+  .csv-col-bar::-webkit-scrollbar{ display:none; }
+  .csv-col-chips{
+    flex-wrap:nowrap;
+  }
+  .csv-col-chips .chip{
+    flex:0 0 auto;
+    font-size:.86rem;
+    padding:6px 11px;
+  }
+  .csv-sheet-wrap{
+    min-height:0;
+    border-radius:10px;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+  }
+  .csv-table{
+    font-size:.86rem;
+  }
+  .csv-table th,
+  .csv-table td{
+    padding:9px 10px;
+  }
+  .csv-table tbody td{
+    max-width:210px;
+  }
+  .csv-table .col-idx{
+    width:36px;
+    min-width:36px;
+  }
+}
 </style>
 
 <div class="page-search" role="search" aria-label="{{ _('Search') }}">
@@ -2130,9 +2840,11 @@ body.main-chrome #bulkPanel{display:none!important}
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
-      <input type="text" id="globalQ" class="page-search-input" name="q"
-             value="{{ request.args.get('q','') if request is defined else '' }}"
-             placeholder="{{ _('Search') }}" autocomplete="off">
+      <form id="globalSearchForm" class="page-search-form" action="javascript:void(0)" novalidate>
+        <input type="search" id="globalQ" class="page-search-input" name="q"
+               value="{{ request.args.get('q','') if request is defined else '' }}"
+               placeholder="{{ _('Search') }}" autocomplete="off" enterkeyhint="search" inputmode="search">
+      </form>
     </div>
 
     <div class="page-actions">
@@ -2144,6 +2856,7 @@ body.main-chrome #bulkPanel{display:none!important}
       </button>
 
       <nav id="pageActionDial" class="actdial" aria-label="{{ _('Actions') }}">
+        {% if _ep != 'list_combined' %}
         <button class="actmini" type="button" data-action="csv" title="{{ _('Export spreadsheet') }}" aria-label="{{ _('Export spreadsheet') }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -2151,6 +2864,7 @@ body.main-chrome #bulkPanel{display:none!important}
           </svg>
           <span>{{ _('Export') }}</span>
         </button>
+        {% endif %}
 
         {% if _ep == 'list_sales' %}
         <button class="actmini" type="button" data-action="print" title="{{ _('Print receipt') }}" aria-label="{{ _('Print receipt') }}">
@@ -2174,6 +2888,7 @@ body.main-chrome #bulkPanel{display:none!important}
           <span>{{ _('Delete') }}</span>
         </button>
 
+        {% if _ep != 'list_combined' %}
         <button class="actmini" type="button" data-action="edit" title="{{ _('Edit') }}" aria-label="{{ _('Edit') }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 20h9"></path>
@@ -2181,10 +2896,44 @@ body.main-chrome #bulkPanel{display:none!important}
           </svg>
           <span>{{ _('Edit') }}</span>
         </button>
+        {% endif %}
       </nav>
     </div>
+
+    <button type="button" id="searchBackBtn" class="search-back-btn glass" aria-label="{{ _('Back') }}" title="{{ _('Back') }}" tabindex="-1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </button>
   </div>
 </div>
+<script>
+// No mobile (<=768px), monta .page-search-row DIRETAMENTE dentro de #mobileDockSearch
+// (fluxo normal dentro de uma única cápsula fixed), impedindo qualquer descolamento ou
+// travamento ao abrir/fechar o teclado virtual e durante trocas de seção.
+(function(){
+  try{
+    var host = document.querySelector('.page-search');
+    var row = host ? host.querySelector('.page-search-row') : document.querySelector('.page-search-row');
+    var dockSlot = document.getElementById('mobileDockSearch');
+    if(!host || !row) return;
+    var mq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : null;
+    function syncMount(){
+      var isMob = !!(mq && mq.matches);
+      if(isMob && dockSlot){
+        if(row.parentNode !== dockSlot) dockSlot.appendChild(row);
+      }else{
+        if(row.parentNode !== host) host.appendChild(row);
+      }
+    }
+    syncMount();
+    if(mq){
+      if(mq.addEventListener) mq.addEventListener('change', syncMount);
+      else if(mq.addListener) mq.addListener(syncMount);
+    }
+  }catch(_e){}
+})();
+</script>
 
 <!-- Hints no bottom -->
 <div id="csvHint" class="fab-hint glass" hidden aria-live="polite">
@@ -2316,6 +3065,7 @@ body.main-chrome #bulkPanel{display:none!important}
   (function(){
     function prewarm(){
       try{
+        if(w.matchMedia && w.matchMedia('(max-width: 768px)').matches) return;
         if(!w.CSS||!CSS.supports) return;
         var ok=CSS.supports('backdrop-filter: blur(4px)') || CSS.supports('-webkit-backdrop-filter: blur(4px)');
         if(!ok) return;
@@ -2329,7 +3079,7 @@ body.main-chrome #bulkPanel{display:none!important}
   (function(){
     var scroller=qs('#appScroller')||qs('.app');
     var pageSearch=qs('.page-search');
-    var pageRow=pageSearch?qs('.page-search-row',pageSearch):null;
+    var pageRow=qs('.page-search-row');
     if(!scroller || !pageSearch || !pageRow) return;
 
     var revealed=false;
@@ -2360,6 +3110,16 @@ body.main-chrome #bulkPanel{display:none!important}
     }
 
     function positionFloatingSearch(){
+      if(w.matchMedia && w.matchMedia('(max-width:768px)').matches){
+        pageRow.style.top='';
+        pageRow.style.left='';
+        pageRow.style.transform='';
+        pageRow.style.width='';
+        pageRow.style.zIndex='';
+        pageRow.style.pointerEvents='auto';
+        revealOnce();
+        return;
+      }
       var container=qs('section.container',scroller)||qs('.container',scroller)||scroller;
 
       var sr=scroller.getBoundingClientRect();
@@ -2376,7 +3136,7 @@ body.main-chrome #bulkPanel{display:none!important}
 
       var actW=48;
       try{
-        var actions=qs('.page-actions',pageSearch);
+        var actions=qs('.page-actions',pageRow);
         if(actions){
           var ar=actions.getBoundingClientRect();
           if(ar && isFinite(ar.width) && ar.width>0) actW=ar.width;
@@ -2537,6 +3297,203 @@ body.main-chrome #bulkPanel{display:none!important}
     var topQ=qs('#globalQ'); if(!topQ||topQ.disabled) return;
     var pageQ=qs('#q');
 
+    // Mobile keyboard-aware search mode: pure GPU fade-out during keyboard slide, swap layout while invisible, fade-in smoothly once settled
+    (function(){
+      var isMob = function(){ return !!(w.matchMedia && w.matchMedia('(max-width:768px)').matches); };
+      var phaseTimer = null;
+      var exitPending = false;
+      var enterPending = false;
+      var fullHeight = (w.visualViewport && w.visualViewport.height) || w.innerHeight || 0;
+
+      function clearPhase(){
+        if(phaseTimer){ clearTimeout(phaseTimer); phaseTimer = null; }
+      }
+
+      function revealDock(){
+        clearPhase();
+        enterPending = false;
+        exitPending = false;
+        (w.requestAnimationFrame || function(f){ setTimeout(f, 0); })(function(){
+          d.body.classList.remove('dock-fading');
+        });
+      }
+
+      function completeExit(){
+        clearPhase();
+        exitPending = false;
+        d.body.classList.remove('search-typing');
+        try{
+          if(d.activeElement === topQ) topQ.blur();
+        }catch(_e){}
+        (w.requestAnimationFrame || function(f){ setTimeout(f, 0); })(function(){
+          (w.requestAnimationFrame || function(f){ setTimeout(f, 0); })(function(){
+            d.body.classList.remove('dock-fading');
+          });
+        });
+      }
+
+      function syncViewport(){
+        if(!isMob()){
+          html.style.removeProperty('--vvh');
+          return;
+        }
+        try{
+          var vh = (w.visualViewport && w.visualViewport.height > 120) ? Math.round(w.visualViewport.height) : 0;
+          if(vh){
+            if(!d.body.classList.contains('search-typing') && !exitPending && vh > fullHeight){
+              fullHeight = vh;
+            }
+            html.style.setProperty('--vvh', vh + 'px');
+            if(d.body.classList.contains('search-typing') && w.scrollY > 0){
+              w.scrollTo(0, 0);
+            }
+            // Entrando: assim que o teclado subiu (viewport encolheu), faz fade-in suave da searchbar
+            if(enterPending && fullHeight > 0 && vh < fullHeight - 80){
+              clearPhase();
+              phaseTimer = setTimeout(revealDock, 60);
+            }
+            // Saindo: assim que o teclado fechou (viewport voltou), troca layout e faz fade-in suave
+            if(exitPending && fullHeight > 0 && vh >= fullHeight - 60){
+              clearPhase();
+              phaseTimer = setTimeout(completeExit, 40);
+            }
+          }
+        }catch(_e){}
+      }
+
+      function beginExit(){
+        if(!d.body.classList.contains('search-typing') && !enterPending) return;
+        clearPhase();
+        enterPending = false;
+        exitPending = true;
+        // 1) Sumiço suave imediato (GPU opacity: 0) antes do teclado fechar
+        d.body.classList.add('dock-fading');
+        // 2) Fallback caso não haja resize do teclado (ex.: teclado físico/desktop narrow)
+        phaseTimer = setTimeout(function(){
+          completeExit();
+          syncViewport();
+        }, 260);
+      }
+
+      topQ.addEventListener('focus', function(){
+        if(!isMob()) return;
+        clearPhase();
+        exitPending = false;
+        enterPending = true;
+        try{
+          var vhNow = (w.visualViewport && w.visualViewport.height) || w.innerHeight || 0;
+          if(vhNow > fullHeight) fullHeight = vhNow;
+        }catch(_e){}
+        // 1) Sumiço suave -> troca para layout de digitação (< + busca) enquanto invisível
+        d.body.classList.add('dock-fading', 'search-typing');
+        syncViewport();
+        try{
+          var sc = qs('#appScroller') || qs('.app');
+          if(sc) sc.scrollTop = 0;
+          if(w.scrollY > 0) w.scrollTo(0, 0);
+        }catch(_e){}
+        // 2) Aparecimento suave assim que o teclado terminar de subir (ou fallback 220ms)
+        phaseTimer = setTimeout(function(){
+          syncViewport();
+          try{ if(w.scrollY > 0) w.scrollTo(0, 0); }catch(_e){}
+          revealDock();
+        }, 220);
+      });
+
+      topQ.addEventListener('blur', function(){
+        if(!isMob()) return;
+        beginExit();
+      });
+
+      function dismissSearchKeyboard(){
+        if(isMob()){
+          w.__ssmBlockCardClicksUntil = Date.now() + 450;
+          beginExit();
+        }
+        // Synchronously terminate IME composition and force Android/Samsung & iOS soft keyboards to close
+        try{
+          topQ.setAttribute('readonly', 'readonly');
+          topQ.blur();
+          if(d.activeElement && d.activeElement !== d.body && d.activeElement.blur){
+            d.activeElement.blur();
+          }
+          if(w.getSelection){ try{ w.getSelection().removeAllRanges(); }catch(_e){} }
+        }catch(_e){}
+        setTimeout(function(){
+          try{ topQ.removeAttribute('readonly'); }catch(_e){}
+        }, 140);
+      }
+
+      var searchForm = qs('#globalSearchForm');
+      if(searchForm){
+        searchForm.addEventListener('submit', function(e){
+          e.preventDefault();
+          e.stopPropagation();
+          dismissSearchKeyboard();
+        });
+      }
+
+      topQ.addEventListener('search', function(){
+        if(isMob() && d.activeElement === topQ){
+          dismissSearchKeyboard();
+        }
+      });
+
+      topQ.addEventListener('beforeinput', function(e){
+        if(e && e.inputType === 'insertLineBreak'){
+          e.preventDefault();
+          dismissSearchKeyboard();
+        }
+      });
+
+      topQ.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.keyCode === 13){
+          e.preventDefault();
+          e.stopPropagation();
+          dismissSearchKeyboard();
+        }
+      });
+
+      topQ.addEventListener('keyup', function(e){
+        if(e.key === 'Enter' || e.keyCode === 13){
+          e.preventDefault();
+          e.stopPropagation();
+          dismissSearchKeyboard();
+        }
+      });
+
+      var searchBackBtn = qs('#searchBackBtn');
+      if(searchBackBtn){
+        // Bloqueia o blur prematuro no pointerdown para evitar "ghost click" em cards abaixo ao levantar o dedo
+        searchBackBtn.addEventListener('pointerdown', function(e){
+          e.preventDefault();
+          e.stopPropagation();
+        });
+        searchBackBtn.addEventListener('click', function(e){
+          e.preventDefault();
+          e.stopPropagation();
+          dismissSearchKeyboard();
+        });
+      }
+
+      // Captura cliques acidentais na lista durante o fechamento do teclado/busca
+      d.addEventListener('click', function(e){
+        if(w.__ssmBlockCardClicksUntil && Date.now() < w.__ssmBlockCardClicksUntil){
+          if(e.target && e.target.closest && e.target.closest('#cards')){
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        }
+      }, { capture: true });
+
+      if(w.visualViewport){
+        w.visualViewport.addEventListener('resize', syncViewport);
+        w.visualViewport.addEventListener('scroll', syncViewport);
+      }
+      w.addEventListener('resize', syncViewport);
+      syncViewport();
+    })();
+
     function setURLParam(q){
       try{
         var u=new URL(location.href);
@@ -2578,6 +3535,12 @@ body.main-chrome #bulkPanel{display:none!important}
     }
     function apply(q){
       q=q||'';
+      if(w.matchMedia && w.matchMedia('(max-width:768px)').matches){
+        try{
+          var sc = qs('#appScroller') || qs('.app');
+          if(sc && sc.scrollTop > 0) sc.scrollTop = 0;
+        }catch(_e){}
+      }
       setURLParam(q);
       if(pageQ && pageQ!==topQ){
         if(pageQ.value!==q) pageQ.value=q;
@@ -3017,28 +3980,52 @@ body.main-chrome #bulkPanel{display:none!important}
 </script>
 
 
-{% set list_ep = 'list_sales' if mode == 'sales' else 'list_clients' %}
+{% set list_ep = 'list_sales' if mode == 'sales' else ('list_combined' if mode == 'combined' else 'list_clients') %}
+{% set is_sale_like = mode in ('sales', 'combined') %}
 <section class="container">
 
   <!-- Subtotais -->
   {% if mode == 'sales' %}
   <div class="subtotals">
-    <div><strong>{{ _('Gross') }}:</strong> <span id="subtotalGrossBox">{{ subtotal_gross }}</span></div>
-    <div><strong>{{ _('Final') }}:</strong> <span id="subtotalFinalBox">{{ subtotal_final }}</span></div>
+    <div><strong>{{ _('Gross') }}:</strong> <span id="subtotalGrossBox">{{ subtotal_gross|money }}</span></div>
+    <div><strong>{{ _('Final') }}:</strong> <span id="subtotalFinalBox">{{ subtotal_final|money }}</span></div>
+  </div>
+  {% elif mode == 'combined' %}
+  <div class="subtotals">
+    <div><strong>{{ _('Clients') }}:</strong> <span id="subtotalClientsBox">{{ subtotal_clients|default(0) }}</span></div>
+    <div><strong>{{ _('Sales') }}:</strong> <span id="subtotalSalesBox">{{ subtotal_sales|default(0) }}</span></div>
+    <div><strong>{{ _('Gross') }}:</strong> <span id="subtotalGrossBox">{{ subtotal_gross|money }}</span></div>
+    <div><strong>{{ _('Final') }}:</strong> <span id="subtotalFinalBox">{{ subtotal_final|money }}</span></div>
   </div>
   {% else %}
   <div class="subtotals">
-    <div><strong>{{ _('Clients') }}:</strong> <span id="subtotalClientsBox">0</span></div>
-    <div><strong>{{ _('Sales') }}:</strong> <span id="subtotalSalesBox">0</span></div>
+    <div><strong>{{ _('Clients') }}:</strong> <span id="subtotalClientsBox">{{ subtotal_clients|default(0) }}</span></div>
+    <div><strong>{{ _('Sales') }}:</strong> <span id="subtotalSalesBox">{{ subtotal_sales|default(0) }}</span></div>
   </div>
   {% endif %}
 
+  <!-- Botão único retrátil de filtros no mobile (oculta Ordem, Mês e Ano por padrão) -->
+  <div class="mobile-filter-bar">
+    <button type="button" id="btnToggleFilters" class="mf-toggle"
+            aria-expanded="false" aria-controls="filtersPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="4" y1="6" x2="20" y2="6"></line>
+        <line x1="7" y1="12" x2="17" y2="12"></line>
+        <line x1="10" y1="18" x2="14" y2="18"></line>
+      </svg>
+      <span>{{ _('Filters') }}</span>
+      <svg class="mf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </button>
+  </div>
+
   <!-- Filtros -->
-  <section class="controls">
+  <section class="controls mobile-collapsible" id="filtersPanel" data-open="0">
     <div class="filters">
       <div class="legend">{{ _('Order') }}</div>
       <div class="chiprow">
-        {% set order_field = field if mode == 'sales' else 'created_at' %}
+        {% set order_field = field if is_sale_like else 'created_at' %}
         <a class="chip icon-text {% if order=='asc' %}active{% endif %}" aria-label="{{ _('Ascending') }}" title="{{ _('Ascending') }}"
            href="{{ url_for(list_ep, q=q, field=order_field, order='asc', month=month or '', year=year or '') }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3061,7 +4048,7 @@ body.main-chrome #bulkPanel{display:none!important}
     <div class="filters">
       <div class="legend">{{ _('Month') }}</div>
       <div class="chiprow">
-        {% if mode == 'sales' %}
+        {% if is_sale_like %}
         <a class="chip {% if not month %}active{% endif %}" href="{{ url_for(list_ep, q=q, field=field, order=order, month='', year=year or '') }}">{{ _('All') }}</a>
         {% for num, month_name in MONTHS %}
           <a class="chip {% if month==num %}active{% endif %}" href="{{ url_for(list_ep, q=q, field=field, order=order, month=num, year=year or '') }}">{{ month_name }}</a>
@@ -3078,7 +4065,7 @@ body.main-chrome #bulkPanel{display:none!important}
     <div class="filters" style="margin-bottom:6px">
       <div class="legend">{{ _('Year') }}</div>
       <div class="chiprow">
-        {% if mode == 'sales' %}
+        {% if is_sale_like %}
         <a class="chip {% if not year %}active{% endif %}" href="{{ url_for(list_ep, q=q, field=field, order=order, month=month or '', year='') }}">{{ _('All') }}</a>
         {% for y in YEARS %}
           <a class="chip {% if year==y %}active{% endif %}" href="{{ url_for(list_ep, q=q, field=field, order=order, month=month or '', year=y) }}">{{ y }}</a>
@@ -3092,6 +4079,35 @@ body.main-chrome #bulkPanel{display:none!important}
       </div>
     </div>
   </section>
+  <script>
+  (function(){
+    var btn = document.getElementById('btnToggleFilters');
+    var panel = document.getElementById('filtersPanel');
+    if(!btn || !panel) return;
+    var KEY = 'ssm_keep_filters_open';
+    try{
+      if(sessionStorage.getItem(KEY) === '1'){
+        sessionStorage.removeItem(KEY);
+        panel.setAttribute('data-open', '1');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    }catch(_e){}
+    btn.addEventListener('click', function(){
+      var open = panel.getAttribute('data-open') === '1';
+      panel.setAttribute('data-open', open ? '0' : '1');
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      if(open){ try{ sessionStorage.removeItem(KEY); }catch(_e){} }
+    });
+    // Mantém a aba de filtros aberta ao clicar em qualquer chip de Ordem/Mês/Ano
+    panel.addEventListener('click', function(e){
+      var chip = e.target && e.target.closest ? e.target.closest('a.chip') : null;
+      if(!chip) return;
+      if(panel.getAttribute('data-open') === '1'){
+        try{ sessionStorage.setItem(KEY, '1'); }catch(_e){}
+      }
+    });
+  })();
+  </script>
 
   <!-- Lista (cards) -->
   <div id="cards" class="list">
@@ -3112,8 +4128,35 @@ body.main-chrome #bulkPanel{display:none!important}
           <div class="who">{{ r.name|default('') }}</div>
           <div class="when">{{ r.created_at|dt('short') }}</div>
           <div class="desc">{{ r.product|default('') }} — {{ r.sale_description or _('(Blank)') }}</div>
-          <div class="val">{{ r.final_amount|default(r.amount)|default(0) }}</div>
+          <div class="val">{{ r.final_amount|default(r.amount)|default(0)|money }}</div>
           <div class="select"><input type="checkbox" class="row-check" value="{{ r.id }}" aria-label="{{ _('Select') }}"></div>
+        </article>
+        {% endfor %}
+      {% endif %}
+    {% elif mode == 'combined' %}
+      {% if not sales %}
+        <div class="card empty-state"><div class="who">{{ _('No sales yet') }}</div></div>
+      {% else %}
+        {% for g in sales %}
+        <article class="card" id="grp-{{ g.group_key }}"
+                 data-id="{{ g.group_key }}"
+                 data-sale-ids="{{ g.sale_ids|join(',') }}"
+                 data-sales-count="{{ g.sales_count|default(1) }}"
+                 data-sales-json="{{ g.sales_items|tojson|forceescape }}"
+                 data-code="{{ g.code|default('') }}"
+                 data-name="{{ g.name|default('') }}"
+                 data-contact="{{ g.contact|default('') }}"
+                 data-address="{{ g.address|default('') }}"
+                 data-client-desc="{{ g.client_description|default('') }}"
+                 data-products="{{ g.products_summary|default('') }}"
+                 data-amount="{{ g.amount|default(0.0) }}"
+                 data-final="{{ g.final_amount|default(g.amount)|default(0.0) }}"
+                 data-created="{{ g.created_at|dt('short') }}">
+          <div class="who who-with-code"><span class="who-name" data-full-name="{{ g.name|default('')|e }}">{{ g.name|default('') }}</span>{% if g.code %}<span class="code-pill">#{{ g.code }}</span>{% endif %}</div>
+          <div class="when">{{ g.created_at|dt('short') }}</div>
+          <div class="desc">{{ g.sales_count }} {{ _('Sale') if g.sales_count == 1 else _('Sales') }}{% if g.products_summary %} · {{ g.products_summary }}{% endif %}{% if g.contact %} · {{ g.contact }}{% endif %}</div>
+          <div class="val">{{ g.final_amount|default(g.amount)|default(0)|money }}</div>
+          <div class="select"><input type="checkbox" class="row-check" value="{{ g.group_key }}" aria-label="{{ _('Select') }}"></div>
         </article>
         {% endfor %}
       {% endif %}
@@ -3171,11 +4214,16 @@ body.main-chrome #bulkPanel{display:none!important}
      que já cobrem a mesma função com ícone+título+descrição). O estado editArmed/printArmed
      continua controlado abaixo, só a UI própria (redundante) foi removida. -->
 
-{% if mode == 'sales' %}
-<!-- ===== Print preview popup (só no modo sales) ===== -->
+{% if is_sale_like %}
+<!-- ===== Print preview popup (sales / combined) ===== -->
 <div id="printPicker" class="picker-backdrop" aria-hidden="true">
   <section id="printPreviewSheet" class="picker-sheet" role="dialog" aria-modal="true" aria-labelledby="print-title">
     <header class="picker-header">
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="closePrint()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
       <h3 id="print-title" class="picker-title">{{ _('Receipt') }}</h3>
       <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="closePrint()"></button>
     </header>
@@ -3249,11 +4297,84 @@ body.main-chrome #bulkPanel{display:none!important}
 </div>
 {% endif %}
 
+{% if mode in ('sales', 'clients') %}
+<!-- ===== Spreadsheet preview popup (sales / clients) ===== -->
+<div id="csvPicker" class="picker-backdrop" aria-hidden="true">
+  <section id="csvPreviewSheet" class="picker-sheet" role="dialog" aria-modal="true" aria-labelledby="csv-title">
+    <header class="picker-header">
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="closeCsvPreview()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <h3 id="csv-title" class="picker-title">{{ _('Spreadsheet') }}</h3>
+      <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="closeCsvPreview()"></button>
+    </header>
+
+    <div class="picker-body">
+      <div class="csv-toolbar">
+        <div class="csv-file-wrap" title="{{ _('File name') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 2v6h6"></path>
+          </svg>
+          <input type="text" id="csvFilenameInput" autocomplete="off" spellcheck="false"
+                 placeholder="{{ _('File name') }}" aria-label="{{ _('File name') }}">
+          <div class="csv-fmt-toggle" role="group" aria-label="{{ _('Format') }}">
+            <button type="button" class="csv-fmt-btn active" data-csv-fmt="xlsx" onclick="setCsvFormat('xlsx')">.xlsx</button>
+            <button type="button" class="csv-fmt-btn" data-csv-fmt="csv" onclick="setCsvFormat('csv')">.csv</button>
+          </div>
+        </div>
+        <div id="csvStats" class="csv-stats"></div>
+      </div>
+
+      <div class="csv-col-bar" aria-label="{{ _('Columns') }}">
+        <span class="csv-col-label">{{ _('Columns') }}</span>
+        <div id="csvColChips" class="csv-col-chips"></div>
+      </div>
+
+      <div id="csvSheetWrap" class="csv-sheet-wrap" tabindex="0">
+        <div id="csvState" class="csv-state">{{ _('Loading preview...') }}</div>
+        <table id="csvTable" class="csv-table" hidden>
+          <thead id="csvThead"></thead>
+          <tbody id="csvTbody"></tbody>
+          <tfoot id="csvTfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="picker-actions" style="justify-content:center">
+      <button type="button" id="btnCsvExport" class="primary icon-text" onclick="submitCsvExport()" disabled aria-label="{{ _('Export XLSX') }}" title="{{ _('Export XLSX') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span id="btnCsvExportLabel">{{ _('Export XLSX') }}</span>
+      </button>
+    </div>
+  </section>
+</div>
+<script>
+  (function(){
+    try{
+      var el = document.getElementById('csvPicker');
+      if(el && el.parentNode !== document.body){ document.body.appendChild(el); }
+    }catch(e){}
+  })();
+</script>
+{% endif %}
+
 <!-- ===== View popup ===== -->
 <div id="viewPicker" class="picker-backdrop" aria-hidden="true">
   <section id="viewSheet" class="picker-sheet view-sheet" role="dialog" aria-modal="true" aria-labelledby="view-title">
     <header class="popup-header">
-      <h3 id="view-title" class="popup-title">{{ _('Sale') if mode == 'sales' else _('Client') }}</h3>
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="closeView()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <h3 id="view-title" class="popup-title">{{ _('Sale') if mode == 'sales' else (_('All') if mode == 'combined' else _('Client')) }}</h3>
       <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="closeView()"></button>
     </header>
 
@@ -3280,6 +4401,37 @@ body.main-chrome #bulkPanel{display:none!important}
             <div id="vDesc" class="value">—</div>
           </div>
         </div>
+        {% elif mode == 'combined' %}
+        <div class="view-sec-title">{{ _('Client') }}</div>
+        <div class="kvgrid">
+          <div class="kv">
+            <div class="label">{{ _('Name') }}</div>
+            <div id="vName" class="value">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">{{ _('Contact') }}</div>
+            <div id="vCContact" class="value">—</div>
+          </div>
+          <div class="kv wide">
+            <div class="label">{{ _('Address') }}</div>
+            <div id="vCAddr" class="value">—</div>
+          </div>
+          <div class="kv wide">
+            <div class="label">{{ _('Client notes') }}</div>
+            <div id="vCDesc" class="value">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">{{ _('Sales') }}</div>
+            <div id="vCSales" class="value">0</div>
+          </div>
+          <div class="kv">
+            <div class="label">{{ _('Amount') }}</div>
+            <div class="value"><span id="vAmount">—</span> <span id="vAmountOld" class="amount-old"></span></div>
+          </div>
+        </div>
+
+        <div class="view-sec-title">{{ _('Sales') }}</div>
+        <div id="vCombinedSalesList" class="combined-sales-list"></div>
         {% else %}
         <!-- ✅ Mesma lógica de layout do formulário "Cliente" em sale.html:
              campos empilhados em coluna única. -->
@@ -3331,13 +4483,18 @@ body.main-chrome #bulkPanel{display:none!important}
 <div id="editPicker" class="picker-backdrop" aria-hidden="true">
   <section id="editSheet" class="picker-sheet edit-sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title">
     <header class="popup-header">
+      <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="{{ 'closeEditSale()' if is_sale_like else 'closeEditClient()' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
       <h3 id="edit-title" class="popup-title">{{ _('Edit') }}</h3>
-      <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="{{ 'closeEditSale()' if mode == 'sales' else 'closeEditClient()' }}"></button>
+      <button type="button" class="popup-close" aria-label="{{ _('Close') }}" onclick="{{ 'closeEditSale()' if is_sale_like else 'closeEditClient()' }}"></button>
     </header>
 
     <div class="picker-body scroll">
       <div class="sheet-inner">
-        {% if mode == 'sales' %}
+        {% if is_sale_like %}
         <form id="editSaleForm" onsubmit="event.preventDefault(); submitEditSale();">
           <input type="hidden" id="sId">
 
@@ -3382,6 +4539,11 @@ body.main-chrome #bulkPanel{display:none!important}
         <div id="sDiscPopup" class="picker-backdrop" aria-hidden="true">
           <section id="sDiscSheet" class="picker-sheet" style="width:min(420px,92vw)" role="dialog" aria-modal="true" aria-labelledby="sdisc-title">
             <header class="popup-header">
+              <button type="button" class="mobile-back-btn" aria-label="{{ _('Back') }}" onclick="document.getElementById('sDiscCloseBtn')?.click()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
               <h3 id="sdisc-title" class="popup-title">{{ _('Discount') }}</h3>
               <button type="button" id="sDiscCloseBtn" class="popup-close" aria-label="{{ _('Close') }}"></button>
             </header>
@@ -3429,7 +4591,7 @@ body.main-chrome #bulkPanel{display:none!important}
     </div>
 
     <div class="picker-actions plain-actions">
-      {% if mode == 'sales' %}
+      {% if is_sale_like %}
       <button type="button" class="primary icon-text" onclick="submitEditSale()" aria-label="{{ _('Save') }}" title="{{ _('Save') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 6 9 17l-5-5"></path>
@@ -3535,20 +4697,21 @@ const cards = document.getElementById('cards');
 })();
 
 function recenterAllOpen(){
-  {% if mode == 'sales' %}
+  {% if is_sale_like %}
   if(pickerIsOpen(printPicker)) recenterSheetSoon(printPreviewSheet);
   if(typeof sDiscPopup !== 'undefined' && pickerIsOpen(sDiscPopup)) recenterSheetSoon(sDiscSheet);
   {% endif %}
+  if(typeof csvPicker !== 'undefined' && csvPicker && pickerIsOpen(csvPicker)) recenterSheetSoon(csvPreviewSheet);
   if(pickerIsOpen(viewPicker))  recenterSheetSoon(viewSheet);
   if(pickerIsOpen(editPicker))  recenterSheetSoon(editSheet);
 }
-window.addEventListener('resize', ()=>{ recenterAllOpen(); {% if mode == 'sales' %}psbReflow();{% endif %} });
+window.addEventListener('resize', ()=>{ recenterAllOpen(); {% if is_sale_like %}psbReflow();{% endif %} });
 
 const btnSide = document.getElementById('btnSidebarToggle');
-if(btnSide) btnSide.addEventListener('click', ()=> setTimeout(()=>{ recenterAllOpen(); {% if mode == 'sales' %}psbReflow();{% endif %} },0));
+if(btnSide) btnSide.addEventListener('click', ()=> setTimeout(()=>{ recenterAllOpen(); {% if is_sale_like %}psbReflow();{% endif %} },0));
 const sideNav = document.getElementById('sideNav');
 if(sideNav) sideNav.addEventListener('transitionend', (ev)=>{
-  if(ev.propertyName==='width'){ recenterAllOpen(); {% if mode == 'sales' %}psbReflow();{% endif %} }
+  if(ev.propertyName==='width'){ recenterAllOpen(); {% if is_sale_like %}psbReflow();{% endif %} }
 });
 
 /* ===== View (detalhes) — popup ===== */
@@ -3564,9 +4727,264 @@ viewPicker.addEventListener('click',(e)=>{ if(e.target===viewPicker) closeView()
 const editPicker = document.getElementById('editPicker');
 const editSheet  = document.getElementById('editSheet');
 
-/* ========= EXCLUSIVIDADE DE MODOS (Bulk / Edit{{ ' / Print' if mode == 'sales' else '' }}) ========= */
+/* ===== Spreadsheet Preview (sales / clients) ===== */
+const csvPicker        = document.getElementById('csvPicker');
+const csvPreviewSheet  = document.getElementById('csvPreviewSheet');
+const csvFilenameInput = document.getElementById('csvFilenameInput');
+const csvStats         = document.getElementById('csvStats');
+const csvColChips      = document.getElementById('csvColChips');
+const csvSheetWrap     = document.getElementById('csvSheetWrap');
+const csvState         = document.getElementById('csvState');
+const csvTable         = document.getElementById('csvTable');
+const csvThead         = document.getElementById('csvThead');
+const csvTbody         = document.getElementById('csvTbody');
+const csvTfoot         = document.getElementById('csvTfoot');
+const btnCsvExport     = document.getElementById('btnCsvExport');
+const btnCsvExportLbl  = document.getElementById('btnCsvExportLabel');
+
+let _csvPreviewCtx = null;
+let _csvFormat = 'xlsx';
+const _csvI18n = {
+  loading: {{ _('Loading preview...')|tojson }},
+  failed: {{ _('Failed to load preview.')|tojson }},
+  genFailed: {{ _('Failed to generate spreadsheet.')|tojson }},
+  rowOne: {{ _('row')|tojson }},
+  rowMany: {{ _('rows')|tojson }},
+  colOne: {{ _('column')|tojson }},
+  colMany: {{ _('columns')|tojson }},
+  total: {{ _('Total')|tojson }},
+  exportXlsx: {{ _('Export XLSX')|tojson }},
+  exportCsv: {{ _('Export CSV')|tojson }},
+};
+
+function setCsvFormat(fmt){
+  _csvFormat = (fmt === 'csv') ? 'csv' : 'xlsx';
+  document.querySelectorAll('[data-csv-fmt]').forEach(btn=>{
+    btn.classList.toggle('active', btn.getAttribute('data-csv-fmt') === _csvFormat);
+  });
+  const lbl = (_csvFormat === 'xlsx') ? _csvI18n.exportXlsx : _csvI18n.exportCsv;
+  if(btnCsvExportLbl) btnCsvExportLbl.textContent = lbl;
+  if(btnCsvExport){
+    btnCsvExport.setAttribute('aria-label', lbl);
+    btnCsvExport.setAttribute('title', lbl);
+  }
+}
+
+function closeCsvPreview(){
+  if(csvPicker) closePicker(csvPicker);
+}
+if(csvPicker){
+  csvPicker.addEventListener('click', (e)=>{ if(e.target === csvPicker) closeCsvPreview(); });
+}
+if(csvFilenameInput){
+  csvFilenameInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter'){ e.preventDefault(); submitCsvExport(); }
+  });
+}
+
+function _csvFormatCell(col, val){
+  if(val === null || val === undefined || val === '') return { text: '—', empty: true };
+  if(col.type === 'money') return { text: toMoneyDisplay(toNumber(val)), empty: false };
+  if(col.type === 'int') return { text: String(Number(val) || 0), empty: false };
+  return { text: String(val), empty: false };
+}
+
+function _renderCsvPreviewTable(){
+  if(!_csvPreviewCtx || !csvTable) return;
+  const { columns, rows, totals, selectedKeys } = _csvPreviewCtx;
+  const activeCols = columns.filter(c => selectedKeys.has(c.key));
+
+  // Stats
+  if(csvStats){
+    const rN = rows.length;
+    const cN = activeCols.length;
+    csvStats.textContent = `${rN} ${rN === 1 ? _csvI18n.rowOne : _csvI18n.rowMany} · ${cN} ${cN === 1 ? _csvI18n.colOne : _csvI18n.colMany}`;
+  }
+
+  // Chips
+  if(csvColChips){
+    csvColChips.innerHTML = '';
+    columns.forEach(col => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isOn = selectedKeys.has(col.key);
+      btn.className = 'chip' + (isOn ? ' active' : '');
+      btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      btn.textContent = col.label;
+      btn.addEventListener('click', ()=>{
+        if(selectedKeys.has(col.key)){
+          if(selectedKeys.size <= 1) return; // keep at least 1 column
+          selectedKeys.delete(col.key);
+        }else{
+          selectedKeys.add(col.key);
+        }
+        _renderCsvPreviewTable();
+      });
+      csvColChips.appendChild(btn);
+    });
+  }
+
+  // Header
+  csvThead.innerHTML = '';
+  const trH = document.createElement('tr');
+  const thIdx = document.createElement('th');
+  thIdx.className = 'col-idx';
+  thIdx.textContent = '#';
+  trH.appendChild(thIdx);
+
+  activeCols.forEach(col => {
+    const th = document.createElement('th');
+    th.textContent = col.label;
+    if(col.type === 'money' || col.type === 'int') th.className = 'is-num';
+    trH.appendChild(th);
+  });
+  csvThead.appendChild(trH);
+
+  // Body
+  csvTbody.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  rows.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    const tdIdx = document.createElement('td');
+    tdIdx.className = 'col-idx';
+    tdIdx.textContent = String(idx + 1);
+    tr.appendChild(tdIdx);
+
+    activeCols.forEach(col => {
+      const td = document.createElement('td');
+      const fmt = _csvFormatCell(col, row[col.key]);
+      td.textContent = fmt.text;
+      if(col.type === 'money' || col.type === 'int') td.classList.add('is-num');
+      else if(col.type === 'code') td.classList.add('is-code');
+      if(fmt.empty) td.classList.add('is-empty');
+      else if(col.type === 'text' && fmt.text.length > 26) td.title = fmt.text;
+      tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  });
+  csvTbody.appendChild(frag);
+
+  // Footer totals row (if any numeric/money columns are visible)
+  csvTfoot.innerHTML = '';
+  const hasTotCol = totals && activeCols.some(c => Object.prototype.hasOwnProperty.call(totals, c.key));
+  if(hasTotCol && rows.length > 0){
+    const trF = document.createElement('tr');
+    const tdFIdx = document.createElement('td');
+    tdFIdx.className = 'col-idx';
+    tdFIdx.textContent = 'Σ';
+    trF.appendChild(tdFIdx);
+
+    let labeled = false;
+    activeCols.forEach((col, i) => {
+      const td = document.createElement('td');
+      if(Object.prototype.hasOwnProperty.call(totals, col.key)){
+        const fmt = _csvFormatCell(col, totals[col.key]);
+        td.textContent = fmt.text;
+        td.classList.add('is-num');
+      }else if(!labeled && i === 0){
+        td.textContent = _csvI18n.total;
+        labeled = true;
+      }else{
+        td.textContent = '';
+      }
+      trF.appendChild(td);
+    });
+    csvTfoot.appendChild(trF);
+  }
+
+  csvState.hidden = true;
+  csvTable.hidden = false;
+  if(btnCsvExport) btnCsvExport.disabled = (rows.length === 0 || activeCols.length === 0);
+}
+
+async function openCsvPreview(endpoint, payload, fallbackFilename){
+  if(!csvPicker || !csvPreviewSheet) return;
+  _csvPreviewCtx = null;
+  if(csvFilenameInput) csvFilenameInput.value = '';
+  if(csvStats) csvStats.textContent = '';
+  if(csvColChips) csvColChips.innerHTML = '';
+  if(csvTable) csvTable.hidden = true;
+  if(csvState){ csvState.textContent = _csvI18n.loading; csvState.hidden = false; }
+  if(btnCsvExport) btnCsvExport.disabled = true;
+  if(csvSheetWrap){ csvSheetWrap.scrollTop = 0; csvSheetWrap.scrollLeft = 0; }
+
+  openPicker(csvPicker, csvPreviewSheet);
+
+  try{
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, payload, { preview: true }))
+    });
+    const j = await r.json().catch(()=>null);
+    if(!(j && j.ok && Array.isArray(j.columns) && Array.isArray(j.rows))){
+      if(csvState){
+        csvState.textContent = (j && (j.error || j.detail)) ? String(j.error || j.detail) : _csvI18n.failed;
+        csvState.hidden = false;
+      }
+      return;
+    }
+
+    const rawFn = String(j.filename || fallbackFilename || 'spreadsheet.xlsx');
+    const stem = rawFn.replace(/\.(csv|xlsx)$/i, '');
+    if(csvFilenameInput) csvFilenameInput.value = stem;
+    setCsvFormat(_csvFormat);
+
+    _csvPreviewCtx = {
+      endpoint,
+      payload,
+      fallbackFilename: rawFn,
+      columns: j.columns,
+      rows: j.rows,
+      totals: j.totals || {},
+      selectedKeys: new Set(j.columns.map(c => c.key)),
+    };
+    _renderCsvPreviewTable();
+    requestAnimationFrame(()=>{ recenterSheetSoon(csvPreviewSheet); });
+  }catch(e){
+    console.error(e);
+    if(csvState){ csvState.textContent = _csvI18n.failed; csvState.hidden = false; }
+  }
+}
+
+async function submitCsvExport(){
+  if(!_csvPreviewCtx || !btnCsvExport) return;
+  const ctx = _csvPreviewCtx;
+  const activeKeys = ctx.columns.filter(c => ctx.selectedKeys.has(c.key)).map(c => c.key);
+  if(!activeKeys.length) return;
+
+  const customStem = (csvFilenameInput ? csvFilenameInput.value : '').trim().replace(/\.(csv|xlsx)$/i, '');
+  const fmt = (_csvFormat === 'csv') ? 'csv' : 'xlsx';
+  btnCsvExport.disabled = true;
+  try{
+    const r = await fetch(ctx.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, ctx.payload, {
+        columns: activeKeys,
+        format: fmt,
+        filename: customStem ? (customStem + '.' + fmt) : ''
+      }))
+    });
+    const j = await r.json().catch(()=>null);
+    if(j && j.ok && j.download_url){
+      const fallbackOut = String(ctx.fallbackFilename || ('spreadsheet.' + fmt)).replace(/\.(csv|xlsx)$/i, '') + '.' + fmt;
+      await __saveFromUrl(j.download_url, j.filename || fallbackOut);
+      closeCsvPreview();
+    }else{
+      alert(j && (j.error || j.detail) ? String(j.error || j.detail) : _csvI18n.genFailed);
+    }
+  }catch(e){
+    console.error(e);
+    alert(_csvI18n.genFailed);
+  }finally{
+    if(btnCsvExport) btnCsvExport.disabled = false;
+  }
+}
+
+/* ========= EXCLUSIVIDADE DE MODOS (Bulk / Edit{{ ' / Print' if is_sale_like else '' }}) ========= */
 let bulkActive=false, editArmed=false, bulkAction=null;
-{% if mode == 'sales' %}let printArmed=false;{% endif %}
+{% if is_sale_like %}let printArmed=false;{% endif %}
 let _lastToggledCode=null;
 
 const bulkPanel=document.getElementById('bulkPanel');
@@ -3576,7 +4994,7 @@ const btnConfirm=document.getElementById('btnBulkConfirm');
 const bulkAll=document.getElementById('bulkAll');
 const bulkAllWrap=document.getElementById('bulkAllWrap');
 
-{% if mode == 'sales' %}
+{% if is_sale_like %}
 function setEditArmed(on, quiet){
   const willOn=!!on;
   if(willOn && !quiet){ setBulk(false,null,true); setPrintArmed(false,true); }
@@ -3627,7 +5045,7 @@ function setBulk(on, action, quiet){
 btnCancel.addEventListener('click',()=> setBulk(false));
 
 /* Bulk seleção */
-{% if mode == 'sales' %}
+{% if is_sale_like %}
 function updateSel(){
   const all=[...document.querySelectorAll('#cards .row-check')].filter(cb=>{
     const card = cb.closest('.card');
@@ -3652,7 +5070,7 @@ function updateSel(){
 cards.addEventListener('change',(e)=>{ if(e.target.matches('.row-check')) updateSel(); });
 bulkAll.addEventListener('change',()=>{
   const on=bulkAll.checked;
-  {% if mode == 'sales' %}
+  {% if is_sale_like %}
   document.querySelectorAll('#cards .row-check').forEach(c=>{
     const card=c.closest('.card');
     if(card && card.hasAttribute('data-id') && !card.classList.contains('hidden')) c.checked=on;
@@ -3664,7 +5082,45 @@ bulkAll.addEventListener('change',()=>{
 });
 
 btnConfirm.addEventListener('click', async ()=>{
-  {% if mode == 'sales' %}
+  {% if mode == 'combined' %}
+  const checkedCards=[...document.querySelectorAll('#cards .row-check:checked')]
+    .map(c=>c.closest('.card'))
+    .filter(Boolean);
+  if(checkedCards.length===0) return;
+
+  if(bulkAction==='delete'){
+    const ids=[];
+    const codes=[];
+    checkedCards.forEach(card=>{
+      const rawIds=(card.dataset.saleIds||'').split(',');
+      rawIds.forEach(x=>{
+        const n=Number(x);
+        if(Number.isFinite(n) && n>0) ids.push(n);
+      });
+      const code=(card.dataset.code||'').trim();
+      if(code) codes.push(code);
+    });
+    try{
+      const r=await fetch('/all/delete',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ids, codes})
+      });
+      const j=await r.json().catch(()=>null);
+      if(j && j.ok){
+        checkedCards.forEach(el=>{
+          if(window.animateRemove) window.animateRemove(el); else el.remove();
+        });
+      }else{
+        alert(j && j.error ? j.error : '{{ _("Failed to delete.") }}');
+      }
+    }catch(e){
+      console.error(e);
+      alert('{{ _("Failed to delete.") }}');
+    }
+    recalcSubtotals(); setBulk(false);
+  }
+  {% elif mode == 'sales' %}
   const ids=[...document.querySelectorAll('#cards .row-check:checked')].map(c=>Number(c.value));
   if(ids.length===0) return;
 
@@ -3676,18 +5132,9 @@ btnConfirm.addEventListener('click', async ()=>{
     }
     recalcSubtotals(); setBulk(false);
   }else if(bulkAction==='csv'){
-    try{
-      const r=await fetch('/sales/export_csv',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ids})
-      });
-      const j=await r.json().catch(()=>null);
-      if(j && j.ok && j.download_url){
-        await __saveFromUrl(j.download_url, j.filename || 'sales.csv');
-      }
-    }catch(e){ console.error(e); }
     setBulk(false);
+    try{ if(typeof window.__fabDeactivateActive==='function') window.__fabDeactivateActive(); }catch(e){}
+    openCsvPreview('/sales/export_csv', {ids}, 'sales.csv');
   }
   {% else %}
   const codes=[...document.querySelectorAll('#cards .row-check:checked')].map(c=>String(c.value));
@@ -3716,30 +5163,15 @@ btnConfirm.addEventListener('click', async ()=>{
     setBulk(false);
     recalcSubtotals();
   }else if(bulkAction==='csv'){
-    try{
-      const r=await fetch('/clients/export_csv',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({codes})
-      });
-      const j=await r.json().catch(()=>null);
-
-      if(j && j.ok && j.download_url){
-        await __saveFromUrl(j.download_url, j.filename || 'clients.csv');
-      }else{
-        alert(j && (j.error||j.detail) ? String(j.error||j.detail) : '{{ _("Failed to generate spreadsheet.") }}');
-      }
-    }catch(e){
-      console.error(e);
-      alert('{{ _("Failed to generate spreadsheet.") }}');
-    }
     setBulk(false);
+    try{ if(typeof window.__fabDeactivateActive==='function') window.__fabDeactivateActive(); }catch(e){}
+    openCsvPreview('/clients/export_csv', {codes}, 'clients.csv');
   }
   {% endif %}
 });
 
-{% if mode == 'sales' %}
-/* ===== Helpers de dinheiro/subtotais (sales) ===== */
+{% if is_sale_like %}
+/* ===== Helpers de dinheiro/subtotais (sales / combined) ===== */
 let _emptyStateBusy = false;
 function ensureEmptyState(){
   if(_emptyStateBusy) return;
@@ -3761,18 +5193,79 @@ function ensureEmptyState(){
   _emptyStateBusy = false;
 }
 function recalcSubtotals(){
-  let g=0,f=0;
+  let g=0,f=0,sCount=0,cCount=0;
+  const seenClients = new Set();
+  const isCombined = {{ 'true' if mode == 'combined' else 'false' }};
   cards.querySelectorAll('.card[data-id]').forEach(c=>{
     if(c.classList.contains('hidden')) return;
+    if(isCombined){
+      cCount++;
+      sCount += Math.max(1, Number(c.dataset.salesCount || 1));
+    }else{
+      sCount++;
+      const code = (c.dataset.code || '').trim();
+      if(code) seenClients.add(code);
+    }
     const v = toNumber(c.dataset.amount||0);
     const ff = toNumber(c.dataset.final||v);
     g+=v; f+=ff;
   });
-  document.getElementById('subtotalGrossBox').textContent = toMoneyDisplay(g);
-  document.getElementById('subtotalFinalBox').textContent = toMoneyDisplay(f);
+  const gBox = document.getElementById('subtotalGrossBox');
+  const fBox = document.getElementById('subtotalFinalBox');
+  const cBox = document.getElementById('subtotalClientsBox');
+  const sBox = document.getElementById('subtotalSalesBox');
+  if(gBox) gBox.textContent = toMoneyDisplay(g);
+  if(fBox) fBox.textContent = toMoneyDisplay(f);
+  if(cBox) cBox.textContent = String(isCombined ? cCount : seenClients.size);
+  if(sBox) sBox.textContent = String(sCount);
   ensureEmptyState();
 }
 new MutationObserver(recalcSubtotals).observe(cards,{childList:true,subtree:false});
+
+/* Exibe apenas o primeiro nome no card quando o nome completo nao couber junto ao #codigo */
+function fitCardClientNames(){
+  try{
+    const rows = [...document.querySelectorAll('#cards .card:not(.hidden) .who.who-with-code')];
+    const candidates = [];
+    for(const row of rows){
+      const nameEl = row.querySelector('.who-name[data-full-name]');
+      const codeEl = row.querySelector('.code-pill');
+      if(!nameEl || !codeEl) continue;
+      const full = (nameEl.getAttribute('data-full-name') || '').trim();
+      const parts = full.split(/\s+/).filter(Boolean);
+      if(parts.length <= 1) continue;
+      if(nameEl.textContent !== full) nameEl.textContent = full;
+      candidates.push({ nameEl, first: parts[0] });
+    }
+    const toShorten = [];
+    for(const item of candidates){
+      if(item.nameEl.clientWidth > 0 && item.nameEl.scrollWidth > item.nameEl.clientWidth + 1){
+        toShorten.push(item);
+      }
+    }
+    for(const item of toShorten){
+      item.nameEl.textContent = item.first;
+    }
+  }catch(_e){}
+}
+window.fitCardClientNames = fitCardClientNames;
+fitCardClientNames();
+if(window.requestAnimationFrame){
+  requestAnimationFrame(fitCardClientNames);
+}
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(fitCardClientNames).catch(()=>{});
+}
+window.addEventListener('resize', fitCardClientNames);
+document.addEventListener('list:filtered', ()=>{
+  if(window.requestAnimationFrame) requestAnimationFrame(fitCardClientNames);
+  else fitCardClientNames();
+});
+if(sideNav){
+  sideNav.addEventListener('transitionend', (ev)=>{
+    if(ev.propertyName === 'width') fitCardClientNames();
+  });
+}
 
 /* Formatar valores dos cards ao carregar */
 (function formatCardValues(){
@@ -3786,7 +5279,12 @@ new MutationObserver(recalcSubtotals).observe(cards,{childList:true,subtree:fals
 const vName=document.getElementById('vName'),
       vDesc=document.getElementById('vDesc'),
       vAmount=document.getElementById('vAmount'),
-      vAmountOld=document.getElementById('vAmountOld');
+      vAmountOld=document.getElementById('vAmountOld'),
+      vCContact=document.getElementById('vCContact'),
+      vCAddr=document.getElementById('vCAddr'),
+      vCDesc=document.getElementById('vCDesc'),
+      vCSales=document.getElementById('vCSales'),
+      vCombinedSalesList=document.getElementById('vCombinedSalesList');
 
 function openViewByCard(card){
   if(!card) return;
@@ -3797,19 +5295,89 @@ function openViewByCard(card){
   const product = (card.dataset.product || '').trim() || '—';
   const desc = orVago(card.dataset.desc);
 
-  vTitleName.textContent = product;
+  if(vTitleName) vTitleName.textContent = product;
   vBadgeCode.textContent = code;
   vBadgeWhen.textContent = when;
 
-  vName.textContent    = name;
-  vDesc.textContent    = desc;
+  if(vName) vName.textContent = name;
+  if(vDesc) vDesc.textContent = desc;
+
+  if(vCContact) vCContact.textContent = orVago(card.dataset.contact);
+  if(vCAddr)    vCAddr.textContent    = orVago(card.dataset.address);
+  if(vCDesc)    vCDesc.textContent    = orVago(card.dataset.clientDesc);
+  if(vCSales)   vCSales.textContent   = String(card.dataset.salesCount || card.dataset.clientSales || 1);
 
   const original = toNumber(card.dataset.amount||0);
   const final    = toNumber(card.dataset.final||card.dataset.amount||0);
-  vAmount.textContent = toMoneyDisplay(final);
-  vAmountOld.innerHTML = (original > 0 && Math.round(original*100) !== Math.round(final*100))
-    ? `(<s>${toMoneyDisplay(original)}</s>)`
-    : '';
+  if(vAmount) vAmount.textContent = toMoneyDisplay(final);
+  if(vAmountOld){
+    vAmountOld.innerHTML = (original > 0 && Math.round(original*100) !== Math.round(final*100))
+      ? `(<s>${toMoneyDisplay(original)}</s>)`
+      : '';
+  }
+
+  if(vCombinedSalesList){
+    vCombinedSalesList.innerHTML = '';
+    let items = [];
+    try{ items = JSON.parse(card.dataset.salesJson || '[]'); }catch(_e){ items = []; }
+    if(!Array.isArray(items) || items.length === 0){
+      const emptyEl = document.createElement('div');
+      emptyEl.className = 'combined-sale-meta';
+      emptyEl.textContent = '—';
+      vCombinedSalesList.appendChild(emptyEl);
+    }else{
+      items.forEach(s=>{
+        const row = document.createElement('div');
+        row.className = 'combined-sale-item';
+
+        const head = document.createElement('div');
+        head.className = 'combined-sale-head';
+
+        const prod = document.createElement('div');
+        prod.className = 'combined-sale-prod';
+        prod.textContent = (s && s.product ? String(s.product) : '').trim() || '—';
+
+        const val = document.createElement('div');
+        val.className = 'combined-sale-val';
+        const sOrig = toNumber(s && s.amount != null ? s.amount : 0);
+        const sFin  = toNumber(s && s.final != null ? s.final : sOrig);
+        const finSpan = document.createElement('span');
+        finSpan.textContent = toMoneyDisplay(sFin);
+        val.appendChild(finSpan);
+        if(sOrig > 0 && Math.round(sOrig*100) !== Math.round(sFin*100)){
+          const oldSpan = document.createElement('span');
+          oldSpan.className = 'amount-old';
+          oldSpan.textContent = ' (';
+          const strike = document.createElement('s');
+          strike.textContent = toMoneyDisplay(sOrig);
+          oldSpan.appendChild(strike);
+          oldSpan.appendChild(document.createTextNode(')'));
+          val.appendChild(oldSpan);
+        }
+
+        head.appendChild(prod);
+        head.appendChild(val);
+        row.appendChild(head);
+
+        if(s && s.created){
+          const meta = document.createElement('div');
+          meta.className = 'combined-sale-meta';
+          meta.textContent = String(s.created);
+          row.appendChild(meta);
+        }
+
+        const sDesc = (s && s.desc ? String(s.desc) : '').trim();
+        if(sDesc){
+          const descEl = document.createElement('div');
+          descEl.className = 'combined-sale-desc';
+          descEl.textContent = sDesc;
+          row.appendChild(descEl);
+        }
+
+        vCombinedSalesList.appendChild(row);
+      });
+    }
+  }
 
   openPicker(viewPicker, viewSheet);
 }
@@ -4317,28 +5885,30 @@ cards.addEventListener('click',(e)=>{
     cancelAllModes();
   }
 
+  const isMyEp = (ep) => (ep === 'list_sales' || ep === 'list_combined');
+
   window.onFabActionDeactivate = function(action, ep){
-    if(ep!=='list_sales') return;
+    if(!isMyEp(ep)) return;
     cancelAllModes();
   };
   window.onFabActionActivate = function(action, ep){
-    if(ep!=='list_sales') return;
+    if(!isMyEp(ep)) return;
     activateFromTop(action);
   };
 
-  window.onTopActionEdit  = function(ep){ if(ep==='list_sales') setEditArmed(true); };
-  window.onTopActionPrint = function(ep){ if(ep==='list_sales') setPrintArmed(true); };
-  window.onTopActionDelete= function(ep){ if(ep==='list_sales') setBulk(true,'delete'); };
-  window.onTopActionCsv   = function(ep){ if(ep==='list_sales') setBulk(true,'csv'); };
+  window.onTopActionEdit  = function(ep){ if(isMyEp(ep)) setEditArmed(true); };
+  window.onTopActionPrint = function(ep){ if(isMyEp(ep)) setPrintArmed(true); };
+  window.onTopActionDelete= function(ep){ if(isMyEp(ep)) setBulk(true,'delete'); };
+  window.onTopActionCsv   = function(ep){ if(isMyEp(ep)) setBulk(true,'csv'); };
 
   document.addEventListener('fab:deactivate', function(e){
     const d=(e&&e.detail)||{};
-    if(d.ep!=='list_sales') return;
+    if(!isMyEp(d.ep)) return;
     cancelAllModes();
   });
   document.addEventListener('fab:activate', function(e){
     const d=(e&&e.detail)||{};
-    if(d.ep!=='list_sales') return;
+    if(!isMyEp(d.ep)) return;
     activateFromTop(String(d.action||''));
   });
 
@@ -4352,12 +5922,13 @@ cards.addEventListener('click',(e)=>{
     }
 
     const anyMode = (editArmed || printArmed || bulkActive);
-    const anyPopup = (pickerIsOpen(printPicker) || pickerIsOpen(viewPicker) || pickerIsOpen(editPicker));
+    const anyPopup = (pickerIsOpen(printPicker) || (csvPicker && pickerIsOpen(csvPicker)) || pickerIsOpen(viewPicker) || pickerIsOpen(editPicker));
 
     if(anyMode || anyPopup){
       try{ e.stopPropagation(); }catch(_) {}
       cancelAllModes();
       try{ closePrint(); }catch(_) {}
+      try{ closeCsvPreview(); }catch(_) {}
       try{ closeView(); }catch(_) {}
       try{ closeEditSale(); }catch(_) {}
     }
@@ -4394,7 +5965,13 @@ async function submitEditSale(){
 
         const descEl = card.querySelector('.desc');
         const valEl  = card.querySelector('.val');
-        if(descEl) descEl.textContent = `${j.sale.product||''} — ${orVago(j.sale.sale_description)}`;
+        if(descEl){
+          if({{ 'true' if mode == 'combined' else 'false' }}){
+            descEl.textContent = `${j.sale.product||''} — ${orVago(j.sale.sale_description)} · ${orVago(card.dataset.contact)} · ${orVago(card.dataset.address)}`;
+          }else{
+            descEl.textContent = `${j.sale.product||''} — ${orVago(j.sale.sale_description)}`;
+          }
+        }
         if(valEl)  valEl.textContent  = toMoneyDisplay(j.sale.final_amount ?? j.sale.amount ?? 0);
       }
       recalcSubtotals(); closeEditSale();
@@ -4424,14 +6001,7 @@ async function submitPdf(){
     if(!(d && d.ok && d.download_url && d.filename)){
       alert('{{ _("Could not generate the PDF.") }}'); return;
     }
-    const api = __desktopApi();
-    if(api && api.choose_save_path){
-      const p=await api.choose_save_path(d.filename); if(!p) return;
-      const rr=await api.download_pdf_to(d.download_url,p);
-      if(rr&&rr.ok){ await api.open_file(p); } else { alert('{{ _("Failed to save the PDF.") }}'); }
-    }else{
-      window.location.href = d.download_url;
-    }
+    window.location.href = d.download_url;
   }catch(e){
     console.error(e); alert('{{ _("Failed to generate the PDF.") }}');
   }
@@ -4634,6 +6204,7 @@ cards.addEventListener('click',(e)=>{
     try{ setBulk(false,null,true); }catch(e){}
   }
   function closeAllPopups(){
+    try{ if(csvPicker && pickerIsOpen(csvPicker)) closeCsvPreview(); }catch(e){}
     try{ if(pickerIsOpen(viewPicker)) closeView(); }catch(e){}
     try{ if(pickerIsOpen(editPicker)) closeEditClient(); }catch(e){}
   }
@@ -4672,7 +6243,7 @@ cards.addEventListener('click',(e)=>{
     if(e.key!=='Escape') return;
 
     const anyMode = (editArmed || bulkActive);
-    const anyPopup = (pickerIsOpen(viewPicker) || pickerIsOpen(editPicker));
+    const anyPopup = ((csvPicker && pickerIsOpen(csvPicker)) || pickerIsOpen(viewPicker) || pickerIsOpen(editPicker));
 
     if(anyMode || anyPopup){
       try{ e.stopPropagation(); }catch(_) {}

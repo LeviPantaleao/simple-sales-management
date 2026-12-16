@@ -5,23 +5,162 @@
 {% set _page_title = {
   'list_clients': _('Clients'),
   'list_sales': _('Sales'),
+  'list_combined': _('All'),
   'new_sale': _('New Sale'),
+  'ai_chat_page': _('AI Assistant'),
   'settings_page': _('Settings'),
-  'business': _('Business')
-}.get(_ep, _('Clients & Sales')) %}
+  'business': _('Business'),
+  'login_page': _('Sign In'),
+  'register_page': _('Create Account'),
+  'verify_email_page': _('Verify Email'),
+  'verify_login_page': _('Verify Sign In')
+}.get(_ep, _('All')) %}
 
-{% set _show_chrome = _ep in ['list_sales','list_clients','new_sale'] %}
+{% set _show_chrome = _ep in ['list_sales','list_clients','list_combined','new_sale','ai_chat_page'] %}
+{% set _has_list_search = _ep in ['list_sales','list_clients','list_combined'] %}
+{% set _is_ai_page = _ep == 'ai_chat_page' %}
+{% set _is_landing = _ep in ['home','landing_page'] %}
+{% set _is_auth_page = _ep in ['home','landing_page','login_page','register_page','verify_email_page','verify_login_page'] %}
 
 <html lang="{{ _lang|replace('_','-') }}"
       dir="{{ text_dir() if text_dir is defined else 'ltr' }}"
-      class="{{ '' if _show_chrome else 'popup-host' }}">
+      class="{{ 'landing-host' if _is_landing else ('' if _show_chrome else 'popup-host') }}">
 <head>
   <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no,interactive-widget=resizes-content"/>
   <meta name="color-scheme" content="light dark"/>
-  <title>{% block title %}{{ _page_title }}{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token() if csrf_token is defined else '' }}"/>
+  <script>
+  /* Attach CSRF token automatically to all same-origin mutating fetch() and XHR requests */
+  (function(){
+    function getToken(){
+      var m = document.querySelector('meta[name="csrf-token"]');
+      return m ? (m.getAttribute('content') || '') : '';
+    }
+    function isSameOrigin(url){
+      try{
+        var u = new URL(String(url || ''), window.location.href);
+        return u.origin === window.location.origin;
+      }catch(_e){ return true; }
+    }
+    function needsCsrf(method){
+      var m = String(method || 'GET').toUpperCase();
+      return m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS' && m !== 'TRACE';
+    }
+    if(window.fetch){
+      var origFetch = window.fetch.bind(window);
+      window.fetch = function(input, init){
+        try{
+          var url = (typeof input === 'string' || input instanceof URL) ? String(input) : (input && input.url ? input.url : '');
+          var method = (init && init.method) || (input && typeof input === 'object' && input.method) || 'GET';
+          var tok = getToken();
+          if(tok && needsCsrf(method) && isSameOrigin(url)){
+            var opts = Object.assign({}, init || {});
+            var hdrs = new Headers(opts.headers || (input && typeof input === 'object' && input.headers) || undefined);
+            if(!hdrs.has('X-CSRFToken') && !hdrs.has('X-CSRF-Token')) hdrs.set('X-CSRFToken', tok);
+            opts.headers = hdrs;
+            return origFetch(input, opts);
+          }
+        }catch(_e){}
+        return origFetch(input, init);
+      };
+    }
+    if(window.XMLHttpRequest){
+      var origOpen = XMLHttpRequest.prototype.open;
+      var origSend = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.open = function(method, url){
+        this.__ssmMethod = method;
+        this.__ssmUrl = url;
+        return origOpen.apply(this, arguments);
+      };
+      XMLHttpRequest.prototype.send = function(){
+        try{
+          var tok = getToken();
+          if(tok && needsCsrf(this.__ssmMethod) && isSameOrigin(this.__ssmUrl)){
+            this.setRequestHeader('X-CSRFToken', tok);
+          }
+        }catch(_e){}
+        return origSend.apply(this, arguments);
+      };
+    }
+  })();
+  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('app_icon_png', size=32, v=3) }}"/>
+  <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('app_icon_png', size=64, v=3) }}"/>
+  <link rel="icon" type="image/png" sizes="256x256" href="{{ url_for('app_icon_png', size=256, v=3) }}"/>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('app_icon', v=3) }}"/>
+  <link rel="apple-touch-icon" sizes="256x256" href="{{ url_for('app_icon_png', size=256, v=3) }}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap"/>
+  <title>{% if _is_landing %}Simple Sales Management{% else %}{% block title %}{{ _page_title }}{% endblock %} - Simple Sales Management{% endif %}</title>
 
-  <!-- Shared helpers (desktop bridge, popup/lock mechanics, money format) -->
+  <!-- Auto-adapt language to user's machine/browser locale on first visit (unless manually chosen) -->
+  <script>
+  (function(){
+    try{
+      var manualServer = {{ 'true' if USER_HAS_MANUAL_LANG else 'false' }};
+      if(manualServer) return;
+      if(/(?:^|;\s*)ssm_lang_manual=1(?:;|$)/.test(document.cookie || '')) return;
+      if(window.self !== window.top) return;
+
+      var BASE_MAP = { en:'en', pt:'pt_BR', es:'es', fr:'fr', de:'de', it:'it' };
+      function norm(raw){
+        var s = String(raw || '').trim();
+        if(!s || s.toLowerCase() === 'auto') return '';
+        var base = s.replace('_', '-').split('-')[0].toLowerCase();
+        return BASE_MAP[base] || '';
+      }
+      function tzToLang(tz){
+        var t = String(tz || '').trim();
+        if(!t) return '';
+        if(/^(America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Manaus|Belem|Cuiaba|Campo_Grande|Porto_Velho|Rio_Branco|Maceio|Araguaina|Santarem|Noronha|Boa_Vista|Eirunepe)|Europe\/Lisbon|Atlantic\/(Azores|Madeira))$/.test(t)) return 'pt_BR';
+        if(/^(Europe\/Madrid|Atlantic\/Canary|America\/(Mexico_City|Cancun|Merida|Monterrey|Tijuana|Bogota|Lima|Santiago|Montevideo|Asuncion|La_Paz|Caracas|Guayaquil|Costa_Rica|Panama|Guatemala|El_Salvador|Tegucigalpa|Managua|Santo_Domingo|Havana|Argentina\/.*))$/.test(t)) return 'es';
+        if(/^(Europe\/Paris)$/.test(t)) return 'fr';
+        if(/^(Europe\/(Berlin|Vienna))$/.test(t)) return 'de';
+        if(/^(Europe\/Rome)$/.test(t)) return 'it';
+        return '';
+      }
+
+      var detected = '';
+      try{
+        var dtf = Intl.DateTimeFormat().resolvedOptions();
+        var intlLoc = norm(dtf && dtf.locale);
+        if(intlLoc && intlLoc !== 'en') detected = intlLoc;
+        if(!detected){
+          var nfLoc = norm(Intl.NumberFormat().resolvedOptions().locale);
+          if(nfLoc && nfLoc !== 'en') detected = nfLoc;
+        }
+        if(!detected){
+          var navList = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || navigator.userLanguage || ''];
+          for(var i = 0; i < navList.length; i++){
+            var h = norm(navList[i]);
+            if(h){ detected = h; break; }
+          }
+          if(!detected || detected === 'en'){
+            var tzLang = tzToLang(dtf && dtf.timeZone);
+            if(tzLang) detected = tzLang;
+          }
+        }
+      }catch(_){}
+
+      if(!detected) return;
+      var docLang = norm(document.documentElement.getAttribute('lang') || '') || 'en';
+      if(detected === docLang) return;
+
+      var syncKey = 'ssm_auto_lang_v2';
+      try{
+        if(sessionStorage.getItem(syncKey) === detected) return;
+        sessionStorage.setItem(syncKey, detected);
+      }catch(_){}
+
+      var next = (location.pathname || '/') + (location.search || '') + (location.hash || '');
+      location.replace('/i18n/set?lang=' + encodeURIComponent(detected) + '&auto=1&next=' + encodeURIComponent(next));
+    }catch(_){}
+  })();
+  </script>
+
+  <!-- Shared helpers (downloads, popups, and money mask) -->
   <script src="{{ url_for('app_common_js') }}"></script>
 
   <!-- Boot: nav fade (popups suaves), sidebar state, theme initial (anti-flash) -->
@@ -31,23 +170,13 @@
       var html=document.documentElement;
       var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      // pywebview desktop: otimizações de render (menos blur/efeitos pesados)
-      try{
-        var isPy=!!(window.pywebview && window.pywebview.api);
-        if(isPy){
-          html.classList.add('pywebview');
-          // blur/backdrop-filter costuma custar caro no pywebview (principalmente com listas + fixed)
-          html.classList.add('no-blur');
-          try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
-        }
-      }catch(e){}
-
       // popups: entrada com overlay (oculta carregamento da página destino)
       if(!reduce && sessionStorage.getItem('nav_fade')==='1') html.classList.add('nav-in');
 
-      // seções principais (Vendas/Clientes/Nova Venda): fade leve de entrada
+      // seções principais (Vendas/Clientes/Nova Venda): fade leve de entrada no desktop (no mobile, @view-transition cuida da troca sem piscar)
       {% if _show_chrome %}
-      if(!reduce) html.classList.add('section-enter');
+      var isMobBoot=!!(window.matchMedia&&window.matchMedia('(max-width: 768px)').matches);
+      if(!reduce && !isMobBoot) html.classList.add('section-enter');
       {% endif %}
 
       // sidebar boot (aplica dataset antes do 1º paint)
@@ -75,7 +204,7 @@
         var mode = (serverMode ? serverMode : (saved || 'auto'));
         if(mode!=='dark' && mode!=='light' && mode!=='auto') mode='auto';
 
-        // sincroniza localStorage com o Settings salvo no servidor (para consistência no Electron/pywebview)
+        // sincroniza localStorage com o Settings salvo no servidor
         if(serverMode){
           try{ if(saved!==mode) localStorage.setItem(LS_KEY, mode); }catch(e){}
         }
@@ -142,14 +271,6 @@
     --input-border:var(--border);
   }
 
-  /* pywebview: reduzir custos de animação/blur (mantém o layout) */
-  html.pywebview{
-    --overlay-fade-in: 110ms;
-    --overlay-fade-out: 240ms;
-    --overlay-release-delay: 320ms;
-    --popup-enter-duration: 170ms;
-  }
-
   /* LIGHT THEME (quando NÃO estiver .dark) — cinza neutro com leve viés FRIO */
   html:not(.dark){
     --bg:#dedfe1;--text:#2a2b2e;--muted:#6d6f74;--card:#e9eaec;--border:#ccced1;--icon:#2a2b2e;
@@ -179,7 +300,6 @@
   *::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border-radius:8px;border:2px solid var(--scroll-track)}
   *::-webkit-scrollbar-corner{background:var(--scroll-corner)}
 
-  /* pywebview: evita “pulos” por troca de gutter / âncoras de scroll */
   body{
     margin:0;
     min-height:100vh;
@@ -227,7 +347,7 @@
   html.popup-host.popup-ready .app{opacity:1;transform:translateY(0) scale(1)}
 
   .sidebar{
-    position:fixed;top:0;bottom:0;left:0;width:var(--sidebar-current-w);
+    position:fixed;top:0;bottom:0;left:0;height:100vh;width:var(--sidebar-current-w);
     padding:8px 4px 10px 8px;background:var(--card);border-right:1px solid var(--border);
     display:flex;flex-direction:column;gap:6px;overflow-y:auto;overflow-x:hidden;z-index:900;
     transition:width var(--sidebar-anim) ease, background-color .18s ease, border-color .18s ease;
@@ -237,6 +357,7 @@
 
   .sidebar-head{
     display:flex;align-items:center;gap:10px;
+    height:56px;flex:0 0 56px;
     padding:6px 6px 10px 2px;background:var(--card);
     position:sticky;top:0;z-index:1;
   }
@@ -264,7 +385,21 @@
   #btnSidebarToggle svg{transform-origin:50% 50%;transition:transform var(--sidebar-anim) ease}
   html[data-sidebar="collapsed"] #btnSidebarToggle svg, body.sidebar-collapsed #btnSidebarToggle svg{transform:rotate(-90deg)}
 
-  .sidebar-title{font-size:1.05rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:opacity .12s ease}
+  .sidebar-title{
+    font-family:'Inter','Segoe UI Variable Display',-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Arial,sans-serif;
+    font-size:1.22rem;
+    font-weight:600;
+    letter-spacing:-0.02em;
+    line-height:1;
+    color:var(--paper);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    min-width:0;
+    user-select:none;
+    transition:opacity .12s ease;
+  }
+  html:not(.dark) .sidebar-title{color:var(--text)}
   html[data-sidebar="collapsed"] .sidebar-title, body.sidebar-collapsed .sidebar-title{opacity:0;pointer-events:none}
   body.sidebar-label-collapsed .sidebar-title{display:none!important}
   html[data-sidebar="collapsed"] .sidebar > .nav-item, body.sidebar-collapsed .sidebar > .nav-item{display:none!important}
@@ -290,6 +425,36 @@
     padding:14px 10px 2px;
     z-index:4000;
   }
+  .topbar-actions{display:flex;align-items:center;gap:2px}
+  .mobile-topbar-brand{
+    display:none;
+    font-family:'Inter','Segoe UI Variable Display',-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',Arial,sans-serif;
+    font-size:1.22rem;
+    font-weight:600;
+    letter-spacing:-0.02em;
+    line-height:1;
+    color:var(--paper);
+    user-select:none;
+  }
+  html:not(.dark) .mobile-topbar-brand{color:var(--text)}
+  .mobile-only-btn{display:none}
+
+  /* ===== Mobile floating bottom dock (hidden on desktop) ===== */
+  .mobile-dock{display:none}
+
+  /* ===== Mobile full-page topbar "<" back button (hidden on desktop) ===== */
+  .mobile-back-btn{
+    display:none;
+    width:40px;height:40px;border-radius:10px;
+    border:0;background:transparent;color:var(--text);
+    align-items:center;justify-content:center;cursor:pointer;
+    padding:0;flex:0 0 auto;
+    -webkit-tap-highlight-color:transparent;
+    transition:background .15s ease,transform .06s ease;
+  }
+  .mobile-back-btn:hover{background:var(--hover-bg)}
+  .mobile-back-btn:active{transform:translateY(1px)}
+  .mobile-back-btn svg{width:22px;height:22px;display:block}
 
   .app{
     flex:1 1 auto;
@@ -304,6 +469,7 @@
 
   .nav-item{
     display:flex;align-items:center;gap:16px;border-radius:8px;padding:8px 14px 8px 12px;
+    border:1px solid transparent;
     color:var(--text);text-decoration:none;font-size:.95rem;cursor:pointer;position:relative;
     outline:none;transition:background .16s ease,border-color .16s ease;
   }
@@ -689,17 +855,372 @@
   .input-wrap > .client-actions > .pair .btn.btn-danger{
     border-color: color-mix(in srgb, var(--danger, #c74848) 45%, var(--border));
   }
+
+  /* Smooth cross-document transitions: keep desktop sidebar & topbar locked with zero vertical flick */
+  @view-transition{ navigation:auto; }
+  @keyframes vtFadeOut{
+    from{ opacity:1; }
+    to{ opacity:0; }
+  }
+  @keyframes vtFadeIn{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  @media (min-width:769px){
+    .sidebar{ view-transition-name:desktop-sidebar; }
+    .content-topbar{ view-transition-name:desktop-topbar; }
+    ::view-transition-group(root),
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-group(desktop-sidebar),
+    ::view-transition-old(desktop-sidebar),
+    ::view-transition-new(desktop-sidebar),
+    ::view-transition-group(desktop-topbar),
+    ::view-transition-old(desktop-topbar),
+    ::view-transition-new(desktop-topbar){
+      animation:none;
+      mix-blend-mode:normal;
+    }
+  }
+  @media (max-width:768px){
+    ::view-transition-old(root){
+      animation:vtFadeOut 150ms cubic-bezier(.4,0,.2,1) both;
+    }
+    ::view-transition-new(root){
+      animation:vtFadeIn 220ms cubic-bezier(.22,.61,.36,1) both;
+    }
+    ::view-transition-group(mobile-topbar),
+    ::view-transition-group(mobile-dock){
+      animation:none;
+    }
+    ::view-transition-old(mobile-topbar),
+    ::view-transition-new(mobile-topbar),
+    ::view-transition-old(mobile-dock),
+    ::view-transition-new(mobile-dock){
+      animation:none;
+      mix-blend-mode:normal;
+    }
+  }
+  @media (prefers-reduced-motion: reduce){
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-group(*){ animation:none !important; }
+  }
+
+  /* =====================================================================
+     MOBILE UI (<= 768px)
+     - Sidebar lateral substituída por topbar limpa + barra flutuante inferior
+     - Popups (Settings, Business, View, Edit, Receipt, Client Picker, Discount)
+       convertidos em páginas inteiras (100dvh) com botão "<" na topbar
+     ===================================================================== */
+  @media (max-width:768px){
+    :root,
+    html[data-sidebar="collapsed"],
+    body.sidebar-collapsed{
+      --sidebar-current-w:0px !important;
+    }
+
+    .sidebar{display:none !important}
+    .bg-wrap{display:none !important}
+
+    .content-topbar{
+      margin-left:0 !important;
+      height:56px;
+      padding:0 10px 0 16px;
+      justify-content:space-between;
+      background:var(--card);
+      border-bottom:1px solid var(--border);
+      view-transition-name:mobile-topbar;
+    }
+    .mobile-topbar-brand{display:block}
+    .mobile-only-btn{display:grid}
+
+    body.main-chrome{
+      height:100dvh;
+      height:var(--vvh, 100dvh);
+      overflow:hidden;
+    }
+    .keep-shell{
+      height:100dvh;
+      height:var(--vvh, 100dvh);
+      min-height:0;
+    }
+
+    body.main-chrome .app{
+      margin-left:0 !important;
+      padding:12px 12px calc(94px + env(safe-area-inset-bottom)) !important;
+    }
+    body.main-chrome.has-list-search .app{
+      padding:10px 12px calc(154px + env(safe-area-inset-bottom)) !important;
+    }
+    body.main-chrome.has-list-search.search-typing .app{
+      padding:8px 12px 78px !important;
+    }
+    body.main-chrome .app > .container{
+      margin-bottom:0;
+      animation:mobileContentEnter 210ms cubic-bezier(.22,.61,.36,1) both;
+    }
+    @keyframes mobileContentEnter{
+      from{ opacity:0; transform:translateY(5px); }
+      to{ opacity:1; transform:translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce){
+      body.main-chrome .app > .container{ animation:none !important; }
+    }
+
+    .container{
+      padding:16px 14px;
+      border-radius:12px;
+    }
+
+    input[type="text"],input[type="email"],input[type="password"],textarea,select{
+      font-size:16px;
+    }
+
+    /* Floating mobile bottom dock — single unified capsule with pure GPU opacity fade during keyboard transitions */
+    .mobile-dock{
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:max(12px, env(safe-area-inset-bottom));
+      width:min(calc(100vw - 20px), 440px);
+      height:auto;
+      padding:6px;
+      border-radius:22px;
+      background:var(--card);
+      border:1px solid color-mix(in srgb, var(--border-strong) 90%, transparent);
+      box-shadow:0 10px 28px rgba(0,0,0,.32);
+      display:flex;
+      flex-direction:column;
+      gap:0;
+      overflow:visible;
+      z-index:3500;
+      opacity:1;
+      transition:opacity 200ms ease;
+      view-transition-name:mobile-dock;
+    }
+    body.dock-fading .mobile-dock{
+      opacity:0 !important;
+      pointer-events:none !important;
+      transition:opacity 100ms ease;
+    }
+    .mobile-dock-search{
+      display:none;
+      width:100%;
+    }
+    body.has-list-search .mobile-dock,
+    body.is-ai-page .mobile-dock{
+      padding:8px 8px 6px;
+      border-radius:24px;
+    }
+    body.has-list-search .mobile-dock-search,
+    body.is-ai-page .mobile-dock-search{
+      display:block;
+      padding-bottom:8px;
+      margin-bottom:6px;
+      border-bottom:1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    }
+    .mobile-dock-tabs{
+      display:grid;
+      grid-template-columns:repeat(5, minmax(0, 1fr));
+      gap:2px;
+      width:100%;
+      height:54px;
+    }
+    body.has-list-search.search-typing .mobile-dock,
+    body.is-ai-page.ai-typing .mobile-dock{
+      padding:8px;
+      bottom:8px;
+      border-radius:18px;
+    }
+    body.has-list-search.search-typing .mobile-dock-search,
+    body.is-ai-page.ai-typing .mobile-dock-search{
+      padding-bottom:0;
+      margin-bottom:0;
+      border-bottom:0;
+    }
+    body.has-list-search.search-typing .mobile-dock-tabs,
+    body.is-ai-page.ai-typing .mobile-dock-tabs{
+      display:none !important;
+    }
+    html:not(.dark) .mobile-dock{
+      box-shadow:0 8px 24px rgba(0,0,0,.14);
+    }
+    .dock-item{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:4px;
+      border-radius:16px;
+      color:var(--muted);
+      text-decoration:none;
+      padding:4px 2px;
+      min-width:0;
+      -webkit-tap-highlight-color:transparent;
+      transition:background .16s ease, color .16s ease, transform .08s ease;
+    }
+    .dock-item:active{transform:scale(.96)}
+    .dock-item svg{width:21px;height:21px;display:block;flex:0 0 auto}
+    .dock-label{
+      font-size:.72rem;
+      font-weight:700;
+      line-height:1.1;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      max-width:100%;
+    }
+    .dock-item.active{
+      background:color-mix(in srgb, var(--accent) 18%, transparent);
+      color:var(--text);
+    }
+    .dock-item.active svg{color:var(--accent)}
+
+    /* Standalone popup pages (Settings, Business, Welcome) -> full pages */
+    html.popup-host, .popup-host body{
+      height:auto;
+      min-height:100dvh;
+      overflow:auto !important;
+      background:var(--bg);
+    }
+    html.popup-host .app{
+      opacity:1 !important;
+      transform:none !important;
+      transition:none !important;
+      min-height:100dvh;
+      padding:0 !important;
+    }
+
+    /* Full-page conversion for visible .popup-backdrop (never override [hidden]) */
+    .popup-backdrop:not(#resetConfirm):not([hidden]){
+      position:fixed !important;
+      inset:0 !important;
+      padding:0 !important;
+      background:var(--bg) !important;
+      display:block !important;
+      z-index:5000 !important;
+      animation:none !important;
+      opacity:1 !important;
+    }
+    .popup-backdrop[hidden]{
+      display:none !important;
+    }
+    /* Embedded popups inside main pages are unused on mobile (Settings/Business open as real pages) */
+    html body.main-chrome #stBackdrop.popup-backdrop,
+    html body.main-chrome #bizBackdrop.popup-backdrop{
+      display:none !important;
+    }
+    .popup-backdrop:not(#resetConfirm) > .popup-sheet{
+      width:100vw !important;
+      max-width:100vw !important;
+      height:100dvh !important;
+      max-height:100dvh !important;
+      border:0 !important;
+      border-radius:0 !important;
+      background:var(--bg) !important;
+      transform:none !important;
+      animation:none !important;
+      box-shadow:none !important;
+    }
+    .popup-backdrop:not(#resetConfirm) .popup-body{
+      max-height:none !important;
+      flex:1 1 auto !important;
+      padding:16px 14px calc(28px + env(safe-area-inset-bottom)) !important;
+    }
+
+    /* Full-page conversion for .picker-backdrop (View, Edit, Receipt, Client Picker, Discount) */
+    .picker-backdrop{
+      padding:0 !important;
+      background:var(--bg) !important;
+      z-index:5000 !important;
+    }
+    .picker-backdrop > .picker-sheet{
+      position:fixed !important;
+      inset:0 !important;
+      left:0 !important;
+      top:0 !important;
+      width:100vw !important;
+      max-width:100vw !important;
+      height:100dvh !important;
+      max-height:100dvh !important;
+      border:0 !important;
+      border-radius:0 !important;
+      background:var(--bg) !important;
+      transform:none !important;
+      box-shadow:none !important;
+    }
+    .picker-backdrop.open > .picker-sheet{
+      opacity:1 !important;
+      transform:none !important;
+    }
+    .picker-backdrop .picker-body{
+      padding:14px !important;
+    }
+    .picker-backdrop .picker-actions{
+      padding:12px 14px max(14px, env(safe-area-inset-bottom)) !important;
+      background:var(--card) !important;
+    }
+
+    /* Mobile topbar inside full-page views: "<" on the left + title, hide desktop "X" */
+    .popup-backdrop:not(#resetConfirm) .popup-header,
+    .picker-backdrop .popup-header,
+    .picker-backdrop .picker-header{
+      height:56px;
+      padding:0 14px 0 8px !important;
+      justify-content:flex-start !important;
+      gap:6px !important;
+      background:var(--card) !important;
+      border-bottom:1px solid var(--border);
+      flex:0 0 auto;
+    }
+    .popup-backdrop:not(#resetConfirm) .mobile-back-btn,
+    .picker-backdrop .mobile-back-btn{
+      display:inline-flex !important;
+    }
+    .popup-backdrop:not(#resetConfirm) .popup-close,
+    .picker-backdrop .popup-close{
+      display:none !important;
+    }
+    .popup-backdrop:not(#resetConfirm) .popup-title,
+    .picker-backdrop .popup-title,
+    .picker-backdrop .picker-title{
+      font-size:1.08rem;
+      font-weight:700;
+      margin:0;
+      flex:1 1 auto;
+      min-width:0;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    /* Keep destructive confirmation (#resetConfirm) as a clean compact mobile dialog */
+    #resetConfirm{
+      padding:20px !important;
+      background:rgba(0,0,0,.55) !important;
+      z-index:5500 !important;
+    }
+    #resetConfirm > .popup-sheet{
+      width:min(420px, 100%) !important;
+      height:auto !important;
+      max-height:86dvh !important;
+      border-radius:14px !important;
+      border:1px solid var(--border) !important;
+      background:var(--card) !important;
+    }
+  }
   </style>
 
   {% block head %}{% endblock %}
 </head>
 
-<body class="{{ 'main-chrome' if _show_chrome else '' }}">
+<body class="{{ 'main-chrome' if _show_chrome else '' }}{{ ' has-list-search' if _has_list_search else '' }}{{ ' is-ai-page' if _is_ai_page else '' }}">
   {% set _page_content %}{% block content %}{% endblock %}{% endset %}
   {# mensagens do flash() do server (ex.: erros de validação do post_new_sale) #}
   {% set _flash = get_flashed_messages(with_categories=true) %}
 
-  {% if not _show_chrome %}
+  {% if (not _show_chrome) and (not _is_auth_page) %}
     <div class="bg-wrap" aria-hidden="true">
       <iframe id="bgFrame" title="Background" scrolling="no"></iframe>
       <div class="bg-dim"></div>
@@ -717,15 +1238,29 @@
             <line x1="3" y1="18" x2="21" y2="18"></line>
           </svg>
         </button>
-        <div class="sidebar-title">{{ _page_title }}</div>
+        <div class="sidebar-title">SSM</div>
       </div>
+
+      <a href="{{ url_for('list_combined') }}" class="nav-item {% if _ep == 'list_combined' %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </span>
+        <span class="nav-item-label">{{ _('All') }}</span>
+      </a>
 
       <a href="{{ url_for('list_sales') }}" class="nav-item {% if _ep == 'list_sales' %}active{% endif %}">
         <span class="nav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="9" cy="21" r="1"></circle>
-            <circle cx="20" cy="21" r="1"></circle>
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          <svg viewBox="0 0 24 24" style="overflow:visible" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g transform="translate(-2.5 0)">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </g>
           </svg>
         </span>
         <span class="nav-item-label">{{ _('Sales') }}</span>
@@ -753,6 +1288,21 @@
         <span class="nav-item-label">{{ _('New Sale') }}</span>
       </a>
 
+      <a href="{{ url_for('ai_chat_page') }}" class="nav-item {% if _ep == 'ai_chat_page' %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="12" rx="3"></rect>
+            <path d="M12 8V4"></path>
+            <circle cx="12" cy="3" r="1"></circle>
+            <circle cx="9" cy="14" r="1" fill="currentColor"></circle>
+            <circle cx="15" cy="14" r="1" fill="currentColor"></circle>
+            <path d="M1 13h2"></path>
+            <path d="M21 13h2"></path>
+          </svg>
+        </span>
+        <span class="nav-item-label">{{ _('AI Assistant') }}</span>
+      </a>
+
       <div class="sidebar-bottom">
         <span class="nav-item-label biz-label" title="{{ BUSINESS.name or _('Business') }}">{{ BUSINESS.name or _('Business') }}</span>
 
@@ -769,14 +1319,90 @@
     </aside>
 
     <div class="content-topbar">
-      <a id="btnOpenSettings" href="{{ url_for('settings_page') }}" class="iconbtn" title="{{ _('Settings') }}" aria-label="{{ _('Settings') }}">
-        <svg viewBox="0 0 24 24" fill="currentColor" stroke-width="2.4">
-          <circle cx="12" cy="5" r="1.8"></circle>
-          <circle cx="12" cy="12" r="1.8"></circle>
-          <circle cx="12" cy="19" r="1.8"></circle>
-        </svg>
-      </a>
+      <div class="mobile-topbar-brand">SSM</div>
+      <div class="topbar-actions">
+        <a id="btnOpenBusinessMobile" href="{{ url_for('business') }}" class="iconbtn mobile-only-btn" title="{{ BUSINESS.name or _('Business') }}" aria-label="{{ BUSINESS.name or _('Business') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l1-4h16l1 4"></path>
+            <path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path>
+            <path d="M8 21V13h8v8"></path>
+          </svg>
+        </a>
+        {% if CURRENT_USER %}
+        <a href="{{ url_for('logout') }}" class="iconbtn" title="{{ _('Sign Out') }} ({{ CURRENT_USER.email }})" aria-label="{{ _('Sign Out') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </a>
+        {% endif %}
+        <a id="btnOpenSettings" href="{{ url_for('settings_page') }}" class="iconbtn" title="{{ _('Settings') }}" aria-label="{{ _('Settings') }}">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke-width="2.4">
+            <circle cx="12" cy="5" r="1.8"></circle>
+            <circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="12" cy="19" r="1.8"></circle>
+          </svg>
+        </a>
+      </div>
     </div>
+
+    <nav class="mobile-dock" id="mobileDock" aria-label="{{ _('Navigation') }}">
+      <div class="mobile-dock-search" id="mobileDockSearch"></div>
+      <div class="mobile-dock-tabs">
+        <a href="{{ url_for('list_combined') }}" class="dock-item {% if _ep == 'list_combined' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span class="dock-label">{{ _('All') }}</span>
+        </a>
+
+        <a href="{{ url_for('list_sales') }}" class="dock-item {% if _ep == 'list_sales' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" style="overflow:visible" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g transform="translate(-2.5 0)">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </g>
+          </svg>
+          <span class="dock-label">{{ _('Sales') }}</span>
+        </a>
+
+        <a href="{{ url_for('list_clients') }}" class="dock-item {% if _ep == 'list_clients' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span class="dock-label">{{ _('Clients') }}</span>
+        </a>
+
+        <a href="{{ url_for('new_sale') }}" class="dock-item {% if _ep == 'new_sale' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 2v6h6"></path>
+            <line x1="12" y1="12" x2="12" y2="18"></line>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+          </svg>
+          <span class="dock-label">{{ _('New Sale') }}</span>
+        </a>
+
+        <a href="{{ url_for('ai_chat_page') }}" id="dockAiLink" class="dock-item {% if _ep == 'ai_chat_page' %}active{% endif %}" title="{{ _('AI Assistant') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="8" width="18" height="12" rx="3"></rect>
+            <path d="M12 8V4"></path>
+            <circle cx="12" cy="3" r="1"></circle>
+            <circle cx="9" cy="14" r="1" fill="currentColor"></circle>
+            <circle cx="15" cy="14" r="1" fill="currentColor"></circle>
+            <path d="M1 13h2"></path>
+            <path d="M21 13h2"></path>
+          </svg>
+          <span class="dock-label">{{ _('AI') }}</span>
+        </a>
+      </div>
+    </nav>
 
     <main class="app" id="appScroller">
       {% for _cat, _msg in _flash %}<div class="flash {{ _cat }}">{{ _msg }}</div>{% endfor %}
@@ -821,7 +1447,7 @@
       try{
         var cs=w.getComputedStyle(html);
         var base=parseTimeToMs(cs.getPropertyValue('--overlay-release-delay'), 0);
-        if(EP==='list_sales' || EP==='list_clients'){
+        if(EP==='list_sales' || EP==='list_clients' || EP==='list_combined'){
           var extra=parseTimeToMs(cs.getPropertyValue('--overlay-release-delay-list'), 0);
           return base + extra;
         }
@@ -854,12 +1480,6 @@
           var wantsDark=(mode==='dark')||(mode==='auto'&&mql.matches);
           html.classList.toggle('dark',wantsDark);
           try{ html.style.colorScheme = wantsDark ? 'dark' : 'light'; }catch(e){}
-
-          try{
-            if(w.pywebview&&w.pywebview.api&&w.pywebview.api.set_native_theme){
-              w.pywebview.api.set_native_theme(wantsDark?'dark':'light');
-            }
-          }catch(e){}
         }catch(e){}
       }
 
@@ -975,11 +1595,12 @@
       // só persiste quando o clique realmente vai cair no fallback de
       // navegação (função de popup correspondente ainda não existe nesta
       // página).
-      var openFnById={ btnOpenBusiness:'openBizPopup', btnOpenSettings:'openStPopup' };
-      ['btnOpenBusiness','btnOpenSettings'].forEach(function(id){
+      var isMobileViewport = function(){ return !!(w.matchMedia && w.matchMedia('(max-width: 768px)').matches); };
+      var openFnById={ btnOpenBusiness:'openBizPopup', btnOpenBusinessMobile:'openBizPopup', btnOpenSettings:'openStPopup' };
+      ['btnOpenBusiness','btnOpenBusinessMobile','btnOpenSettings'].forEach(function(id){
         var a=qs('#'+id); if(!a) return;
         a.addEventListener('click',function(e){
-          if(typeof window[openFnById[id]]==='function') return;
+          if(!isMobileViewport() && typeof window[openFnById[id]]==='function') return;
           persistNow(e);
         },{capture:true});
       });
@@ -1024,7 +1645,13 @@
       try{ var u=new URL(useURL,location.href); if(u.pathname===location.pathname) useURL='/'; }catch(e){ useURL='/'; }
 
       var y=0; try{ y=parseInt(sessionStorage.getItem(KEY_SCROLL)||'0',10)||0; }catch(e){}
-      var frame=qs('#bgFrame'); if(!frame) return;
+      var frame=qs('#bgFrame');
+      var isMobileView = !!(w.matchMedia && w.matchMedia('(max-width: 768px)').matches);
+      if(!frame || isMobileView){
+        try{ html.classList.add('popup-ready'); html.classList.remove('nav-in','nav-leave'); }catch(e){}
+        try{ sessionStorage.removeItem('nav_fade'); }catch(e){}
+        return;
+      }
 
       frame.style.pointerEvents='none';
       try{ frame.loading='eager'; }catch(e){}
@@ -1077,20 +1704,6 @@
       });
     })();
 
-    // ===== notify native =====
-    (function(){
-      function notifyNative(){
-        try{
-          var lang=html.getAttribute('lang')||'en';
-          if(w.pywebview&&w.pywebview.api&&w.pywebview.api.set_title_for_lang) w.pywebview.api.set_title_for_lang(lang);
-          var wantsDark=html.classList.contains('dark');
-          if(w.pywebview&&w.pywebview.api&&w.pywebview.api.set_native_theme) w.pywebview.api.set_native_theme(wantsDark?'dark':'light');
-        }catch(e){}
-      }
-      onReady(notifyNative);
-      d.addEventListener('pywebviewready',notifyNative,{once:true});
-    })();
-
     // ===== nav fade for popups (Business/Settings/welcome) + main section navigation SEM fade =====
     (function(){
       var POP_BUS='{{ url_for("business")|e }}';
@@ -1098,13 +1711,17 @@
 
       var MAIN_SALES='{{ url_for("list_sales")|e }}';
       var MAIN_CLIENTS='{{ url_for("list_clients")|e }}';
+      var MAIN_COMBINED='{{ url_for("list_combined")|e }}';
       var MAIN_NEWSALE='{{ url_for("new_sale")|e }}';
+      var MAIN_AI='{{ url_for("ai_chat_page")|e }}';
 
       function pathnameOf(href){ try{ return (new URL(href,location.href)).pathname; }catch(e){ return ''; } }
       var P_BUS=pathnameOf(POP_BUS), P_SET=pathnameOf(POP_SET);
       var P_SALES=pathnameOf(MAIN_SALES);
       var P_CLIENTS=pathnameOf(MAIN_CLIENTS);
+      var P_COMBINED=pathnameOf(MAIN_COMBINED);
       var P_NEWSALE=pathnameOf(MAIN_NEWSALE);
+      var P_AI=pathnameOf(MAIN_AI);
 
       function isPopupHref(href){
         var p=pathnameOf(href);
@@ -1112,7 +1729,7 @@
       }
       function isMainSectionHref(href){
         var p=pathnameOf(href);
-        return !!p && (p===P_SALES || p===P_CLIENTS || p===P_NEWSALE);
+        return !!p && (p===P_SALES || p===P_CLIENTS || p===P_COMBINED || p===P_NEWSALE || p===P_AI);
       }
       function isSameOrigin(href){
         try{ var u=new URL(href,location.href); return u.origin===location.origin; }catch(e){ return false; }
@@ -1151,12 +1768,13 @@
         navNextFrame(url);
       }
 
-      // ✅ main sections: fade leve de saída (mantém a leveza, sem overlay pesado)
+      // ✅ main sections: fade leve de saída no desktop; no mobile navega direto (evita piscada na barra flutuante)
       function goSectionNoFade(url){
         try{ sessionStorage.setItem('force_scroll_top','1'); }catch(e){}
         try{ sessionStorage.removeItem('keep_scroll'); }catch(e){}
         try{ sessionStorage.setItem('prev_scroll_y','0'); }catch(e){}
-        if(reduce){ navNextFrame(url); return; }
+        var isMob = !!(w.matchMedia && w.matchMedia('(max-width: 768px)').matches);
+        if(reduce || isMob){ w.location.href=url; return; }
         try{ html.classList.add('section-leave'); }catch(e){}
         setTimeout(function(){ navNextFrame(url); }, 120);
       }
@@ -1164,7 +1782,7 @@
       d.addEventListener('click',function(e){
         var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
 
-        if(a && a.classList && a.classList.contains('nav-item') && a.classList.contains('active')){
+        if(a && a.classList && (a.classList.contains('nav-item') || a.classList.contains('dock-item')) && a.classList.contains('active')){
           if(!(a.target && a.target!=='_self') && !(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)){
             e.preventDefault();
             return;
@@ -1188,9 +1806,16 @@
         // senão (Welcome, acesso direto a essas rotas) cai no comportamento
         // antigo de navegação normal. Nova Venda continua sendo uma seção
         // de verdade (navegação normal), igual Vendas/Clientes.
-        if(p===P_BUS && typeof window.openBizPopup==='function'){ window.openBizPopup(); return; }
-        if(p===P_SET && typeof window.openStPopup==='function'){ window.openStPopup(); return; }
+        var isMobile = !!(w.matchMedia && w.matchMedia('(max-width: 768px)').matches);
+        if(!isMobile && p===P_BUS && typeof window.openBizPopup==='function'){ window.openBizPopup(); return; }
+        if(!isMobile && p===P_SET && typeof window.openStPopup==='function'){ window.openStPopup(); return; }
 
+        if(isMobile && destIsPopup){
+          try{ sessionStorage.setItem('stReturnUrl', location.pathname + location.search + location.hash); }catch(_e){}
+          try{ sessionStorage.setItem('main_url', location.href); }catch(_e){}
+          navNextFrame(href);
+          return;
+        }
         if(originIsPopup || destIsPopup){ goPopup(href); return; }
         if(destIsMain){ goSectionNoFade(href); return; }
 

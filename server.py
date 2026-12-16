@@ -1,4 +1,4 @@
-﻿# server.py â€” completo â€” adaptado para o sales.html atual (r.amount / r.final_amount / r.sale_description)
+# server.py â€” completo â€” adaptado para o sales.html atual (r.amount / r.final_amount / r.sale_description)
 from __future__ import annotations
 
 import sys
@@ -18,23 +18,60 @@ import hashlib
 import secrets
 from uuid import uuid4
 from pathlib import Path
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from collections import defaultdict
 
 from flask import (
-    Flask, abort, flash, jsonify, make_response, redirect,
-    render_template, request, url_for, g, send_from_directory
+    Flask, Response, abort, flash, jsonify, make_response, redirect,
+    render_template, request, url_for, g, send_from_directory,
+    session, has_request_context, stream_with_context,
 )
 from flask_babel import Babel, get_locale
+from flask_wtf.csrf import CSRFProtect, CSRFError
+from flask_limiter import Limiter
 from babel.dates import get_month_names, format_datetime
+from babel.numbers import format_decimal
 from babel.core import Locale
+from werkzeug.security import generate_password_hash, check_password_hash
 
-# === i18n fallbacks externos (languages.py) ===
+# Carrega .env.local / .env em desenvolvimento local (ignorado se nao instalado)
+try:
+    from dotenv import load_dotenv as _load_dotenv
+    _env_root = Path(__file__).resolve().parent
+    for _env_name in (".env.local", ".env"):
+        _env_path = _env_root / _env_name
+        if _env_path.exists():
+            _load_dotenv(_env_path, override=False)
+except Exception:
+    pass
+
+import db as _pg
+import captcha as _captcha
+import mailer as _mailer
+import ai_assistant as _ai
+
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+
+
+def _use_postgres() -> bool:
+    return _pg.is_postgres_enabled()
+
+
+def _is_cloud_mode() -> bool:
+    return IS_VERCEL or _use_postgres()
+
+# === i18n (GNU gettext / Flask-Babel via languages.py) ===
 try:
     from languages import (
-        t as lang_t, is_rtl, canon_locale as _canon, os_locale_tag as _os_locale_tag_raw,
+        t as lang_t,
+        is_rtl,
+        canon_locale as _canon,
+        os_locale_tag as _os_locale_tag_raw,
+        match_accept_language as _match_accept_language,
+        SUPPORTED_LOCALES,
     )
 except Exception:
+    SUPPORTED_LOCALES = [("en", "English")]
     def lang_t(msgid: str, locale_str: str | None = None) -> str:
         return msgid
     def is_rtl(locale_str: str | None) -> bool:
@@ -42,6 +79,8 @@ except Exception:
     def _canon(tag: str | None) -> str:
         return "en"
     def _os_locale_tag_raw() -> str:
+        return "en"
+    def _match_accept_language(header_value: str | None) -> str:
         return "en"
 
 # --- PDF (fpdf2) --- (lazy import to speed startup)
@@ -123,8 +162,12 @@ TEMPLATES_DIR = _resolve_templates_dir(BASE_DIR)
 
 with contextlib.suppress(Exception):
     print(f"[SSM] Templates dir: {TEMPLATES_DIR}", file=sys.stderr)
-CONFIG_DIR = Path(os.environ.get("SSM_CONFIG_DIR", str(Path.home() / ".SimpleSalesManagement")))
-CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+if IS_VERCEL:
+    CONFIG_DIR = Path(os.environ.get("SSM_CONFIG_DIR", "/tmp/SimpleSalesManagement/config"))
+else:
+    CONFIG_DIR = Path(os.environ.get("SSM_CONFIG_DIR", str(Path.home() / ".SimpleSalesManagement")))
+with contextlib.suppress(Exception):
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 _BOOTSTRAP_FILE = CONFIG_DIR / "bootstrap.json"
 
 
@@ -211,6 +254,12 @@ def _ensure_ssm_data_dir(base: Path) -> Path:
 
 
 def _choose_initial_data_dir() -> Path:
+    if IS_VERCEL:
+        tmp_dir = Path(os.environ.get("APP_DATA_DIR") or "/tmp/SimpleSalesManagement/data")
+        with contextlib.suppress(Exception):
+            _ensure_dir(tmp_dir)
+        return tmp_dir
+
     # Prioridade:
     # 1-4) QUALQUER candidato que JÁ tenha dados (env, bootstrap, Documents, AppData, legado)
     # 5) respeita env/bootstrap explícito mesmo vazio
@@ -254,7 +303,8 @@ def _choose_initial_data_dir() -> Path:
 
 
 DATA_DIR = _choose_initial_data_dir()
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+with contextlib.suppress(Exception):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SETTINGS_FILE = DATA_DIR / "settings.json"
 BUSINESS_FILE = DATA_DIR / "business.json"
@@ -326,38 +376,173 @@ def _migrate_data_dir_to(base_choice: str | Path) -> Path:
 # Flask app
 # --------------------------------------------------------------------------------------
 app = Flask(__name__, template_folder=str(TEMPLATES_DIR))
+app.teardown_appcontext(_pg.close_request_conn)
 
 # --------------------------------------------------------------------------------------
-# Trava de sessao local (offline / acesso restrito)
+# Autenticacao (Cloud/PostgreSQL) e trava de sessao local (offline)
 # --------------------------------------------------------------------------------------
-# O launcher (viewer.py) sorteia um segredo por execucao e o passa em
-# APP_SESSION_TOKEN. Toda requisicao precisa apresenta-lo (cookie ja setado,
-# header X-SSM-Token injetado pelo Electron, ou ?k=<token> na 1a navegacao).
-# Assim, mesmo outro usuario/processo da MESMA maquina abrindo
-# http://127.0.0.1:<porta> no navegador recebe 403.
-#
-# A trava esta SEMPRE ativa. Se APP_SESSION_TOKEN nao vier do ambiente
-# (ex.: rodar server.py sozinho em dev), um token e sorteado aqui e
-# registrado no log -- copie-o e use como ?k=<token> na primeira navegacao.
 _SESSION_TOKEN = os.environ.get("APP_SESSION_TOKEN", "").strip()
 _SESSION_TOKEN_FROM_ENV = bool(_SESSION_TOKEN)
 if not _SESSION_TOKEN:
     _SESSION_TOKEN = secrets.token_urlsafe(24)
 _AUTH_COOKIE = "ssm_auth"
 
-# secret_key da sessao Flask: deriva do token (sempre definido) em vez de "dev".
-app.secret_key = _SESSION_TOKEN
+_SECRET_KEY_ENV = (os.environ.get("SECRET_KEY") or os.environ.get("FLASK_SECRET_KEY") or "").strip()
+app.secret_key = _SECRET_KEY_ENV or _SESSION_TOKEN
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = IS_VERCEL
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
+app.config["WTF_CSRF_TIME_LIMIT"] = None
+app.config["WTF_CSRF_SSL_STRICT"] = False
 
-if not _SESSION_TOKEN_FROM_ENV:
+csrf = CSRFProtect(app)
+
+
+def _client_ip() -> str:
+    xff = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return xff or (request.headers.get("X-Real-IP") or "").strip() or (request.remote_addr or "127.0.0.1")
+
+
+limiter = Limiter(
+    key_func=_client_ip,
+    app=app,
+    storage_uri="memory://",
+    headers_enabled=True,
+)
+
+
+def _hit_rate_limit(scope: str, ident: str, limit: int, window_sec: float) -> tuple[bool, int]:
+    """Cross-instance rate limiting backed by PostgreSQL when cloud DB is active."""
+    if not _use_postgres():
+        return True, 0
+    try:
+        bucket = f"{scope}:{(ident or '').strip().lower()}"
+        return _pg.check_rate_limit(bucket, int(limit), float(window_sec))
+    except Exception:
+        return True, 0
+
+
+@app.errorhandler(CSRFError)
+def _handle_csrf_error(err):
+    msg = _t("Session expired. Please reload the page and try again.")
+    if _wants_json_response():
+        return jsonify({"ok": False, "error": msg}), 400
+    return (
+        f"<!doctype html><html><head><meta charset='utf-8'><title>SSM</title></head>"
+        f"<body style='font-family:system-ui;padding:32px;background:#141716;color:#f3f4f6'>"
+        f"<p>{msg}</p><p><a href='{request.path or '/'}' style='color:#16a34a'>&larr; { _t('Reload') }</a></p></body></html>",
+        400,
+    )
+
+
+@app.errorhandler(429)
+def _handle_rate_limit_error(err):
+    msg = _t("Too many attempts. Please wait a moment and try again.")
+    if _wants_json_response():
+        return jsonify({"ok": False, "error": msg}), 429
+    return (
+        f"<!doctype html><html><head><meta charset='utf-8'><title>SSM</title></head>"
+        f"<body style='font-family:system-ui;padding:32px;background:#141716;color:#f3f4f6'>"
+        f"<p>{msg}</p><p><a href='{request.path or '/'}' style='color:#16a34a'>&larr; { _t('Back') }</a></p></body></html>",
+        429,
+    )
+
+if (not _is_cloud_mode()) and (not _SESSION_TOKEN_FROM_ENV):
     app.logger.warning(
         "APP_SESSION_TOKEN nao definido no ambiente; token de sessao sorteado "
         "para esta execucao: %s (use ?k=<token> na primeira navegacao)",
         _SESSION_TOKEN,
     )
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_PUBLIC_ENDPOINTS = {
+    "home",
+    "landing_page",
+    "login_page",
+    "register_page",
+    "verify_email_page",
+    "resend_verify_code",
+    "verify_login_page",
+    "resend_login_code",
+    "logout",
+    "app_common_js",
+    "altcha_widget_js",
+    "captcha_challenge",
+    "i18n_set",
+    "health_check",
+    "favicon",
+    "app_icon",
+    "app_icon_png",
+}
+
+
+def _safe_next_url(raw: str | None) -> str:
+    nxt = (raw or "").strip()
+    if nxt.startswith("/") and not nxt.startswith("//") and not nxt.startswith("/\\"):
+        return nxt
+    return url_for("home")
+
+
+def _current_user() -> dict | None:
+    if not has_request_context():
+        return None
+    if not _use_postgres():
+        return None
+    if hasattr(g, "_ssm_current_user_loaded"):
+        return getattr(g, "_ssm_current_user", None)
+    g._ssm_current_user_loaded = True
+    uid = session.get("user_id")
+    if not uid:
+        g._ssm_current_user = None
+        return None
+    try:
+        user = _pg.get_user_by_id(int(uid))
+    except Exception:
+        user = None
+    if not user:
+        session.pop("user_id", None)
+        g._ssm_current_user = None
+        return None
+    g._ssm_current_user = user
+    return user
+
+
+def _current_user_id() -> int | None:
+    u = _current_user()
+    return int(u["id"]) if u and u.get("id") is not None else None
+
+
+def _wants_json_response() -> bool:
+    p = request.path or ""
+    if p.startswith(("/api/", "/data/", "/sales/delete/", "/sales/update/", "/sales/export_csv", "/clients/delete/", "/clients/update/", "/clients/export_csv", "/all/delete", "/combined/delete", "/receipt/")):
+        return True
+    accept = request.headers.get("Accept", "")
+    return "application/json" in accept and "text/html" not in accept
+
 
 @app.before_request
 def _require_session_token():
+    ep = request.endpoint or ""
+    if ep in ("health_check", "app_common_js", "altcha_widget_js", "captcha_challenge"):
+        return None
+
+    if _is_cloud_mode():
+        # Na nuvem (Vercel/PostgreSQL), o acesso e protegido pela tela de login.
+        if ep in _PUBLIC_ENDPOINTS:
+            return None
+        if not _use_postgres():
+            if _wants_json_response():
+                return jsonify({"ok": False, "error": _t("Database not configured."), "redirect": url_for("login_page")}), 503
+            return redirect(url_for("login_page"))
+        if _current_user() is None:
+            if _wants_json_response():
+                return jsonify({"ok": False, "error": _t("Authentication required."), "redirect": url_for("login_page")}), 401
+            nxt = request.full_path.rstrip("?")
+            return redirect(url_for("login_page", next=nxt))
+        return None
+
+    # Local development fallback (when DATABASE_URL is not set): keep session token lock
     got = (request.cookies.get(_AUTH_COOKIE)
            or request.headers.get("X-SSM-Token")
            or request.args.get("k")
@@ -377,6 +562,558 @@ def _grant_session_cookie(resp):
     except Exception:
         pass
     return resp
+
+
+@app.get("/health", endpoint="health_check")
+def health_check():
+    db_ok = False
+    if _use_postgres():
+        try:
+            _pg.ensure_schema()
+            db_ok = True
+        except Exception as e:
+            app.logger.warning("health_check db error: %s", e)
+    return jsonify({
+        "ok": True,
+        "cloud": _is_cloud_mode(),
+        "postgres_configured": _use_postgres(),
+        "postgres_ready": db_ok,
+        "email_configured": _mailer.is_email_configured(),
+    })
+
+
+def _find_app_ico() -> Path | None:
+    for cand in (
+        BASE_DIR / "app.ico",
+        TEMPLATES_DIR.parent / "app.ico",
+        Path.cwd() / "app.ico",
+    ):
+        if cand.is_file():
+            return cand
+    return None
+
+
+_ICO_PNG_CACHE: dict[int, bytes] = {}
+_ICO_ROUNDED_CACHE: bytes | None = None
+
+
+def _render_rounded_icon_image(target_size: int = 256):
+    """Load app.ico and apply smooth anti-aliased rounded corners (22% radius)."""
+    ico = _find_app_ico()
+    if not ico:
+        return None
+    try:
+        from PIL import Image, ImageDraw
+        with Image.open(ico) as src:
+            # Pick highest-res frame from app.ico for crisp downsampling
+            base = src.convert("RGBA")
+        # Supersample at 4x (min 512px) for smooth anti-aliased corner mask
+        work = max(target_size * 4, 512)
+        if base.size != (work, work):
+            base = base.resize((work, work), Image.LANCZOS)
+
+        radius = int(round(work * 0.22))
+        mask = Image.new("L", (work, work), 0)
+        draw = ImageDraw.Draw(mask)
+        draw.rounded_rectangle((0, 0, work - 1, work - 1), radius=radius, fill=255)
+
+        alpha = base.getchannel("A")
+        # Combine existing alpha with rounded-corner mask
+        from PIL import ImageChops
+        combined_alpha = ImageChops.multiply(alpha, mask)
+        base.putalpha(combined_alpha)
+
+        if target_size != work:
+            base = base.resize((target_size, target_size), Image.LANCZOS)
+        return base
+    except Exception:
+        return None
+
+
+def _extract_ico_png(target_size: int = 256) -> bytes | None:
+    if target_size in _ICO_PNG_CACHE:
+        return _ICO_PNG_CACHE[target_size]
+    im = _render_rounded_icon_image(target_size)
+    if im is not None:
+        try:
+            import io
+            buf = io.BytesIO()
+            im.save(buf, format="PNG", optimize=True)
+            data = buf.getvalue()
+            _ICO_PNG_CACHE[target_size] = data
+            return data
+        except Exception:
+            pass
+    # Fallback to raw PNG frame inside app.ico if Pillow is unavailable
+    ico = _find_app_ico()
+    if not ico:
+        return None
+    try:
+        import struct
+        raw = ico.read_bytes()
+        if len(raw) >= 6:
+            _res, typ, count = struct.unpack_from("<HHH", raw, 0)
+            if typ == 1 and count > 0:
+                best_png: bytes | None = None
+                best_diff = 10**9
+                for i in range(count):
+                    off_entry = 6 + i * 16
+                    if off_entry + 16 > len(raw):
+                        break
+                    w, h, _c, _r, _p, _bpp, sz, off = struct.unpack_from("<BBBBHHII", raw, off_entry)
+                    dim = w or 256
+                    chunk = raw[off : off + sz]
+                    if chunk.startswith(b"\x89PNG\r\n\x1a\n"):
+                        diff = abs(dim - target_size)
+                        if diff < best_diff:
+                            best_diff = diff
+                            best_png = chunk
+                if best_png:
+                    _ICO_PNG_CACHE[target_size] = best_png
+                    return best_png
+    except Exception:
+        pass
+    return None
+
+
+def _build_rounded_ico() -> bytes | None:
+    global _ICO_ROUNDED_CACHE
+    if _ICO_ROUNDED_CACHE is not None:
+        return _ICO_ROUNDED_CACHE
+    im = _render_rounded_icon_image(256)
+    if im is not None:
+        try:
+            import io
+            buf = io.BytesIO()
+            im.save(buf, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+            _ICO_ROUNDED_CACHE = buf.getvalue()
+            return _ICO_ROUNDED_CACHE
+        except Exception:
+            pass
+    ico = _find_app_ico()
+    return ico.read_bytes() if ico else None
+
+
+@app.get("/favicon.ico", endpoint="favicon")
+@app.get("/assets/app.ico", endpoint="app_icon")
+def serve_app_ico():
+    data = _build_rounded_ico()
+    if not data:
+        abort(404)
+    resp = make_response(data)
+    resp.headers["Content-Type"] = "image/x-icon"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.get("/assets/app-icon.png", endpoint="app_icon_png")
+def serve_app_icon_png():
+    try:
+        sz = int(request.args.get("size") or 256)
+    except Exception:
+        sz = 256
+    if sz not in (16, 24, 32, 48, 64, 128, 256):
+        sz = 256
+    data = _extract_ico_png(sz)
+    if not data:
+        abort(404)
+    resp = make_response(data)
+    resp.headers["Content-Type"] = "image/png"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.get("/assets/altcha-widget.js", endpoint="altcha_widget_js")
+def altcha_widget_js():
+    resp = make_response(send_from_directory(TEMPLATES_DIR, "altcha-widget.js"))
+    resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    return resp
+
+
+@app.get("/api/captcha/challenge", endpoint="captcha_challenge")
+@limiter.limit("30 per minute")
+def captcha_challenge():
+    ch = _captcha.create_challenge(str(app.secret_key))
+    resp = jsonify(ch)
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
+    return resp
+
+
+def _verify_request_captcha() -> bool:
+    payload = request.form.get("altcha") or ""
+    consume_fn = _pg.consume_captcha_challenge if _use_postgres() else None
+    ok, _reason = _captcha.verify_solution(payload, str(app.secret_key), consume_fn=consume_fn)
+    return ok
+
+
+def _hash_verify_code(email: str, code: str) -> str:
+    msg = f"ssm-email-verify:{(email or '').strip().lower()}:{(code or '').strip()}".encode("utf-8")
+    return hmac.new(str(app.secret_key).encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def _hash_login_code(email: str, code: str) -> str:
+    msg = f"ssm-login-verify:{(email or '').strip().lower()}:{(code or '').strip()}".encode("utf-8")
+    return hmac.new(str(app.secret_key).encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+@app.route("/login", methods=["GET", "POST"], endpoint="login_page")
+@limiter.limit("12 per 5 minutes", methods=["POST"])
+def login_page():
+    if _use_postgres() and _current_user() is not None:
+        return redirect(_safe_next_url(request.args.get("next")))
+
+    nxt = request.values.get("next") or ""
+    error = None
+    email_val = ""
+
+    if request.method == "POST":
+        email_val = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+        ip_ok, _ = _hit_rate_limit("login_ip", _client_ip(), 12, 300.0)
+        em_ok, _ = _hit_rate_limit("login_email", email_val or _client_ip(), 8, 300.0) if ip_ok else (False, 0)
+        if not (ip_ok and em_ok):
+            error = _t("Too many attempts. Please wait a moment and try again.")
+        elif not _use_postgres():
+            error = _t("Database not configured yet.")
+        elif not _verify_request_captcha():
+            error = _t("Please complete the human verification.")
+        elif not email_val or not password:
+            error = _t("Invalid email or password.")
+        else:
+            try:
+                user = _pg.get_user_by_email(email_val)
+                if user and check_password_hash(user["password_hash"], password):
+                    if not _mailer.is_email_configured():
+                        error = _t("Email delivery is not configured yet.")
+                    else:
+                        code = f"{secrets.randbelow(1_000_000):06d}"
+                        code_hash = _hash_login_code(email_val, code)
+                        now = _time.time()
+                        _pg.upsert_pending_login(
+                            email=email_val,
+                            user_id=int(user["id"]),
+                            code_hash=code_hash,
+                            expires_at=now + 900.0,
+                            sent_at=now,
+                            next_url=nxt,
+                        )
+                        sent_ok, send_err = _mailer.send_login_code(
+                            email_val, code, user_name=user.get("name") or "", t_fn=_t
+                        )
+                        if not sent_ok:
+                            with contextlib.suppress(Exception):
+                                _pg.delete_pending_login(email_val)
+                            error = send_err or _t("Failed to send verification email.")
+                        else:
+                            session["pending_login_email"] = email_val
+                            return redirect(url_for("verify_login_page"))
+                else:
+                    error = _t("Invalid email or password.")
+            except Exception as e:
+                app.logger.exception("login failed")
+                error = str(e)
+
+    return render_template(
+        "login.html",
+        auth_mode="login",
+        error=error,
+        email=email_val,
+        name="",
+        next_url=nxt,
+    )
+
+
+@app.route("/verify-login", methods=["GET", "POST"], endpoint="verify_login_page")
+@limiter.limit("12 per 5 minutes", methods=["POST"])
+def verify_login_page():
+    if _use_postgres() and _current_user() is not None:
+        return redirect(url_for("home"))
+
+    email_val = (session.get("pending_login_email") or request.values.get("email") or "").strip().lower()
+    if not email_val or not _use_postgres():
+        return redirect(url_for("login_page"))
+
+    pending = _pg.get_pending_login(email_val)
+    if not pending:
+        session.pop("pending_login_email", None)
+        return redirect(url_for("login_page"))
+
+    error = None
+    notice = None
+    if request.args.get("resent") == "1":
+        notice = _t("A new verification code has been sent to your email.")
+    elif request.args.get("cooldown") == "1":
+        error = _t("Please wait a few seconds before requesting a new code.")
+
+    if request.method == "POST":
+        raw_code = re.sub(r"\D+", "", request.form.get("code") or "")
+        now = _time.time()
+        rl_ok, _ = _hit_rate_limit("verify_login_ip", _client_ip(), 12, 300.0)
+        if not rl_ok:
+            error = _t("Too many attempts. Please wait a moment and try again.")
+        elif float(pending["expires_at"]) < now:
+            error = _t("Verification code expired. Please request a new code.")
+        elif int(pending["attempts"]) >= 5:
+            error = _t("Too many invalid attempts. Please request a new code.")
+        elif len(raw_code) != 6 or not hmac.compare_digest(_hash_login_code(email_val, raw_code), pending["code_hash"]):
+            _pg.increment_pending_login_attempts(email_val)
+            error = _t("Invalid verification code.")
+        else:
+            try:
+                user = _pg.get_user_by_id(int(pending["user_id"]))
+                _pg.delete_pending_login(email_val)
+                if not user:
+                    session.pop("pending_login_email", None)
+                    return redirect(url_for("login_page"))
+                nxt_target = pending.get("next_url") or ""
+                session.clear()
+                session["user_id"] = int(user["id"])
+                session.permanent = True
+                return redirect(_safe_next_url(nxt_target))
+            except Exception as e:
+                app.logger.exception("verify_login failed")
+                error = str(e)
+
+    return render_template(
+        "verify_email.html",
+        verify_mode="login",
+        email=email_val,
+        error=error,
+        notice=notice,
+    )
+
+
+@app.post("/verify-login/resend", endpoint="resend_login_code")
+@limiter.limit("4 per 10 minutes")
+def resend_login_code():
+    email_val = (session.get("pending_login_email") or request.form.get("email") or "").strip().lower()
+    if not email_val or not _use_postgres():
+        return redirect(url_for("login_page"))
+
+    rl_ok, _ = _hit_rate_limit("resend_login", email_val or _client_ip(), 4, 600.0)
+    if not rl_ok:
+        return redirect(url_for("verify_login_page", cooldown="1"))
+
+    pending = _pg.get_pending_login(email_val)
+    if not pending:
+        return redirect(url_for("login_page"))
+
+    now = _time.time()
+    if now - float(pending.get("sent_at") or 0) < 30.0:
+        return redirect(url_for("verify_login_page", cooldown="1"))
+
+    user = _pg.get_user_by_id(int(pending["user_id"]))
+    if not user:
+        _pg.delete_pending_login(email_val)
+        session.pop("pending_login_email", None)
+        return redirect(url_for("login_page"))
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    code_hash = _hash_login_code(email_val, code)
+    _pg.upsert_pending_login(
+        email=email_val,
+        user_id=int(user["id"]),
+        code_hash=code_hash,
+        expires_at=now + 900.0,
+        sent_at=now,
+        next_url=pending.get("next_url") or "",
+    )
+    sent_ok, send_err = _mailer.send_login_code(
+        email_val, code, user_name=user.get("name") or "", t_fn=_t
+    )
+    if not sent_ok:
+        return render_template(
+            "verify_email.html",
+            verify_mode="login",
+            email=email_val,
+            error=send_err or _t("Failed to send verification email."),
+            notice=None,
+        )
+    return redirect(url_for("verify_login_page", resent="1"))
+
+
+@app.route("/register", methods=["GET", "POST"], endpoint="register_page")
+@limiter.limit("6 per 10 minutes", methods=["POST"])
+def register_page():
+    if _use_postgres() and _current_user() is not None:
+        return redirect(_safe_next_url(request.args.get("next")))
+
+    nxt = request.values.get("next") or ""
+    error = None
+    email_val = ""
+    name_val = ""
+
+    if request.method == "POST":
+        name_val = (request.form.get("name") or "").strip()
+        email_val = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+        confirm = request.form.get("confirm_password") or ""
+
+        rl_ok, _ = _hit_rate_limit("register_ip", _client_ip(), 6, 600.0)
+        if not rl_ok:
+            error = _t("Too many attempts. Please wait a moment and try again.")
+        elif not _use_postgres():
+            error = _t("Database not configured yet.")
+        elif not _verify_request_captcha():
+            error = _t("Please complete the human verification.")
+        elif not _EMAIL_RE.match(email_val):
+            error = _t("Please enter a valid email address.")
+        elif len(password) < 6:
+            error = _t("Password must be at least 6 characters.")
+        elif password != confirm:
+            error = _t("Passwords do not match.")
+        else:
+            try:
+                if _pg.get_user_by_email(email_val):
+                    error = _t("An account with this email already exists.")
+                elif not _mailer.is_email_configured():
+                    error = _t("Email delivery is not configured yet.")
+                else:
+                    code = f"{secrets.randbelow(1_000_000):06d}"
+                    pw_hash = generate_password_hash(password)
+                    code_hash = _hash_verify_code(email_val, code)
+                    now = _time.time()
+                    _pg.upsert_pending_registration(
+                        email=email_val,
+                        name=name_val,
+                        password_hash=pw_hash,
+                        code_hash=code_hash,
+                        expires_at=now + 900.0,
+                        sent_at=now,
+                    )
+                    sent_ok, send_err = _mailer.send_verification_code(
+                        email_val, code, user_name=name_val, t_fn=_t
+                    )
+                    if not sent_ok:
+                        with contextlib.suppress(Exception):
+                            _pg.delete_pending_registration(email_val)
+                        error = send_err or _t("Failed to send verification email.")
+                    else:
+                        session["pending_verify_email"] = email_val
+                        return redirect(url_for("verify_email_page"))
+            except Exception as e:
+                app.logger.exception("register failed")
+                error = str(e)
+
+    return render_template(
+        "login.html",
+        auth_mode="register",
+        error=error,
+        email=email_val,
+        name=name_val,
+        next_url=nxt,
+    )
+
+
+@app.route("/verify-email", methods=["GET", "POST"], endpoint="verify_email_page")
+@limiter.limit("12 per 5 minutes", methods=["POST"])
+def verify_email_page():
+    if _use_postgres() and _current_user() is not None:
+        return redirect(url_for("home"))
+
+    email_val = (session.get("pending_verify_email") or request.values.get("email") or "").strip().lower()
+    if not email_val or not _use_postgres():
+        return redirect(url_for("register_page"))
+
+    pending = _pg.get_pending_registration(email_val)
+    if not pending:
+        session.pop("pending_verify_email", None)
+        return redirect(url_for("register_page"))
+
+    error = None
+    notice = None
+    if request.args.get("resent") == "1":
+        notice = _t("A new verification code has been sent to your email.")
+    elif request.args.get("cooldown") == "1":
+        error = _t("Please wait a few seconds before requesting a new code.")
+
+    if request.method == "POST":
+        raw_code = re.sub(r"\D+", "", request.form.get("code") or "")
+        now = _time.time()
+        rl_ok, _ = _hit_rate_limit("verify_email_ip", _client_ip(), 12, 300.0)
+        if not rl_ok:
+            error = _t("Too many attempts. Please wait a moment and try again.")
+        elif float(pending["expires_at"]) < now:
+            error = _t("Verification code expired. Please request a new code.")
+        elif int(pending["attempts"]) >= 5:
+            error = _t("Too many invalid attempts. Please request a new code.")
+        elif len(raw_code) != 6 or not hmac.compare_digest(_hash_verify_code(email_val, raw_code), pending["code_hash"]):
+            _pg.increment_pending_attempts(email_val)
+            error = _t("Invalid verification code.")
+        else:
+            try:
+                existing = _pg.get_user_by_email(email_val)
+                if existing:
+                    _pg.delete_pending_registration(email_val)
+                    session.pop("pending_verify_email", None)
+                    error = _t("An account with this email already exists.")
+                else:
+                    user = _pg.create_user(email_val, pending["name"], pending["password_hash"])
+                    _pg.delete_pending_registration(email_val)
+                    session.clear()
+                    session["user_id"] = int(user["id"])
+                    session.permanent = True
+                    return redirect(url_for("welcome"))
+            except Exception as e:
+                app.logger.exception("verify_email failed")
+                error = str(e)
+
+    return render_template(
+        "verify_email.html",
+        email=email_val,
+        error=error,
+        notice=notice,
+    )
+
+
+@app.post("/verify-email/resend", endpoint="resend_verify_code")
+@limiter.limit("4 per 10 minutes")
+def resend_verify_code():
+    email_val = (session.get("pending_verify_email") or request.form.get("email") or "").strip().lower()
+    if not email_val or not _use_postgres():
+        return redirect(url_for("register_page"))
+
+    rl_ok, _ = _hit_rate_limit("resend_verify", email_val or _client_ip(), 4, 600.0)
+    if not rl_ok:
+        return redirect(url_for("verify_email_page", cooldown="1"))
+
+    pending = _pg.get_pending_registration(email_val)
+    if not pending:
+        return redirect(url_for("register_page"))
+
+    now = _time.time()
+    if now - float(pending.get("sent_at") or 0) < 30.0:
+        return redirect(url_for("verify_email_page", cooldown="1"))
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    code_hash = _hash_verify_code(email_val, code)
+    _pg.upsert_pending_registration(
+        email=email_val,
+        name=pending["name"],
+        password_hash=pending["password_hash"],
+        code_hash=code_hash,
+        expires_at=now + 900.0,
+        sent_at=now,
+    )
+    sent_ok, send_err = _mailer.send_verification_code(
+        email_val, code, user_name=pending["name"], t_fn=_t
+    )
+    if not sent_ok:
+        return render_template(
+            "verify_email.html",
+            email=email_val,
+            error=send_err or _t("Failed to send verification email."),
+            notice=None,
+        )
+    return redirect(url_for("verify_email_page", resent="1"))
+
+
+@app.route("/logout", methods=["GET", "POST"], endpoint="logout")
+def logout():
+    session.clear()
+    if _is_cloud_mode():
+        return redirect(url_for("login_page"))
+    return redirect(url_for("home"))
 # --------------------------------------------------------------------------------------
 # TEMP BIN (download token) â€” usado para exportar XLSX/PDF sem gravar em disco
 # --------------------------------------------------------------------------------------
@@ -385,11 +1122,25 @@ _TEMP_BIN: dict[str, tuple[bytes, str, str, float]] = {}
 
 def _bin_put(b: bytes, filename: str, mime: str, ttl: int = 600) -> str:
     token = str(uuid4())
-    _TEMP_BIN[token] = (b, filename, mime, _time.time() + float(ttl))
+    exp = _time.time() + float(ttl)
+    if _use_postgres():
+        try:
+            _pg.put_temp_download(token, _current_user_id(), filename, mime, b, exp)
+            return token
+        except Exception as e:
+            app.logger.warning("pg put_temp_download fallback: %s", e)
+    _TEMP_BIN[token] = (b, filename, mime, exp)
     return token
 
 
 def _bin_peek(token: str):
+    if _use_postgres():
+        try:
+            hit = _pg.peek_temp_download(token, _current_user_id())
+            if hit is not None:
+                return hit
+        except Exception as e:
+            app.logger.warning("pg peek_temp_download fallback: %s", e)
     v = _TEMP_BIN.get(token)
     if not v:
         return None
@@ -400,6 +1151,9 @@ def _bin_peek(token: str):
 
 
 def _bin_gc():
+    if _use_postgres():
+        with contextlib.suppress(Exception):
+            _pg.gc_temp_downloads()
     now = _time.time()
     for k, v in list(_TEMP_BIN.items()):
         if v[3] < now:
@@ -433,42 +1187,74 @@ def download_token(token: str):
 # i18n / locale selection
 # --------------------------------------------------------------------------------------
 # _canon() (canonicalização 'en' / 'en_US' / 'pt_BR', mantendo 'auto') vem de
-# languages.py -- ver import no topo do arquivo. Usada também por viewer.py.
+# languages.py -- imported at top of file.
 
 
-def _safe_locale(tag: str | None) -> str:
-    """Return a Babel-parseable locale tag (fallback to 'en')."""
+def _safe_locale(tag: str | None = None) -> str:
     c = _canon(tag)
     if c == "auto":
         return "en"
-
     try:
         Locale.parse(c)
         return c
     except Exception:
-        pass
-
-    try:
-        base = c.split("_", 1)[0]
-        Locale.parse(base)
-        return base
-    except Exception:
         return "en"
 
 
+_LANG_COOKIE = "ssm_lang"
+_LANG_MANUAL_COOKIE = "ssm_lang_manual"
+
+
 def _best_accept() -> str:
+    if not has_request_context():
+        return "en"
     h = request.headers.get("Accept-Language", "") or ""
-    first = (h.split(",", 1)[0] or "").split(";", 1)[0].strip() or "en"
-    return _safe_locale(first)
+    country = (
+        request.headers.get("X-Vercel-IP-Country")
+        or request.headers.get("CF-IPCountry")
+        or ""
+    ).strip()
+    return _safe_locale(_match_accept_language(h, country or None))
 
 
 def _os_locale_tag() -> str:
-    """Idioma do SO, garantidamente parseável pelo Babel. A detecção em si
-    vem de languages.os_locale_tag() (mesma usada pelo viewer.py)."""
     try:
         return _safe_locale(_os_locale_tag_raw())
     except Exception:
         return "en"
+
+
+def _machine_locale() -> str:
+    """Detect the user's machine/browser language.
+
+    - In web/cloud mode (Vercel): reads Accept-Language + X-Vercel-IP-Country
+      (so English-UI browsers on non-English machines still adapt automatically
+      until the user explicitly picks another language).
+    - In local mode: prefers explicit non-English Accept-Language, otherwise
+      uses the local OS locale.
+    """
+    if has_request_context():
+        h = (request.headers.get("Accept-Language") or "").strip()
+        country = (
+            request.headers.get("X-Vercel-IP-Country")
+            or request.headers.get("CF-IPCountry")
+            or ""
+        ).strip()
+        if IS_VERCEL:
+            if h or country:
+                return _safe_locale(_match_accept_language(h, country or None))
+            return "en"
+        if h:
+            matched = _safe_locale(_match_accept_language(h, country or None))
+            if matched != "en":
+                return matched
+            os_loc = _os_locale_tag()
+            # If the request did not explicitly prefer only English or came from local browser,
+            # respect Accept-Language when explicit, else OS locale.
+            return matched if matched else os_loc
+    if not IS_VERCEL:
+        return _os_locale_tag()
+    return "en"
 
 
 _DEFAULT_SETTINGS = {
@@ -482,6 +1268,15 @@ _DEFAULT_SETTINGS = {
 
 
 def _load_settings() -> dict:
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return dict(_DEFAULT_SETTINGS)
+        try:
+            return _pg.load_settings(uid, _DEFAULT_SETTINGS)
+        except Exception as e:
+            print("[SETTINGS] pg load fail:", e)
+            return dict(_DEFAULT_SETTINGS)
     try:
         if SETTINGS_FILE.exists():
             raw = json.loads(SETTINGS_FILE.read_text("utf-8"))
@@ -504,6 +1299,15 @@ def _load_settings() -> dict:
 
 
 def _save_settings(obj: dict) -> None:
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return
+        try:
+            _pg.save_settings(uid, obj)
+        except Exception as e:
+            print("[SETTINGS] pg write fail:", e)
+        return
     try:
         d = dict(obj)
         for k in ("data_dir", "explorer_dir", "pdf_dir"):
@@ -519,37 +1323,69 @@ def _save_settings(obj: dict) -> None:
 babel = Babel()
 
 
+app.config["BABEL_TRANSLATION_DIRECTORIES"] = str(BASE_DIR / "translations")
+
+
+def _user_has_manual_lang() -> bool:
+    if not has_request_context():
+        return False
+    if (request.args.get("lang") or "").strip():
+        return True
+    if request.cookies.get(_LANG_MANUAL_COOKIE) == "1":
+        c = (request.cookies.get(_LANG_COOKIE) or "").strip()
+        if c and c.lower() != "auto":
+            return True
+    try:
+        if (not _is_cloud_mode()) or (_current_user() is not None):
+            s = _load_settings()
+            pref = (s.get("preferred_locale") or "auto").strip()
+            if pref and pref.lower() != "auto":
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def _select_locale():
-    # Priority: query param -> cookie -> settings -> OS -> Accept-Language
-    q = request.args.get("lang")
+    # Priority: ?lang= query -> manual ssm_lang cookie -> saved user preference -> auto-detected ssm_lang cookie -> machine language
+    if not has_request_context():
+        return "en"
+
+    q = (request.args.get("lang") or "").strip()
     if q:
         c0 = _canon(q)
         if c0 == "auto":
             g._forced_lang = "auto"
-            return _os_locale_tag()
+            g._forced_lang_manual = False
+            return _machine_locale()
         c = _safe_locale(c0)
-        g._forced_lang = c0
+        g._forced_lang = c
+        g._forced_lang_manual = True
         return c
 
-    c = request.cookies.get("lang")
-    if c:
-        c0 = _canon(c)
-        if c0 != "auto":
-            return _safe_locale(c0)
-        return _os_locale_tag()
+    if request.cookies.get(_LANG_MANUAL_COOKIE) == "1":
+        c_manual = (request.cookies.get(_LANG_COOKIE) or "").strip()
+        if c_manual:
+            c0 = _canon(c_manual)
+            if c0 != "auto":
+                return _safe_locale(c0)
 
     try:
-        s = _load_settings()
-        pref = (s.get("preferred_locale") or "auto").strip()
-        if pref.lower() != "auto":
-            return _safe_locale(_canon(pref))
+        if (not _is_cloud_mode()) or (_current_user() is not None):
+            s = _load_settings()
+            pref = (s.get("preferred_locale") or "auto").strip()
+            if pref and pref.lower() != "auto":
+                return _safe_locale(_canon(pref))
     except Exception:
         pass
 
-    sys_tag = _os_locale_tag()
-    if sys_tag and sys_tag != "en":
-        return sys_tag
-    return _best_accept()
+    c_auto = (request.cookies.get(_LANG_COOKIE) or "").strip()
+    if c_auto:
+        c0 = _canon(c_auto)
+        if c0 != "auto":
+            return _safe_locale(c0)
+
+    return _machine_locale()
 
 
 babel.init_app(app, locale_selector=_select_locale, default_locale="en")
@@ -557,38 +1393,54 @@ babel.init_app(app, locale_selector=_select_locale, default_locale="en")
 
 def _t(msgid: str) -> str:
     try:
-        loc = str(get_locale() or 'en')
-        Locale.parse(loc)
+        loc = str(get_locale() or "en")
     except Exception:
-        loc = _safe_locale(getattr(g, '_forced_lang', None) or _select_locale())
-    loc = loc.replace('_','-')
+        loc = _select_locale()
     return lang_t(msgid, loc)
 
 
 @app.after_request
 def _content_language(resp):
-    try:
-        try:
-            tag = str(get_locale() or 'en')
-            Locale.parse(tag)
-        except Exception:
-            tag = _safe_locale(getattr(g, '_forced_lang', None) or _select_locale())
-        tag = tag.replace('_','-')
-        resp.headers["Content-Language"] = tag
+    with contextlib.suppress(Exception):
+        loc = str(get_locale() or _select_locale() or "en").replace("_", "-")
+        resp.headers["Content-Language"] = loc
+        resp.vary.add("Accept-Language")
+        resp.vary.add("Cookie")
         if getattr(g, "_forced_lang", None) is not None:
-            resp.set_cookie("lang", g._forced_lang, max_age=60 * 60 * 24 * 365, samesite="Lax")
-    except Exception:
-        pass
+            if g._forced_lang == "auto":
+                resp.delete_cookie(_LANG_COOKIE, path="/")
+                resp.delete_cookie(_LANG_MANUAL_COOKIE, path="/")
+            else:
+                resp.set_cookie(_LANG_COOKIE, g._forced_lang, max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
+                if getattr(g, "_forced_lang_manual", False):
+                    resp.set_cookie(_LANG_MANUAL_COOKIE, "1", max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
     return resp
 
 
 @app.get("/i18n/set")
 def i18n_set():
-    lang = request.args.get("lang", "")
-    ref = request.args.get("next") or request.referrer or url_for("home")
+    lang = (request.args.get("lang") or "").strip()
+    is_auto = (request.args.get("auto") or "").strip().lower() in ("1", "true", "yes")
+    ref = _safe_next_url(request.args.get("next"))
     resp = redirect(ref)
+    resp.delete_cookie("lang", path="/")
     if lang:
-        resp.set_cookie("lang", _canon(lang), max_age=60 * 60 * 24 * 365, samesite="Lax")
+        c = _canon(lang)
+        if c == "auto":
+            resp.delete_cookie(_LANG_COOKIE, path="/")
+            resp.delete_cookie(_LANG_MANUAL_COOKIE, path="/")
+        else:
+            resp.set_cookie(_LANG_COOKIE, c, max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
+            if is_auto:
+                resp.delete_cookie(_LANG_MANUAL_COOKIE, path="/")
+            else:
+                resp.set_cookie(_LANG_MANUAL_COOKIE, "1", max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
+                # Keep logged-in user's saved preference synced when changed manually
+                with contextlib.suppress(Exception):
+                    if (not _is_cloud_mode()) or (_current_user() is not None):
+                        s = _load_settings()
+                        s["preferred_locale"] = c
+                        _save_settings(s)
     return resp
 
 
@@ -610,6 +1462,21 @@ def jinja_dt(d, style="short"):
         return format_datetime(d, format=fmt, locale=loc)
     except Exception:
         return d.strftime("%d/%m/%Y %H:%M")
+
+
+@app.template_filter("money")
+def jinja_money(v):
+    try:
+        n = float(v)
+    except Exception:
+        n = 0.0
+    if n != n:  # NaN guard
+        n = 0.0
+    loc = str(get_locale() or "en")
+    try:
+        return format_decimal(n, format="#,##0.00", locale=loc)
+    except Exception:
+        return f"{n:,.2f}"
 
 
 # --------------------------------------------------------------------------------------
@@ -666,18 +1533,24 @@ def inject():
     def current_theme_mode():
         return (_load_settings().get("theme_mode") or "auto").lower()
 
+    cur_user = _current_user()
+    can_load_user_data = (not _is_cloud_mode()) or (cur_user is not None)
     return dict(
         _=_t,
         current_lang_tag=current_lang_tag,
         text_dir=text_dir,
         current_theme_mode=current_theme_mode,
         DEFAULT_DATA_DIR=_posix(_default_appdata_ssm_data_dir()),
-        BUSINESS=_load_business(),
-        # ✅ Settings agora também é implementado como popup embutido em
-        # Vendas/Clientes/Nova Venda (management.html), então precisa estar
-        # disponível globalmente, igual ao BUSINESS acima.
-        SETTINGS=_load_settings(),
-        THEME_CHOICES=[("light", "Light"), ("dark", "Dark"), ("auto", "Auto")],
+        BUSINESS=_load_business() if can_load_user_data else {},
+        SETTINGS=_load_settings() if can_load_user_data else dict(_DEFAULT_SETTINGS),
+        THEME_CHOICES=[("light", _t("Light")), ("dark", _t("Dark")), ("auto", _t("Auto"))],
+        LANGUAGE_CHOICES=SUPPORTED_LOCALES,
+        MACHINE_LOCALE=_machine_locale(),
+        USER_HAS_MANUAL_LANG=_user_has_manual_lang(),
+        CURRENT_USER=cur_user,
+        IS_CLOUD_MODE=_is_cloud_mode(),
+        CLOUD_DB_READY=_use_postgres(),
+        EMAIL_CONFIGURED=_mailer.is_email_configured(),
     )
 
 
@@ -709,8 +1582,11 @@ _EXPORT_KEY_FILE = CONFIG_DIR / "export_key.json"
 
 def _get_export_key() -> bytes:
     """
-    Key persisted on disk (CONFIG_DIR) so exported files can be validated later.
+    Key persisted on disk (CONFIG_DIR) or derived from SECRET_KEY in cloud mode
+    so exported bundles remain verifiable across serverless instances.
     """
+    if _SECRET_KEY_ENV:
+        return hashlib.sha256(f"ssm-export-v1:{_SECRET_KEY_ENV}".encode("utf-8")).digest()
     try:
         if _EXPORT_KEY_FILE.exists():
             raw = json.loads(_EXPORT_KEY_FILE.read_text("utf-8"))
@@ -787,11 +1663,29 @@ def _verify_bundle(bundle: dict) -> tuple[bool, str]:
 # Business
 # --------------------------------------------------------------------------------------
 def _load_business() -> dict:
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return {}
+        try:
+            return _pg.load_business(uid)
+        except Exception as e:
+            print("[BUSINESS] pg load fail:", e)
+            return {}
     raw = _load_json(BUSINESS_FILE, {})
     return raw if isinstance(raw, dict) else {}
 
 
 def _save_business(data: dict) -> None:
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return
+        try:
+            _pg.save_business(uid, data or {})
+        except Exception as e:
+            print("[BUSINESS] pg write fail:", e)
+        return
     _save_json(BUSINESS_FILE, data or {})
 
 
@@ -837,7 +1731,17 @@ def _dataurl_to_image_bytes(dataurl: str) -> tuple[bytes | None, str | None]:
 # Clients DB (persistente)
 # --------------------------------------------------------------------------------------
 def _load_clients_db() -> list[dict]:
-    raw = _load_json(CLIENTS_FILE, [])
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return []
+        try:
+            raw = _pg.load_clients(uid)
+        except Exception as e:
+            print("[CLIENTS] pg load fail:", e)
+            raw = []
+    else:
+        raw = _load_json(CLIENTS_FILE, [])
     items = raw if isinstance(raw, list) else []
     out = []
     for c in items:
@@ -864,6 +1768,15 @@ def _load_clients_db() -> list[dict]:
 
 
 def _save_clients_db(items: list[dict]) -> bool:
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return False
+        try:
+            return _pg.save_clients(uid, items)
+        except Exception as e:
+            print("[CLIENTS] pg write fail:", e)
+            return False
     return _save_json(CLIENTS_FILE, items)
 
 
@@ -994,8 +1907,37 @@ def _normalize_sale_dict(raw: dict) -> dict:
     return d
 
 
+def _save_sales_raw_items(items: list[dict]) -> bool:
+    out = []
+    for v in items:
+        e = dict(v)
+        if isinstance(e.get("created_at"), datetime):
+            e["created_at"] = e["created_at"].isoformat()
+        out.append(e)
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return False
+        try:
+            return _pg.save_sales_raw(uid, out)
+        except Exception as e:
+            print("[SALES] pg write fail:", e)
+            return False
+    return _save_json(SALES_FILE, out)
+
+
 def _load_sales() -> tuple[list[dict], int]:
-    raw = _load_json(SALES_FILE, [])
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return [], 1
+        try:
+            raw = _pg.load_sales_raw(uid)
+        except Exception as e:
+            print("[SALES] pg load fail:", e)
+            raw = []
+    else:
+        raw = _load_json(SALES_FILE, [])
     data_list: list
 
     if isinstance(raw, list):
@@ -1037,35 +1979,62 @@ def _load_sales() -> tuple[list[dict], int]:
 
     # se ajustou ids/formato, persiste list normalizada
     if changed:
-        out = []
-        for v in sales:
-            e = dict(v)
-            if isinstance(e.get("created_at"), datetime):
-                e["created_at"] = e["created_at"].isoformat()
-            out.append(e)
-        _save_json(SALES_FILE, out)
+        _save_sales_raw_items(sales)
 
     next_id = (mx + 1) if sales else 1
     return sales, next_id
 
 
-SALES, NEXT_ID = _load_sales()
+_FALLBACK_SALES: list[dict] = []
+_FALLBACK_NEXT_ID: int = 1
+
+
+def _get_sales_state() -> tuple[list[dict], int]:
+    global _FALLBACK_SALES, _FALLBACK_NEXT_ID
+    if has_request_context():
+        st = getattr(g, "_ssm_sales_state", None)
+        if st is None:
+            st = _load_sales()
+            g._ssm_sales_state = st
+        return st
+    _FALLBACK_SALES, _FALLBACK_NEXT_ID = _load_sales()
+    return _FALLBACK_SALES, _FALLBACK_NEXT_ID
+
+
+def _get_sales() -> list[dict]:
+    return _get_sales_state()[0]
+
+
+def _set_sales(sales: list[dict], next_id: int | None = None) -> None:
+    global _FALLBACK_SALES, _FALLBACK_NEXT_ID
+    if next_id is None:
+        mx = max((int(v.get("id", 0) or 0) for v in sales), default=0)
+        next_id = mx + 1
+    if has_request_context():
+        g._ssm_sales_state = (sales, int(next_id))
+    else:
+        _FALLBACK_SALES, _FALLBACK_NEXT_ID = sales, int(next_id)
+
+
+def _alloc_sale_id() -> int:
+    sales, nid = _get_sales_state()
+    _set_sales(sales, nid + 1)
+    return nid
 
 
 def _reload_sales_from_disk():
-    global SALES, NEXT_ID
-    SALES, NEXT_ID = _load_sales()
+    global _FALLBACK_SALES, _FALLBACK_NEXT_ID
+    st = _load_sales()
+    if has_request_context():
+        g._ssm_sales_state = st
+    else:
+        _FALLBACK_SALES, _FALLBACK_NEXT_ID = st
 
 
 def _save_sales():
     # salva SEM perder campos esperados pelo sales.html
-    out = []
-    for v in SALES:
-        d = dict(v)
-        if isinstance(d.get("created_at"), datetime):
-            d["created_at"] = d["created_at"].isoformat()
-        out.append(d)
-    ok = _save_json(SALES_FILE, out)
+    sales = _get_sales()
+    ok = _save_sales_raw_items(sales)
     _sync_clients_db_from_sales()
     return ok
 
@@ -1075,7 +2044,7 @@ def _save_sales():
 # --------------------------------------------------------------------------------------
 def _clients_map_from_sales_latest() -> dict[str, dict]:
     m: dict[str, dict] = {}
-    for v in SALES:
+    for v in _get_sales():
         code = str(v.get("code", "") or "").strip()
         if not re.fullmatch(r"\d{6}", code or ""):
             continue
@@ -1097,7 +2066,7 @@ def _sync_clients_db_from_sales():
     db = {c["code"]: c for c in db_list}
 
     cnt = defaultdict(int)
-    for s in SALES:
+    for s in _get_sales():
         code = str(s.get("code", "") or "").strip()
         if re.fullmatch(r"\d{6}", code or ""):
             cnt[code] += 1
@@ -1183,7 +2152,7 @@ def generate_unique_code() -> str:
 
 
 def update_client_everywhere(code, name, addr, cont, desc):
-    for v in SALES:
+    for v in _get_sales():
         if v.get("code") == code:
             v["name"] = name
             v["address"] = addr
@@ -1192,7 +2161,7 @@ def update_client_everywhere(code, name, addr, cont, desc):
 
 
 def available_years(sales_list: list[dict] | None = None) -> list[int]:
-    src = sales_list if sales_list is not None else SALES
+    src = sales_list if sales_list is not None else _get_sales()
     ys = sorted({(v.get("created_at") or datetime.now()).year for v in src if isinstance(v.get("created_at"), datetime)})
     return ys or [datetime.now().year]
 
@@ -1215,11 +2184,23 @@ def _load_filters():
     default = {
         "sales": {"q": "", "field": "code", "order": "desc", "month": None, "year": None},
         "clients": {"q": "", "field": "code", "order": "desc", "month": None, "year": None},
+        "combined": {"q": "", "field": "all", "order": "desc", "month": None, "year": None},
     }
-    raw = _load_json(FILTERS_FILE, default)
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            raw = default
+        else:
+            try:
+                raw = _pg.load_filters(uid)
+            except Exception as e:
+                print("[FILTERS] pg load fail:", e)
+                raw = default
+    else:
+        raw = _load_json(FILTERS_FILE, default)
     if not isinstance(raw, dict):
         raw = default
-    for sec in ("sales", "clients"):
+    for sec in ("sales", "clients", "combined"):
         raw.setdefault(sec, default[sec].copy())
         for k in default[sec]:
             raw[sec].setdefault(k, default[sec][k])
@@ -1227,6 +2208,15 @@ def _load_filters():
 
 
 def _save_filters(f):
+    if _use_postgres():
+        uid = _current_user_id()
+        if uid is None:
+            return
+        try:
+            _pg.save_filters(uid, f)
+        except Exception as e:
+            print("[FILTERS] pg write fail:", e)
+        return
     _save_json(FILTERS_FILE, f)
 
 
@@ -1287,12 +2277,20 @@ def _get_param_str(n):
 # --------------------------------------------------------------------------------------
 # Home / Welcome / First setup
 # --------------------------------------------------------------------------------------
+@app.get("/home", endpoint="landing_page")
+def landing_page():
+    return render_template("landing.html", is_logged_in=(_current_user() is not None))
+
+
 @app.route("/")
 def home():
+    if _is_cloud_mode() and _current_user() is None:
+        return render_template("landing.html", is_logged_in=False)
+
     s = _load_settings()
 
     if bool(s.get("setup_done")):
-        return redirect(url_for("list_sales"))
+        return redirect(url_for("list_combined"))
 
     d = _load_business()
     has_any = any((d.get(k) or "").strip() for k in (
@@ -1303,7 +2301,7 @@ def home():
         _save_settings(s)
         with contextlib.suppress(Exception):
             _save_bootstrap_dir(Path(s.get("data_dir") or str(DATA_DIR)))
-        return redirect(url_for("list_sales"))
+        return redirect(url_for("list_combined"))
 
     return redirect(url_for("welcome"))
 
@@ -1312,7 +2310,7 @@ def home():
 def welcome():
     s = _load_settings()
     if bool(s.get("setup_done")):
-        return redirect(url_for("list_sales"))
+        return redirect(url_for("list_combined"))
 
     data = _load_business()
     default_dir = (s.get("explorer_dir") or s.get("pdf_dir") or _DEFAULT_SETTINGS["explorer_dir"])
@@ -1321,7 +2319,7 @@ def welcome():
 
 @app.post("/first_setup/save", endpoint="first_setup_save")
 def first_setup_save():
-    lang = (request.form.get("lang") or request.form.get("lang_select") or "en").strip()
+    lang = (request.form.get("lang") or request.form.get("lang_select") or _machine_locale()).strip()
     theme_mode = (request.form.get("theme_mode") or "auto").strip().lower()
     base_dir_in = (request.form.get("default_directory") or request.form.get("dir") or request.form.get("dirInput") or "").strip()
 
@@ -1333,7 +2331,7 @@ def first_setup_save():
         lower = base_dir_in.lower()
     except Exception:
         lower = ""
-    if base_dir_in and ("browser" not in lower) and ("selected folder" not in lower):
+    if (not _is_cloud_mode()) and base_dir_in and ("browser" not in lower) and ("selected folder" not in lower):
         try:
             target_dir = _migrate_data_dir_to(base_dir_in)
         except Exception as e:
@@ -1345,7 +2343,7 @@ def first_setup_save():
     pdf_dir = base_dir_in or s.get("pdf_dir") or explorer_dir or _DEFAULT_SETTINGS["pdf_dir"]
 
     s.update({
-        "preferred_locale": _canon(lang),
+        "preferred_locale": _canon(lang) if lang else _machine_locale(),
         "theme_mode": theme_mode,
         "data_dir": _posix(target_dir),
         "explorer_dir": _posix(explorer_dir),
@@ -1375,8 +2373,10 @@ def first_setup_save():
 
     _reload_sales_from_disk()
 
-    resp = redirect(url_for("list_sales"))
-    resp.set_cookie("lang", _canon(lang), max_age=60 * 60 * 24 * 365, samesite="Lax")
+    resp = redirect(url_for("list_combined"))
+    chosen_lang = _canon(lang) if lang else _machine_locale()
+    resp.set_cookie(_LANG_COOKIE, chosen_lang, max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
+    resp.set_cookie(_LANG_MANUAL_COOKIE, "1", max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
     return resp
 
 
@@ -1386,16 +2386,8 @@ def first_setup_save():
 @app.get("/settings", endpoint="settings_page")
 def settings_page():
     settings = _load_settings()
-    # Só os idiomas realmente suportados (languages._SUPPORTED_BASES) — igual
-    # ao settingspopup.html. Antes havia fr/de/it/ja/ko/ar/hi, que só caíam
-    # em inglês.
-    language_choices = [
-        ("auto", "Auto"),
-        ("en", "English"),
-        ("pt_BR", "Português (Brasil)"),
-        ("es", "Español"),
-    ]
-    theme_choices = [("light", "Light"), ("dark", "Dark"), ("auto", "Auto")]
+    language_choices = [("auto", _t("Auto"))] + list(SUPPORTED_LOCALES)
+    theme_choices = [("light", _t("Light")), ("dark", _t("Dark")), ("auto", _t("Auto"))]
     return render_template(
         "settings.html",
         active="settings",
@@ -1409,6 +2401,7 @@ def settings_page():
 def save_settings():
     s = _load_settings()
 
+    has_pref_locale = "preferred_locale" in request.form and bool((request.form.get("preferred_locale") or "").strip())
     pref_locale = (request.form.get("preferred_locale") or s["preferred_locale"]).strip()
     theme_mode = (request.form.get("theme_mode") or s["theme_mode"]).strip().lower()
     data_dir_in = (request.form.get("data_dir") or s["data_dir"]).strip()
@@ -1422,12 +2415,15 @@ def save_settings():
         pref_locale = "auto"
 
     old_data_dir = DATA_DIR
-    try:
-        base_choice = Path(os.path.expanduser(data_dir_in)).resolve()
-        target_dir = _migrate_data_dir_to(base_choice)
-    except Exception as e:
-        print("[settings/save] migrate error:", e)
+    if _is_cloud_mode():
         target_dir = DATA_DIR
+    else:
+        try:
+            base_choice = Path(os.path.expanduser(data_dir_in)).resolve()
+            target_dir = _migrate_data_dir_to(base_choice)
+        except Exception as e:
+            print("[settings/save] migrate error:", e)
+            target_dir = DATA_DIR
 
     # Keep user-selected directories.
     if not explorer_in:
@@ -1436,7 +2432,7 @@ def save_settings():
         pdf_dir_in = (s.get("pdf_dir") or explorer_in or _DEFAULT_SETTINGS["pdf_dir"]).strip()
 
     s.update({
-        "preferred_locale": pref_locale,
+        "preferred_locale": _canon(pref_locale) if has_pref_locale else s.get("preferred_locale", "auto"),
         "theme_mode": theme_mode,
         "data_dir": _posix(target_dir),
         "explorer_dir": _posix(explorer_in),
@@ -1449,7 +2445,15 @@ def save_settings():
     _reload_sales_from_disk()
 
     resp = redirect(url_for("settings_page"))
-    resp.set_cookie("lang", _canon(pref_locale), max_age=60 * 60 * 24 * 365, samesite="Lax")
+    if has_pref_locale:
+        c_pref = _canon(pref_locale)
+        resp.delete_cookie("lang", path="/")
+        if c_pref == "auto":
+            resp.delete_cookie(_LANG_COOKIE, path="/")
+            resp.delete_cookie(_LANG_MANUAL_COOKIE, path="/")
+        else:
+            resp.set_cookie(_LANG_COOKIE, c_pref, max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
+            resp.set_cookie(_LANG_MANUAL_COOKIE, "1", max_age=60 * 60 * 24 * 365, samesite="Lax", path="/")
     return resp
 
 
@@ -1524,16 +2528,16 @@ def data_import():
     try:
         up = request.files.get("file")
         if not up:
-            return jsonify({"ok": False, "error": "No file"}), 400
+            return jsonify({"ok": False, "error": _t("No file")}), 400
 
         raw = up.read()
         try:
             data = json.loads(raw.decode("utf-8", errors="ignore"))
         except Exception:
-            return jsonify({"ok": False, "error": "Invalid JSON"}), 400
+            return jsonify({"ok": False, "error": _t("Invalid JSON")}), 400
 
         if not isinstance(data, dict):
-            return jsonify({"ok": False, "error": "Invalid JSON"}), 400
+            return jsonify({"ok": False, "error": _t("Invalid JSON")}), 400
 
         verified = None
         verify_reason = None
@@ -1569,7 +2573,7 @@ def data_import():
             sales = sales[0]
 
         if not isinstance(clients, list) or not isinstance(sales, list):
-            return jsonify({"ok": False, "error": "Missing clients/sales"}), 400
+            return jsonify({"ok": False, "error": _t("Missing clients/sales")}), 400
 
         # --- normalizaÃ§Ã£o leve (mantÃ©m compatibilidade com versÃµes antigas) ---
         clients_out = []
@@ -1624,9 +2628,9 @@ def data_import():
 
             sales_out.append(d)
 
-        # salva no disco (formato normalizado do app)
+        # salva (formato normalizado do app — Postgres na nuvem ou JSON local)
         _save_clients_db(clients_out)
-        _save_json(SALES_FILE, sales_out)
+        _save_sales_raw_items(sales_out)
         if isinstance(business, dict):
             _save_business(business)
 
@@ -1651,10 +2655,10 @@ def data_import():
 def data_reset():
     try:
         _save_clients_db([])
-        _save_json(SALES_FILE, [])
+        _save_sales_raw_items([])
 
         with contextlib.suppress(Exception):
-            _save_json(FILTERS_FILE, {})
+            _save_filters({})
 
         # "Redefinir" precisa voltar pro estado de instalação nova: também
         # zera Business (nome/logo/endereço/contato) — senão o Welcome
@@ -1662,16 +2666,19 @@ def data_reset():
         with contextlib.suppress(Exception):
             _save_business({})
 
-        # Marca setup como NÃO concluído para o Welcome reaparecer
+        # Marca setup como NÃO concluído e volta idioma para detecção da máquina
         with contextlib.suppress(Exception):
             s = _load_settings()
             s["setup_done"] = False
+            s["preferred_locale"] = "auto"
             _save_settings(s)
 
         _reload_sales_from_disk()
         _sync_clients_db_from_sales()
 
-        return jsonify({"ok": True, "redirect": url_for("welcome")})
+        resp = make_response(jsonify({"ok": True, "redirect": url_for("welcome")}))
+        resp.delete_cookie("lang", path="/")
+        return resp
     except Exception as e:
         app.logger.exception("data_reset failed")
         return jsonify({"ok": False, "error": str(e)}), 500
@@ -1693,7 +2700,7 @@ def business():
         active="business",
         BUSINESS=data,
         MONTHS=_month_pairs(),
-        YEARS=available_years(SALES)
+        YEARS=available_years(_get_sales())
     )
 
 
@@ -1848,8 +2855,6 @@ def api_client(code):
 
 @app.post("/sale", endpoint="post_new_sale")
 def post_new_sale():
-    global NEXT_ID
-
     form = request.form
     code_in = (form.get("client_code") or form.get("code") or "").strip()
     existing_flag = (form.get("existing_client") or "").strip().lower() in ("1", "true", "yes", "on")
@@ -1903,7 +2908,7 @@ def post_new_sale():
         return redirect(url_for("new_sale", code=code_eff or ""))
 
     record = {
-        "id": NEXT_ID,
+        "id": _alloc_sale_id(),
         "code": code_eff,
         "name": name_eff,
         "address": addr_eff,
@@ -1916,8 +2921,7 @@ def post_new_sale():
         "sale_description": sale_desc,
         "created_at": datetime.now(),
     }
-    SALES.append(record)
-    NEXT_ID += 1
+    _get_sales().append(record)
 
     update_client_everywhere(code_eff, name_eff, addr_eff, cont_eff, desc_eff)
     _save_sales()
@@ -1957,7 +2961,8 @@ def list_sales():
     filters["sales"] = sf
     _save_filters(filters)
 
-    filtered = _apply_sales_filters(SALES, sf)
+    sales_cur = _get_sales()
+    filtered = _apply_sales_filters(sales_cur, sf)
 
     # >>> IMPORTANTE: NÃƒO renomear campos. O sales.html usa r.amount e r.final_amount.
     view = []
@@ -1989,7 +2994,7 @@ def list_sales():
         q=sf.get("q", ""),
         field=sf.get("field", "code"),
         MONTHS=_month_pairs(),
-        YEARS=available_years(SALES),
+        YEARS=available_years(sales_cur),
     )
 
 
@@ -1997,8 +3002,7 @@ def list_sales():
 # CLIENTS list (mantido)
 # --------------------------------------------------------------------------------------
 def _load_clients_snapshot():
-    raw = _load_json(CLIENTS_FILE, [])
-    return raw if isinstance(raw, list) else []
+    return _load_clients_db()
 
 
 @app.get("/clients")
@@ -2028,11 +3032,11 @@ def list_clients():
     _save_filters(filters)
 
     if cf.get("month") is not None or cf.get("year") is not None:
-        # (mantÃ©m coerÃªncia: garante SALES atualizado antes do recorte por perÃ­odo)
+        # (mantÃ©m coerÃªncia: garante vendas atualizadas antes do recorte por perÃ­odo)
         _reload_sales_from_disk()
 
         sales_period = [
-            v for v in SALES
+            v for v in _get_sales()
             if (cf.get("month") is None or (v.get("created_at") and v["created_at"].month == cf["month"]))
             and (cf.get("year") is None or (v.get("created_at") and v["created_at"].year == cf["year"]))
         ]
@@ -2094,19 +3098,238 @@ def list_clients():
 
     clients.sort(key=lambda c: c.get("created_at") or datetime.min, reverse=(cf.get("order", "desc") == "desc"))
 
+    subtotal_clients = len(clients)
+    subtotal_sales = sum(int(c.get("sales_in_period", 0) or 0) for c in clients)
+
     return render_template(
         "management.html",
         mode="clients",
         active="clients",
         clients=clients,
+        subtotal_clients=subtotal_clients,
+        subtotal_sales=subtotal_sales,
         order=cf.get("order", "desc"),
         month=cf.get("month"),
         year=cf.get("year"),
         MONTHS=_month_pairs(),
-        YEARS=available_years(SALES),
+        YEARS=available_years(_get_sales()),
         q=cf.get("q", ""),
         field=cf.get("field", "code"),
     )
+
+
+# --------------------------------------------------------------------------------------
+# COMBINED list (Sales + Clients grouped per client as a single card)
+# --------------------------------------------------------------------------------------
+@app.get("/combined")
+def _redirect_legacy_combined():
+    qs = request.query_string.decode("utf-8", errors="ignore")
+    target = url_for("list_combined")
+    if qs:
+        target = f"{target}?{qs}"
+    return redirect(target, code=301)
+
+
+@app.get("/all", endpoint="list_combined")
+def list_combined():
+    _reload_sales_from_disk()
+
+    filters = _load_filters()
+    mf = filters.get("combined", {})
+
+    order_in, oset = _get_param_str("order")
+    month_in, mset = _get_param_int("month")
+    year_in, yset = _get_param_int("year")
+    q_in, qset = _get_param_str("q")
+
+    if oset:
+        mf["order"] = "asc" if (order_in or "desc").lower() == "asc" else "desc"
+    if mset:
+        mf["month"] = month_in
+    if yset:
+        mf["year"] = year_in
+    if qset:
+        mf["q"] = (q_in or "").strip()
+
+    filters["combined"] = mf
+    _save_filters(filters)
+
+    sales_cur = _get_sales()
+    clients_by_code = {c["code"]: c for c in _load_clients_db()}
+
+    order = (mf.get("order") or "desc").lower()
+    month = mf.get("month")
+    year = mf.get("year")
+    q = (mf.get("q") or "").strip().lower()
+
+    groups: dict[str, dict] = {}
+    for r in sales_cur:
+        dt = r.get("created_at") if isinstance(r.get("created_at"), datetime) else _coerce_created_at(r.get("created_at"))
+        if month is not None and dt.month != month:
+            continue
+        if year is not None and dt.year != year:
+            continue
+
+        sid = int(r.get("id", 0) or 0)
+        code = str(r.get("code", "") or "").strip()
+        cinfo = clients_by_code.get(code) or {}
+        name = (cinfo.get("name") or r.get("name") or "").strip()
+        contact = (cinfo.get("contact") or r.get("contact") or "").strip()
+        address = (cinfo.get("address") or r.get("address") or "").strip()
+        client_desc = (cinfo.get("client_description") or r.get("client_description") or "").strip()
+        product = (r.get("product") or "").strip()
+        sale_desc = (r.get("sale_description") or "").strip()
+        amt = float(r.get("amount", 0.0) or 0.0)
+        fin = float(r.get("final_amount", amt) or 0.0)
+
+        gkey = f"c-{code}" if code else (f"n-{name.lower()}" if name else f"s-{sid}")
+        grp = groups.get(gkey)
+        if grp is None:
+            grp = {
+                "group_key": gkey,
+                "code": code,
+                "name": name,
+                "contact": contact,
+                "address": address,
+                "client_description": client_desc,
+                "sales_list": [],
+                "sale_ids": [],
+                "amount": 0.0,
+                "final_amount": 0.0,
+                "created_at": dt,
+            }
+            groups[gkey] = grp
+        else:
+            if not grp["contact"] and contact:
+                grp["contact"] = contact
+            if not grp["address"] and address:
+                grp["address"] = address
+            if not grp["client_description"] and client_desc:
+                grp["client_description"] = client_desc
+
+        grp["sale_ids"].append(sid)
+        grp["amount"] += amt
+        grp["final_amount"] += fin
+        grp["sales_list"].append({
+            "id": sid,
+            "product": product,
+            "desc": sale_desc,
+            "amount": amt,
+            "final": fin,
+            "dt": dt,
+            "created": jinja_dt(dt, "short"),
+        })
+
+    grouped_view: list[dict] = []
+    for grp in groups.values():
+        grp["sales_list"].sort(key=lambda s: s["dt"] or datetime.min, reverse=(order != "asc"))
+        grp["created_at"] = grp["sales_list"][0]["dt"] if grp["sales_list"] else datetime.min
+        grp["sales_count"] = len(grp["sales_list"])
+
+        # Unique product names for card summary
+        prod_seen: list[str] = []
+        for s in grp["sales_list"]:
+            p = s["product"]
+            if p and p not in prod_seen:
+                prod_seen.append(p)
+        grp["products_summary"] = ", ".join(prod_seen)
+
+        # Build full searchable haystack across client + all grouped sales
+        if q:
+            parts = [
+                grp["code"], grp["name"], grp["contact"], grp["address"], grp["client_description"],
+            ]
+            for s in grp["sales_list"]:
+                parts.append(s["product"])
+                parts.append(s["desc"])
+            if q not in " ".join(parts).lower():
+                continue
+
+        # JSON-ready sales items (drop raw datetime object)
+        grp["sales_items"] = [
+            {
+                "id": s["id"],
+                "product": s["product"],
+                "desc": s["desc"],
+                "amount": s["amount"],
+                "final": s["final"],
+                "created": s["created"],
+            }
+            for s in grp["sales_list"]
+        ]
+        grouped_view.append(grp)
+
+    grouped_view.sort(key=lambda x: x.get("created_at") or datetime.min, reverse=(order != "asc"))
+
+    subtotal_clients = len(grouped_view)
+    subtotal_sales = sum(v["sales_count"] for v in grouped_view)
+    subtotal_gross = sum(v["amount"] for v in grouped_view)
+    subtotal_final = sum(v["final_amount"] for v in grouped_view)
+
+    return render_template(
+        "management.html",
+        mode="combined",
+        active="combined",
+        sales=grouped_view,
+        subtotal_clients=subtotal_clients,
+        subtotal_sales=subtotal_sales,
+        subtotal_gross=subtotal_gross,
+        subtotal_final=subtotal_final,
+        order=order,
+        month=month,
+        year=year,
+        q=mf.get("q", ""),
+        field="all",
+        MONTHS=_month_pairs(),
+        YEARS=available_years(sales_cur),
+    )
+
+
+@app.post("/all/delete")
+@app.post("/combined/delete")
+def combined_bulk_delete():
+    """Delete grouped client cards from the Combined ('All') view:
+    removes all listed sale IDs, and removes clients that have no remaining sales.
+    """
+    try:
+        payload = request.get_json(silent=True) or {}
+        raw_ids = payload.get("ids") or []
+        raw_codes = payload.get("codes") or []
+
+        id_set = set()
+        for x in raw_ids:
+            try:
+                id_set.add(int(x))
+            except Exception:
+                pass
+
+        code_set = {str(c or "").strip() for c in raw_codes if str(c or "").strip()}
+        if not id_set and not code_set:
+            return jsonify({"ok": False, "error": _t("No selection.")}), 400
+
+        sales_cur = _get_sales()
+        before = len(sales_cur)
+        sales_new = [v for v in sales_cur if int(v.get("id", 0) or 0) not in id_set]
+        deleted_sales = before - len(sales_new)
+
+        _set_sales(sales_new)
+        _save_sales()
+
+        # Remove clients whose code was selected and who now have 0 remaining sales
+        remaining_codes = {str(v.get("code", "") or "").strip() for v in sales_new if str(v.get("code", "") or "").strip()}
+        codes_to_remove = {c for c in code_set if c not in remaining_codes}
+        deleted_clients = 0
+        if codes_to_remove:
+            clients_db = _load_clients_db()
+            c_before = len(clients_db)
+            clients_new = [c for c in clients_db if str(c.get("code", "") or "").strip() not in codes_to_remove]
+            deleted_clients = c_before - len(clients_new)
+            _save_clients_db(clients_new)
+
+        return jsonify({"ok": True, "deleted_sales": deleted_sales, "deleted_clients": deleted_clients})
+    except Exception as e:
+        app.logger.exception("combined_bulk_delete failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
 
 
 # --------------------------------------------------------------------------------------
@@ -2116,10 +3339,11 @@ def list_clients():
 def delete_client(code: str):
     if not re.fullmatch(r"\d{6}", code or ""):
         abort(400)
-    global SALES
-    before = len(SALES)
-    SALES = [v for v in SALES if v.get("code") != code]
-    if len(SALES) != before:
+    sales_cur = _get_sales()
+    before = len(sales_cur)
+    sales_new = [v for v in sales_cur if v.get("code") != code]
+    if len(sales_new) != before:
+        _set_sales(sales_new)
         _save_sales()
 
     # tambÃ©m remove do clients.json (cadastro)
@@ -2153,12 +3377,13 @@ def api_clients_delete_sales():
 
         sset = set(clean)
 
-        # remove vendas (memÃ³ria + disco)
-        global SALES
-        before = len(SALES)
-        SALES = [v for v in SALES if str(v.get("code", "") or "").strip() not in sset]
-        removed_sales = before - len(SALES)
+        # remove vendas
+        sales_cur = _get_sales()
+        before = len(sales_cur)
+        sales_new = [v for v in sales_cur if str(v.get("code", "") or "").strip() not in sset]
+        removed_sales = before - len(sales_new)
         if removed_sales:
+            _set_sales(sales_new)
             _save_sales()
 
         # remove do cadastro (clients.json)
@@ -2174,9 +3399,10 @@ def api_clients_delete_sales():
 
 @app.post("/sales/delete/<int:sid>")
 def delete_sale(sid: int):
-    for i, v in enumerate(SALES):
+    sales_cur = _get_sales()
+    for i, v in enumerate(sales_cur):
         if int(v.get("id", 0) or 0) == int(sid):
-            SALES.pop(i)
+            sales_cur.pop(i)
             _save_sales()
             return ("", 200)
     return ("", 404)
@@ -2193,7 +3419,7 @@ def sales_update(sid: int):
     amount = _parse_money_any(amount_raw)
     final_amount = _parse_money_any(final_raw) if final_raw not in (None, "") else amount
 
-    for v in SALES:
+    for v in _get_sales():
         if int(v.get("id", 0) or 0) == int(sid):
             v["product"] = product
             v["sale_description"] = desc
@@ -2249,7 +3475,7 @@ def clients_update(code: str):
 
     # atualiza em todas as vendas
     found = False
-    for v in SALES:
+    for v in _get_sales():
         if v.get("code") == code:
             if name != "":
                 v["name"] = name
@@ -2279,20 +3505,145 @@ def clients_update(code: str):
         "client_description": desc,
     })
 
+def _sanitize_spreadsheet_filename(raw_name: str | None, fallback: str, ext: str = ".csv") -> str:
+    ext = ".xlsx" if str(ext or "").lower().lstrip(".") == "xlsx" else ".csv"
+    fb_stem = re.sub(r"\.(csv|xlsx)$", "", str(fallback or "spreadsheet"), flags=re.I)
+    fb_full = f"{fb_stem}{ext}"
+    s = str(raw_name or "").strip()
+    if not s:
+        return fb_full
+    s = re.sub(r"\.(csv|xlsx)$", "", s, flags=re.I).strip()
+    # Remove path separators and unsafe filename characters while keeping accents/letters/digits
+    s = re.sub(r'[\\/:*?"<>|\r\n\t]+', "_", s)
+    s = re.sub(r"\s+", "_", s).strip("._ ")
+    if not s:
+        return fb_full
+    return f"{s[:80]}{ext}"
+
+
+def _sanitize_csv_filename(raw_name: str | None, fallback: str) -> str:
+    return _sanitize_spreadsheet_filename(raw_name, fallback, ".csv")
+
+
+def _build_xlsx_bytes(sheet_title: str, columns: list[dict], rows_data: list[dict], total_label: str) -> bytes:
+    """Generate a styled native Excel (.xlsx) workbook with auto-sized columns,
+    frozen header row, auto-filter, numeric formats, and real =SUM() total formulas."""
+    import io as _io
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    safe_title = re.sub(r'[\[\]:*?/\\]+', ' ', str(sheet_title or 'SSM')).strip()[:31] or 'SSM'
+    ws.title = safe_title
+
+    header_font = Font(name="Calibri", size=11, bold=True, color="111827")
+    header_fill = PatternFill(start_color="EAF4EE", end_color="EAF4EE", fill_type="solid")
+    total_font = Font(name="Calibri", size=11, bold=True, color="111827")
+    total_fill = PatternFill(start_color="F3F4F6", end_color="F3F4F6", fill_type="solid")
+    body_font = Font(name="Calibri", size=11, color="1F2937")
+    accent_bottom = Side(border_style="medium", color="16A34A")
+    thin_border = Side(border_style="thin", color="D1D5DB")
+    top_total = Side(border_style="thin", color="9CA3AF")
+
+    # Header row
+    ws.append([col["label"] for col in columns])
+    ws.row_dimensions[1].height = 24
+    col_widths = [len(str(col["label"] or "")) for col in columns]
+
+    for c_idx, col in enumerate(columns, start=1):
+        cell = ws.cell(row=1, column=c_idx)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.border = Border(bottom=accent_bottom, right=thin_border)
+        is_num = col.get("type") in ("money", "int")
+        cell.alignment = Alignment(horizontal="right" if is_num else "left", vertical="center")
+
+    # Data rows
+    for r_offset, row in enumerate(rows_data, start=2):
+        for c_idx, col in enumerate(columns, start=1):
+            k = col["key"]
+            ctype = col.get("type")
+            val = row.get(k, "")
+            cell = ws.cell(row=r_offset, column=c_idx)
+            cell.font = body_font
+            cell.border = Border(bottom=thin_border, right=thin_border)
+            if ctype == "money":
+                num_v = round(float(val or 0.0), 2)
+                cell.value = num_v
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+                col_widths[c_idx - 1] = max(col_widths[c_idx - 1], len(f"{num_v:,.2f}"))
+            elif ctype == "int":
+                int_v = int(val or 0)
+                cell.value = int_v
+                cell.number_format = "#,##0"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+                col_widths[c_idx - 1] = max(col_widths[c_idx - 1], len(f"{int_v:,}"))
+            else:
+                txt = str(val if val is not None else "")
+                cell.value = txt
+                cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=(len(txt) > 36))
+                col_widths[c_idx - 1] = max(col_widths[c_idx - 1], min(len(txt), 42))
+
+    last_data_row = 1 + len(rows_data)
+    last_col_letter = get_column_letter(max(1, len(columns)))
+    ws.freeze_panes = "A2"
+    if rows_data:
+        ws.auto_filter.ref = f"A1:{last_col_letter}{last_data_row}"
+
+    # Total footer row with real Excel =SUM() formulas when any numeric column is present
+    has_numeric = any(col.get("type") in ("money", "int") for col in columns)
+    if rows_data and has_numeric:
+        tot_row = last_data_row + 1
+        ws.row_dimensions[tot_row].height = 23
+        label_placed = False
+        for c_idx, col in enumerate(columns, start=1):
+            cell = ws.cell(row=tot_row, column=c_idx)
+            cell.font = total_font
+            cell.fill = total_fill
+            cell.border = Border(top=top_total, bottom=accent_bottom, right=thin_border)
+            ctype = col.get("type")
+            col_letter = get_column_letter(c_idx)
+            if ctype == "money":
+                cell.value = f"=SUM({col_letter}2:{col_letter}{last_data_row})"
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+            elif ctype == "int":
+                cell.value = f"=SUM({col_letter}2:{col_letter}{last_data_row})"
+                cell.number_format = "#,##0"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+            elif not label_placed:
+                cell.value = str(total_label or "Total")
+                cell.alignment = Alignment(horizontal="left", vertical="center")
+                label_placed = True
+
+    for c_idx, w_len in enumerate(col_widths, start=1):
+        col_letter = get_column_letter(c_idx)
+        ws.column_dimensions[col_letter].width = max(11, min(w_len + 4, 46))
+
+    bio = _io.BytesIO()
+    wb.save(bio)
+    return bio.getvalue()
+
+
 @app.post("/clients/export_csv")
 def clients_export_csv():
     """
-    Exporta clientes selecionados para CSV.
-    - CSV (nao XLSX): formato padrao de mercado para exportacao de dados tabulares
-      simples -- leve, texto puro, abre em qualquer planilha (Excel/Sheets/Numbers/
-      LibreOffice) sem depender do formato binario proprietario do Excel.
-    - Cabecalhos localizados conforme idioma selecionado em Settings (via _t()).
+    Exporta clientes selecionados para XLSX ou CSV (ou devolve dados estruturados quando preview=True).
     """
     try:
         _bin_gc()
 
         codes: list[str] = []
         data = request.get_json(silent=True)
+        is_preview = bool(isinstance(data, dict) and data.get("preview"))
+        req_cols = data.get("columns") if isinstance(data, dict) and isinstance(data.get("columns"), list) else None
+        req_filename = data.get("filename") if isinstance(data, dict) else None
+        req_fmt = str(data.get("format") or "csv").strip().lower() if isinstance(data, dict) else "csv"
+        fmt = "xlsx" if req_fmt == "xlsx" else "csv"
+
         if isinstance(data, dict) and isinstance(data.get("codes"), list):
             for v in data["codes"]:
                 s = str(v or "").strip()
@@ -2312,7 +3663,7 @@ def clients_export_csv():
 
         codes = list(dict.fromkeys(codes))
         if not codes:
-            return jsonify({"ok": False, "error": "No selection."}), 400
+            return jsonify({"ok": False, "error": _t("No selection.")}), 400
 
         all_clients = _load_clients_db()
         by_code = {str(c.get("code", "")).strip(): c for c in all_clients}
@@ -2324,12 +3675,10 @@ def clients_export_csv():
                 picked.append(c)
 
         if not picked:
-            return jsonify({"ok": False, "error": "No matching clients."}), 404
+            return jsonify({"ok": False, "error": _t("No matching clients.")}), 404
 
         import csv as _csv
         import io as _io
-
-        # _safe_str / _as_dt: helpers de modulo (compartilhados com sales_export_csv)
 
         def _pick_desc(c: dict) -> str:
             for k in ("client_description", "description", "desc", "notes", "note", "obs", "observations"):
@@ -2338,40 +3687,72 @@ def clients_export_csv():
                     return _safe_str(v)
             return ""
 
-        sio = _io.StringIO()
-        w = _csv.writer(sio, lineterminator="\r\n")
-        w.writerow([
-            _t("Identification"),
-            _t("Date/Hour"),
-            _t("Name"),
-            _t("Contact"),
-            _t("Address"),
-            _t("Description"),
-            _t("Sales"),
-        ])
+        all_columns = [
+            {"key": "code", "label": _t("Identification"), "type": "code"},
+            {"key": "created_at", "label": _t("Date/Hour"), "type": "datetime"},
+            {"key": "name", "label": _t("Name"), "type": "text"},
+            {"key": "contact", "label": _t("Contact"), "type": "text"},
+            {"key": "address", "label": _t("Address"), "type": "text"},
+            {"key": "description", "label": _t("Description"), "type": "text"},
+            {"key": "sales_count", "label": _t("Sales"), "type": "int"},
+        ]
+        if req_cols:
+            req_set = {str(k).strip() for k in req_cols}
+            active_columns = [col for col in all_columns if col["key"] in req_set]
+            if not active_columns:
+                active_columns = all_columns
+        else:
+            active_columns = all_columns
+
+        rows_data: list[dict] = []
+        total_sales_count = 0
         for c in picked:
             created = _as_dt(c.get("created_at"))
-            w.writerow([
-                _safe_str(c.get("code", "")),
-                created.strftime("%Y-%m-%d %H:%M") if created else "",
-                _safe_str(c.get("name", "")),
-                _safe_str(c.get("contact", "")),
-                _safe_str(c.get("address", "")),
-                _pick_desc(c),
-                int(c.get("sales_count", 0) or 0),
-            ])
-
-        # UTF-8 com BOM: Excel no Windows so detecta acentuacao corretamente com o BOM.
-        b = sio.getvalue().encode("utf-8-sig")
+            sc = int(c.get("sales_count", 0) or 0)
+            total_sales_count += sc
+            rows_data.append({
+                "code": _safe_str(c.get("code", "")),
+                "created_at": created.strftime("%Y-%m-%d %H:%M") if created else "",
+                "name": _safe_str(c.get("name", "")),
+                "contact": _safe_str(c.get("contact", "")),
+                "address": _safe_str(c.get("address", "")),
+                "description": _pick_desc(c),
+                "sales_count": sc,
+            })
 
         stamp = datetime.now().strftime("%Y-%m-%d_%Hh%M")
-        # Nome sugerido: localiza o "basename" (se existir em languages.py) mantendo o mesmo padrÃ£o de data/estrutura
-        _base_name = _t("clients_spreadsheet.csv")  # ex.: planilha_clientes.csv / planilla_clientes.csv
+        _base_name = _t("clients_spreadsheet.csv")
         _stem = _base_name[:-4] if _base_name.lower().endswith(".csv") else _base_name
-        filename = f"{_stem}_{stamp}.csv"
-        _saved_path, _opened = (None, False)
+        default_filename = f"{_stem}_{stamp}.{fmt}"
+        filename = _sanitize_spreadsheet_filename(req_filename, default_filename, ext=f".{fmt}")
 
-        token = _bin_put(b, filename, "text/csv; charset=utf-8", ttl=600)
+        if is_preview:
+            return jsonify({
+                "ok": True,
+                "filename": filename,
+                "columns": all_columns,
+                "rows": rows_data,
+                "totals": {
+                    "rows": len(rows_data),
+                    "sales_count": total_sales_count,
+                },
+            })
+
+        _saved_path, _opened = (None, False)
+        if fmt == "xlsx":
+            b = _build_xlsx_bytes(_t("Clients"), active_columns, rows_data, _t("Total"))
+            mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        else:
+            sio = _io.StringIO()
+            w = _csv.writer(sio, lineterminator="\r\n")
+            w.writerow([col["label"] for col in active_columns])
+            for row in rows_data:
+                w.writerow([row[col["key"]] for col in active_columns])
+            # UTF-8 com BOM: Excel no Windows so detecta acentuacao corretamente com o BOM.
+            b = sio.getvalue().encode("utf-8-sig")
+            mime = "text/csv; charset=utf-8"
+
+        token = _bin_put(b, filename, mime, ttl=600)
         return jsonify({
             "ok": True,
             "filename": filename,
@@ -2387,17 +3768,19 @@ def clients_export_csv():
 @app.post("/sales/export_csv")
 def sales_export_csv():
     """
-    Exporta a selecao de vendas para CSV.
-    - CSV (nao XLSX): formato padrao de mercado para exportacao de dados tabulares
-      simples -- leve, texto puro, abre em qualquer planilha (Excel/Sheets/Numbers/
-      LibreOffice) sem depender do formato binario proprietario do Excel.
-    - Cabecalhos localizados conforme idioma selecionado em Settings (via _t()).
+    Exporta a selecao de vendas para XLSX ou CSV (ou devolve dados estruturados quando preview=True).
     """
     try:
         _bin_gc()
 
         ids: list[int] = []
         data = request.get_json(silent=True)
+        is_preview = bool(isinstance(data, dict) and data.get("preview"))
+        req_cols = data.get("columns") if isinstance(data, dict) and isinstance(data.get("columns"), list) else None
+        req_filename = data.get("filename") if isinstance(data, dict) else None
+        req_fmt = str(data.get("format") or "csv").strip().lower() if isinstance(data, dict) else "csv"
+        fmt = "xlsx" if req_fmt == "xlsx" else "csv"
+
         if isinstance(data, dict) and isinstance(data.get("ids"), list):
             for v in data["ids"]:
                 try:
@@ -2423,7 +3806,7 @@ def sales_export_csv():
         if not ids:
             return jsonify({"ok": False, "error": "no_ids"}), 400
 
-        selected = [v for v in SALES if int(v.get("id", 0) or 0) in set(ids)]
+        selected = [v for v in _get_sales() if int(v.get("id", 0) or 0) in set(ids)]
         if not selected:
             return jsonify({"ok": False, "error": "not_found"}), 404
 
@@ -2432,20 +3815,28 @@ def sales_export_csv():
         import csv as _csv
         import io as _io
 
-        # _as_dt / _safe_str: helpers de modulo (compartilhados com clients_export_csv)
+        all_columns = [
+            {"key": "code", "label": _t("Identification"), "type": "code"},
+            {"key": "created_at", "label": _t("Date/Hour"), "type": "datetime"},
+            {"key": "name", "label": _t("Name"), "type": "text"},
+            {"key": "product", "label": _t("Product"), "type": "text"},
+            {"key": "description", "label": _t("Description"), "type": "text"},
+            {"key": "amount", "label": _t("Value"), "type": "money"},
+            {"key": "discount", "label": _t("Discount"), "type": "money"},
+            {"key": "final_amount", "label": _t("Final Value"), "type": "money"},
+        ]
+        if req_cols:
+            req_set = {str(k).strip() for k in req_cols}
+            active_columns = [col for col in all_columns if col["key"] in req_set]
+            if not active_columns:
+                active_columns = all_columns
+        else:
+            active_columns = all_columns
 
-        sio = _io.StringIO()
-        w = _csv.writer(sio, lineterminator="\r\n")
-        w.writerow([
-            _t("Identification"),
-            _t("Date/Hour"),
-            _t("Name"),
-            _t("Product"),
-            _t("Description"),
-            _t("Value"),
-            _t("Discount"),
-            _t("Final Value"),
-        ])
+        rows_data: list[dict] = []
+        tot_amount = 0.0
+        tot_discount = 0.0
+        tot_final = 0.0
 
         for r in selected:
             created = _as_dt(r.get("created_at"))
@@ -2464,20 +3855,20 @@ def sales_export_csv():
                 final_amount = amount
 
             discount = max(0.0, amount - final_amount)
+            tot_amount += amount
+            tot_discount += discount
+            tot_final += final_amount
 
-            w.writerow([
-                code,
-                created.strftime("%Y-%m-%d %H:%M") if created else "",
-                name,
-                product,
-                desc,
-                f"{amount:.2f}",
-                f"{discount:.2f}",
-                f"{final_amount:.2f}",
-            ])
-
-        # UTF-8 com BOM: Excel no Windows so detecta acentuacao corretamente com o BOM.
-        csv_bytes = sio.getvalue().encode("utf-8-sig")
+            rows_data.append({
+                "code": code,
+                "created_at": created.strftime("%Y-%m-%d %H:%M") if created else "",
+                "name": name,
+                "product": product,
+                "description": desc,
+                "amount": round(amount, 2),
+                "discount": round(discount, 2),
+                "final_amount": round(final_amount, 2),
+            })
 
         dts = [_as_dt(r.get("created_at")) for r in selected]
         dts = [d for d in dts if isinstance(d, datetime)]
@@ -2487,13 +3878,47 @@ def sales_export_csv():
         else:
             base = datetime.now().strftime("%Y-%m-%d_%Hh%M")
 
-        # Nome sugerido: localiza o "basename" (se existir em languages.py) mantendo o mesmo padrÃ£o de data/estrutura
-        _base_name = _t("sales_spreadsheet.csv")  # ex.: planilha_vendas.csv / planilla_ventas.csv
+        _base_name = _t("sales_spreadsheet.csv")
         _stem = _base_name[:-4] if _base_name.lower().endswith(".csv") else _base_name
-        filename = f"{_stem}_{base}.csv"
-        _saved_path, _opened = (None, False)
+        default_filename = f"{_stem}_{base}.{fmt}"
+        filename = _sanitize_spreadsheet_filename(req_filename, default_filename, ext=f".{fmt}")
 
-        token = _bin_put(csv_bytes, filename, "text/csv; charset=utf-8", ttl=600)
+        if is_preview:
+            return jsonify({
+                "ok": True,
+                "filename": filename,
+                "columns": all_columns,
+                "rows": rows_data,
+                "totals": {
+                    "rows": len(rows_data),
+                    "amount": round(tot_amount, 2),
+                    "discount": round(tot_discount, 2),
+                    "final_amount": round(tot_final, 2),
+                },
+            })
+
+        _saved_path, _opened = (None, False)
+        if fmt == "xlsx":
+            out_bytes = _build_xlsx_bytes(_t("Sales"), active_columns, rows_data, _t("Total"))
+            mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        else:
+            sio = _io.StringIO()
+            w = _csv.writer(sio, lineterminator="\r\n")
+            w.writerow([col["label"] for col in active_columns])
+            for row in rows_data:
+                csv_row = []
+                for col in active_columns:
+                    k = col["key"]
+                    if col["type"] == "money":
+                        csv_row.append(f"{float(row[k]):.2f}")
+                    else:
+                        csv_row.append(row[k])
+                w.writerow(csv_row)
+            # UTF-8 com BOM: Excel no Windows so detecta acentuacao corretamente com o BOM.
+            out_bytes = sio.getvalue().encode("utf-8-sig")
+            mime = "text/csv; charset=utf-8"
+
+        token = _bin_put(out_bytes, filename, mime, ttl=600)
 
         return jsonify({
             "ok": True,
@@ -2505,6 +3930,96 @@ def sales_export_csv():
         })
     except Exception as e:
         app.logger.exception("sales_export_csv failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/all/export_csv")
+@app.post("/combined/export_csv")
+def combined_export_csv():
+    try:
+        _bin_gc()
+        _reload_sales_from_disk()
+        payload = request.get_json(silent=True) or {}
+        ids_raw = payload.get("ids") or []
+        ids = []
+        for x in ids_raw:
+            try:
+                ids.append(int(x))
+            except Exception:
+                pass
+        ids = list(dict.fromkeys(ids))
+        if not ids:
+            return jsonify({"ok": False, "error": "no_ids"}), 400
+
+        id_set = set(ids)
+        selected = [v for v in _get_sales() if int(v.get("id", 0) or 0) in id_set]
+        if not selected:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+
+        selected.sort(key=lambda r: (r.get("created_at") or datetime.min))
+        clients_by_code = {c["code"]: c for c in _load_clients_db()}
+
+        import csv as _csv
+        import io as _io
+
+        sio = _io.StringIO()
+        w = _csv.writer(sio, lineterminator="\r\n")
+        w.writerow([
+            _t("Identification"),
+            _t("Date/Hour"),
+            _t("Name"),
+            _t("Contact"),
+            _t("Address"),
+            _t("Client notes"),
+            _t("Product"),
+            _t("Description"),
+            _t("Value"),
+            _t("Discount"),
+            _t("Final Value"),
+        ])
+
+        for r in selected:
+            created = _as_dt(r.get("created_at"))
+            code = _safe_str(r.get("code", ""))
+            cinfo = clients_by_code.get(code) or {}
+            name = _safe_str(cinfo.get("name") or r.get("name") or "")
+            contact = _safe_str(cinfo.get("contact") or r.get("contact") or "")
+            address = _safe_str(cinfo.get("address") or r.get("address") or "")
+            client_desc = _safe_str(cinfo.get("client_description") or r.get("client_description") or "")
+            product = _safe_str(r.get("product", ""))
+            sale_desc = _safe_str(r.get("sale_description") or r.get("description") or "")
+
+            amount = float(r.get("amount", 0) or 0.0)
+            final_amount = float(r.get("final_amount") if r.get("final_amount") is not None else amount)
+            discount = max(0.0, amount - final_amount)
+
+            w.writerow([
+                code,
+                created.strftime("%Y-%m-%d %H:%M") if created else "",
+                name,
+                contact,
+                address,
+                client_desc,
+                product,
+                sale_desc,
+                f"{amount:.2f}",
+                f"{discount:.2f}",
+                f"{final_amount:.2f}",
+            ])
+
+        csv_bytes = sio.getvalue().encode("utf-8-sig")
+        stamp = datetime.now().strftime("%Y-%m-%d_%Hh%M")
+        filename = f"clients_sales_{stamp}.csv"
+        token = _bin_put(csv_bytes, filename, "text/csv; charset=utf-8", ttl=600)
+
+        return jsonify({
+            "ok": True,
+            "token": token,
+            "filename": filename,
+            "download_url": url_for("download_token", token=token, _external=True),
+        })
+    except Exception as e:
+        app.logger.exception("combined_export_csv failed")
         return jsonify({"ok": False, "error": str(e)}), 500
 # --------------------------------------------------------------------
 # Receipts (PDF)
@@ -2535,7 +4050,7 @@ def _find_sale_by_id(sid: str) -> dict | None:
     s_sid = str(sid or "").strip()
     if not s_sid:
         return None
-    for it in (SALES or []):
+    for it in (_get_sales() or []):
         try:
             if str(it.get("code", "")).strip() == s_sid or str(it.get("id", "")).strip() == s_sid:
                 return it
@@ -2841,7 +4356,7 @@ def receipt_single(sid: str):
 
         sale = _find_sale_by_id(sid)
         if not sale:
-            return jsonify({"ok": False, "error": "Sale not found."}), 404
+            return jsonify({"ok": False, "error": _t("Sale not found.")}), 404
 
         # dados da loja vindo do preview (FormData)
         store = {
@@ -2884,7 +4399,7 @@ def receipt_batch():
 
         ids = list(dict.fromkeys(ids))
         if not ids:
-            return jsonify({"ok": False, "error": "No selection."}), 400
+            return jsonify({"ok": False, "error": _t("No selection.")}), 400
 
         store = {
             "name": (request.form.get("store_name") or "").strip(),
@@ -2906,7 +4421,7 @@ def receipt_batch():
                 wrote_any = True
 
         if not wrote_any:
-            return jsonify({"ok": False, "error": "No matching sales."}), 404
+            return jsonify({"ok": False, "error": _t("No matching sales.")}), 404
 
         pdf_bytes = _pdf_bytes(pdf)
 
@@ -2926,4 +4441,1029 @@ def receipt_batch():
         })
     except Exception as e:
         app.logger.exception("receipt_batch failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+# --------------------------------------------------------------------------------------
+# AI Assistant (Desktop-first — Groq Cloud + Prompt Caching + Read/Write Data Tools + Whisper STT)
+# --------------------------------------------------------------------------------------
+def _get_effective_groq_keys() -> tuple[list[str], bool, str]:
+    """Return (api_keys_pool, from_server_env, masked_user_key)."""
+    st = _load_settings() or {}
+    user_key = str(st.get("groq_api_key") or "").strip()
+    masked = ""
+    if user_key:
+        masked = f"{user_key[:4]}••••{user_key[-4:]}" if len(user_key) > 10 else "••••••"
+    env_keys = _ai.parse_groq_api_keys(
+        os.environ.get("GROQ_API_KEY") or "",
+        os.environ.get("GROQ_API_KEYS") or "",
+    )
+    pool = _ai.parse_groq_api_keys(user_key, env_keys)
+    return pool, bool(env_keys and not user_key), masked
+
+
+def _get_effective_groq_key() -> tuple[str, bool, str]:
+    """Return (primary_api_key, from_server_env, masked_user_key)."""
+    pool, from_env, masked = _get_effective_groq_keys()
+    return (pool[0] if pool else ""), from_env, masked
+
+
+def _ai_norm(text: str) -> str:
+    s = unicodedata.normalize("NFD", str(text or ""))
+    return re.sub(r"\s+", " ", "".join(ch for ch in s if unicodedata.category(ch) != "Mn")).lower().strip()
+
+
+def _ai_phonetic_word(word: str) -> str:
+    """Portuguese/Multilingual phonetic key for fuzzy name & product matching
+    (e.g. 'Manhãs' == 'Manhães', 'Thiago' == 'Tiago', 'Souza' == 'Sousa',
+    'Cheyene' == 'Cheyenne', 'Phelipe' == 'Felipe', 'Luiz' == 'Luis')."""
+    w = re.sub(r"[^a-z0-9]", "", _ai_norm(word))
+    if not w:
+        return ""
+    # Digraphs & silent H
+    w = w.replace("ph", "f").replace("th", "t").replace("sh", "x").replace("ch", "x")
+    w = w.replace("lh", "l").replace("nh", "n")
+    w = w.replace("h", "")
+    # Common vowel/diphthong & nasal endings (e.g. manhaes -> manhas, guimaraes -> guimaras)
+    w = w.replace("y", "i").replace("w", "v")
+    w = re.sub(r"aes$", "as", w)
+    w = re.sub(r"oes$", "os", w)
+    w = re.sub(r"aos$", "as", w)
+    w = re.sub(r"ae", "a", w)
+    w = re.sub(r"oe", "o", w)
+    # Consonant phonetic unification
+    w = re.sub(r"qu(?=[ei])", "k", w)
+    w = re.sub(r"sc(?=[ei])", "s", w)
+    w = re.sub(r"xc(?=[ei])", "s", w)
+    w = re.sub(r"c(?=[ei])", "s", w)
+    w = w.replace("c", "k").replace("q", "k")
+    w = re.sub(r"g(?=[ei])", "j", w)
+    w = w.replace("z", "s")
+    # Collapse consecutive duplicate characters (Cheyenne -> cheiene, Camilla -> kamila)
+    w = re.sub(r"(.)\1+", r"\1", w)
+    return w
+
+
+def _ai_phonetic_text(text: str) -> str:
+    tokens = [t for t in re.split(r"[^a-z0-9]+", _ai_norm(text)) if t]
+    return " ".join(_ai_phonetic_word(t) for t in tokens if _ai_phonetic_word(t))
+
+
+def _ai_fuzzy_score(query: str, candidate: str) -> float:
+    """Combined character + phonetic similarity score in [0.0, 1.0]."""
+    from difflib import SequenceMatcher
+
+    qn = _ai_norm(query)
+    cn = _ai_norm(candidate)
+    if not qn or not cn:
+        return 0.0
+    if qn in cn:
+        return 1.0
+
+    q_toks = [t for t in re.split(r"[^a-z0-9]+", qn) if len(t) >= 2]
+    c_toks = [t for t in re.split(r"[^a-z0-9]+", cn) if len(t) >= 2]
+    if not q_toks or not c_toks:
+        return SequenceMatcher(None, qn, cn).ratio()
+
+    qp = _ai_phonetic_text(qn)
+    cp = _ai_phonetic_text(cn)
+    char_full = SequenceMatcher(None, qn, cn).ratio()
+    phon_full = SequenceMatcher(None, qp, cp).ratio() if (qp and cp) else 0.0
+
+    # Token-by-token best match (handles middle names / partial queries cleanly)
+    tok_scores: list[float] = []
+    for qt in q_toks:
+        qtp = _ai_phonetic_word(qt)
+        best = 0.0
+        for ct in c_toks:
+            if qt == ct:
+                best = 1.0
+                break
+            r_char = SequenceMatcher(None, qt, ct).ratio()
+            ctp = _ai_phonetic_word(ct)
+            r_phon = SequenceMatcher(None, qtp, ctp).ratio() if (qtp and ctp) else 0.0
+            if qtp and ctp and qtp == ctp:
+                r_phon = 0.98
+            best = max(best, r_char, r_phon)
+        tok_scores.append(best)
+
+    tok_avg = sum(tok_scores) / len(tok_scores)
+    tok_min = min(tok_scores)
+    if len(tok_scores) > 1 and tok_min < 0.45:
+        tok_avg *= 0.72
+
+    return round(max(char_full, phon_full * 0.96, tok_avg * 0.98), 4)
+
+
+def _exec_ai_tool(name: str, args: dict) -> dict:
+    """Execute read/write SSM tools scoped strictly to the authenticated user."""
+    try:
+        _reload_sales_from_disk()
+        sales_all = _get_sales()
+        clients_all = _load_clients_db()
+
+        def _clean_code(raw: str | None) -> str:
+            return re.sub(r"^#+", "", str(raw or "").strip()).strip()
+
+        def _sale_final(s: dict) -> float:
+            amt = float(s.get("amount", 0) or 0)
+            return float(s.get("final_amount") if s.get("final_amount") is not None else amt)
+
+        if name == "get_summary":
+            m_arg = args.get("month")
+            y_arg = args.get("year")
+            m_int = int(m_arg) if m_arg not in (None, "") else None
+            y_int = int(y_arg) if y_arg not in (None, "") else None
+
+            filtered = []
+            for s in sales_all:
+                dt = _as_dt(s.get("created_at"))
+                if y_int and (not dt or dt.year != y_int):
+                    continue
+                if m_int and (not dt or dt.month != m_int):
+                    continue
+                filtered.append(s)
+
+            gross = round(sum(float(s.get("amount", 0) or 0) for s in filtered), 2)
+            final = round(sum(_sale_final(s) for s in filtered), 2)
+            discount = round(max(0.0, gross - final), 2)
+
+            # Aggregate 100% of filtered sales by product, client, and month server-side
+            prod_totals: dict[str, list[float]] = {}
+            client_stats: dict[str, dict] = {}
+            month_stats: dict[str, list[float]] = {}
+            clients_by_code = {str(c.get("code") or "").strip(): c for c in clients_all}
+
+            for s in filtered:
+                fval = _sale_final(s)
+                p = str(s.get("product") or "").strip() or "(unnamed)"
+                cur_p = prod_totals.setdefault(p, [0, 0.0])
+                cur_p[0] += 1
+                cur_p[1] += fval
+
+                code = str(s.get("code") or "").strip()
+                cname = str(s.get("name") or "").strip()
+                if code and code in clients_by_code and clients_by_code[code].get("name"):
+                    cname = str(clients_by_code[code]["name"]).strip()
+                ckey = code or _ai_norm(cname) or "(unknown)"
+                cs = client_stats.get(ckey)
+                if not cs:
+                    cs = {"code": code, "name": cname or code or "(unnamed)", "sales": 0, "total": 0.0, "products": []}
+                    client_stats[ckey] = cs
+                cs["sales"] += 1
+                cs["total"] += fval
+                if p and p != "(unnamed)" and p not in cs["products"] and len(cs["products"]) < 4:
+                    cs["products"].append(p)
+
+                dt = _as_dt(s.get("created_at"))
+                if dt:
+                    mk = dt.strftime("%Y-%m")
+                    cm = month_stats.setdefault(mk, [0, 0.0])
+                    cm[0] += 1
+                    cm[1] += fval
+
+            top_prods = [
+                {"product": p, "count": int(v[0]), "total": round(v[1], 2)}
+                for p, v in sorted(prod_totals.items(), key=lambda kv: (kv[1][0], kv[1][1]), reverse=True)[:10]
+            ]
+            top_by_sales = [
+                {
+                    "code": c["code"],
+                    "name": c["name"],
+                    "sales": int(c["sales"]),
+                    "total": round(c["total"], 2),
+                    "products": c["products"][:3],
+                }
+                for c in sorted(client_stats.values(), key=lambda x: (x["sales"], x["total"]), reverse=True)[:10]
+            ]
+            top_by_rev = [
+                {
+                    "code": c["code"],
+                    "name": c["name"],
+                    "sales": int(c["sales"]),
+                    "total": round(c["total"], 2),
+                    "products": c["products"][:3],
+                }
+                for c in sorted(client_stats.values(), key=lambda x: (x["total"], x["sales"]), reverse=True)[:10]
+            ]
+            monthly = [
+                {"month": mk, "sales": int(v[0]), "final": round(v[1], 2)}
+                for mk, v in sorted(month_stats.items(), key=lambda kv: (kv[1][1], kv[1][0]), reverse=True)[:12]
+            ]
+            biz_info = _load_business() or {}
+            return {
+                "ok": True,
+                "business_name": str(biz_info.get("name") or "").strip(),
+                "clients_total": len(clients_all),
+                "sales_count": len(filtered),
+                "gross": gross,
+                "final": final,
+                "discount": discount,
+                "top_clients_by_sales": top_by_sales,
+                "top_clients_by_revenue": top_by_rev,
+                "top_products": top_prods,
+                "monthly_breakdown": monthly,
+                "_summary": _t("Summary loaded"),
+            }
+
+        if name == "search_sales":
+            q = _ai_norm(_clean_code(args.get("q") or ""))
+            m_int = int(args["month"]) if args.get("month") not in (None, "") else None
+            y_int = int(args["year"]) if args.get("year") not in (None, "") else None
+            sort_by = str(args.get("sort_by") or "recent").strip().lower()
+            lim = max(1, min(int(args.get("limit") or 10), 20))
+
+            q_tokens = [t for t in q.split(" ") if t] if q else []
+            matched_raw = []
+            pool_for_fuzzy = []
+            for s in sales_all:
+                dt = _as_dt(s.get("created_at"))
+                if y_int and (not dt or dt.year != y_int):
+                    continue
+                if m_int and (not dt or dt.month != m_int):
+                    continue
+                pool_for_fuzzy.append(s)
+                if q:
+                    hay = _ai_norm(
+                        f"{s.get('id','')} {s.get('code','')} {s.get('name','')} {s.get('product','')} {s.get('sale_description','')}"
+                    )
+                    if not (q in hay or (len(q_tokens) > 1 and all(t in hay for t in q_tokens))):
+                        continue
+                matched_raw.append(s)
+
+            if sort_by == "oldest":
+                matched_raw.sort(key=lambda r: _as_dt(r.get("created_at")) or datetime.min)
+            elif sort_by == "amount_desc":
+                matched_raw.sort(key=lambda r: _sale_final(r), reverse=True)
+            elif sort_by == "amount_asc":
+                matched_raw.sort(key=lambda r: _sale_final(r))
+            else:
+                matched_raw.sort(key=lambda r: _as_dt(r.get("created_at")) or datetime.min, reverse=True)
+
+            matches = []
+            for s in matched_raw[:lim]:
+                dt = _as_dt(s.get("created_at"))
+                amt = round(float(s.get("amount", 0) or 0), 2)
+                fin = round(_sale_final(s), 2)
+                matches.append({
+                    "id": int(s.get("id", 0) or 0),
+                    "code": str(s.get("code") or ""),
+                    "client": re.sub(r"\s+", " ", str(s.get("name") or "")).strip(),
+                    "product": re.sub(r"\s+", " ", str(s.get("product") or "")).strip(),
+                    "desc": re.sub(r"\s+", " ", str(s.get("sale_description") or "")).strip()[:90],
+                    "amt": amt,
+                    "final": fin,
+                    "date": dt.strftime("%Y-%m-%d %H:%M") if dt else "",
+                })
+
+            suggestions = []
+            if q and not matched_raw:
+                scored_sales = []
+                for s in pool_for_fuzzy:
+                    sc_name = _ai_fuzzy_score(q, str(s.get("name") or ""))
+                    sc_prod = _ai_fuzzy_score(q, str(s.get("product") or ""))
+                    sc = max(sc_name, sc_prod)
+                    if sc >= 0.64:
+                        scored_sales.append((sc, s))
+                scored_sales.sort(key=lambda kv: (kv[0], _as_dt(kv[1].get("created_at")) or datetime.min), reverse=True)
+                seen_sug = set()
+                for sc, s in scored_sales:
+                    key = (str(s.get("code") or ""), _ai_norm(str(s.get("name") or "")), _ai_norm(str(s.get("product") or "")))
+                    if key in seen_sug:
+                        continue
+                    seen_sug.add(key)
+                    dt = _as_dt(s.get("created_at"))
+                    suggestions.append({
+                        "id": int(s.get("id", 0) or 0),
+                        "code": str(s.get("code") or ""),
+                        "client": str(s.get("name") or ""),
+                        "product": str(s.get("product") or ""),
+                        "final": round(_sale_final(s), 2),
+                        "date": dt.strftime("%Y-%m-%d %H:%M") if dt else "",
+                        "similarity": sc,
+                    })
+                    if len(suggestions) >= 5:
+                        break
+
+            out_res = {
+                "ok": True,
+                "total_matches": len(matched_raw),
+                "count": len(matches),
+                "sales": matches,
+                "_summary": f"{_t('Sales')}: {len(matched_raw)}",
+            }
+            if suggestions:
+                out_res["suggestions"] = suggestions
+            return out_res
+
+        if name == "search_clients":
+            q = _ai_norm(_clean_code(args.get("q") or ""))
+            q_tokens = [t for t in q.split(" ") if t] if q else []
+            sort_by = str(args.get("sort_by") or "recent").strip().lower()
+            lim = max(1, min(int(args.get("limit") or 10), 20))
+
+            # Compute live sales count and total spent per client from sales_all
+            s_cnt: dict[str, int] = defaultdict(int)
+            s_tot: dict[str, float] = defaultdict(float)
+            for s in sales_all:
+                c_code = str(s.get("code") or "").strip()
+                if c_code:
+                    s_cnt[c_code] += 1
+                    s_tot[c_code] += _sale_final(s)
+
+            def _blank_or(val: str, max_len: int = 0) -> str:
+                txt = str(val or "").strip()
+                if max_len > 0:
+                    txt = txt[:max_len]
+                return txt if txt else _t("(Blank)")
+
+            def _enrich_client(c: dict) -> dict:
+                code = str(c.get("code") or "").strip()
+                cnt_val = s_cnt.get(code, int(c.get("sales_count", 0) or 0))
+                tot_val = round(s_tot.get(code, 0.0), 2)
+                return {
+                    "code": code,
+                    "name": re.sub(r"\s+", " ", str(c.get("name") or "")).strip(),
+                    "contact": _blank_or(re.sub(r"\s+", " ", str(c.get("contact") or "")).strip()),
+                    "addr": _blank_or(re.sub(r"\s+", " ", str(c.get("address") or "")).strip(), 160),
+                    "desc": _blank_or(str(c.get("client_description") or "").strip(), 600),
+                    "sales": cnt_val,
+                    "total_spent": tot_val,
+                    "_dt": _as_dt(c.get("created_at")) or datetime.min,
+                }
+
+            enriched = []
+            for c in clients_all:
+                if q:
+                    hay = _ai_norm(
+                        f"{c.get('code','')} {c.get('name','')} {c.get('contact','')} {c.get('address','')} {c.get('client_description','')}"
+                    )
+                    if not (q in hay or (len(q_tokens) > 1 and all(t in hay for t in q_tokens))):
+                        continue
+                enriched.append(_enrich_client(c))
+
+            if sort_by == "sales_desc":
+                enriched.sort(key=lambda x: (x["sales"], x["total_spent"]), reverse=True)
+            elif sort_by == "revenue_desc":
+                enriched.sort(key=lambda x: (x["total_spent"], x["sales"]), reverse=True)
+            elif sort_by == "name":
+                enriched.sort(key=lambda x: _ai_norm(x["name"]))
+            else:
+                enriched.sort(key=lambda x: x["_dt"], reverse=True)
+
+            out_list = [{k: v for k, v in item.items() if k != "_dt"} for item in enriched[:lim]]
+
+            suggestions = []
+            if q and not enriched:
+                scored_clients = []
+                for c in clients_all:
+                    cname = str(c.get("name") or "")
+                    sc = _ai_fuzzy_score(q, cname)
+                    if sc >= 0.64:
+                        item = _enrich_client(c)
+                        scored_clients.append((sc, item))
+                scored_clients.sort(key=lambda kv: (kv[0], kv[1]["sales"], kv[1]["total_spent"]), reverse=True)
+                for sc, item in scored_clients[:5]:
+                    sug = {k: v for k, v in item.items() if k != "_dt"}
+                    sug["similarity"] = sc
+                    suggestions.append(sug)
+
+            out_res = {
+                "ok": True,
+                "total_matches": len(enriched),
+                "count": len(out_list),
+                "clients": out_list,
+                "_summary": f"{_t('Clients')}: {len(enriched)}",
+            }
+            if suggestions:
+                out_res["suggestions"] = suggestions
+            return out_res
+
+        if name == "get_business":
+            b = _load_business() or {}
+            blank = _t("(Blank)")
+            return {
+                "ok": True,
+                "name": str(b.get("name") or "").strip() or blank,
+                "phone": str(b.get("phone") or "").strip() or blank,
+                "addr1": str(b.get("addr1") or "").strip() or blank,
+                "tax_id": str(b.get("tax_id") or "").strip() or blank,
+                "_summary": _t("Business"),
+            }
+
+        if name == "create_sale":
+            client_q = _clean_code(args.get("client") or "")
+            product = str(args.get("product") or "").strip()
+            desc = str(args.get("description") or "").strip()
+            amount = round(float(args.get("amount") or 0), 2)
+            fin_raw = args.get("final_amount")
+            final_amount = round(float(fin_raw), 2) if fin_raw not in (None, "") else amount
+            if not client_q or not product or amount <= 0:
+                return {"ok": False, "error": "client, product, and positive amount are required."}
+            if final_amount < 0 or final_amount > amount:
+                final_amount = amount
+
+            matched = None
+            q_norm = _ai_norm(client_q)
+            for c in clients_all:
+                if str(c.get("code") or "").strip() == client_q or _ai_norm(c.get("name") or "") == q_norm:
+                    matched = c
+                    break
+            if not matched:
+                for c in clients_all:
+                    if q_norm and q_norm in _ai_norm(c.get("name") or ""):
+                        matched = c
+                        break
+
+            now_dt = datetime.now()
+            if matched:
+                code = str(matched.get("code") or "")
+                cname = str(matched.get("name") or client_q)
+                caddr = str(matched.get("address") or "")
+                ccont = str(matched.get("contact") or "")
+                cdesc = str(matched.get("client_description") or "")
+            else:
+                code = generate_unique_code()
+                cname = client_q
+                caddr = ""
+                ccont = ""
+                cdesc = ""
+                clients_all.append({
+                    "code": code,
+                    "name": cname,
+                    "address": caddr,
+                    "contact": ccont,
+                    "client_description": cdesc,
+                    "sales_count": 1,
+                    "created_at": now_dt.isoformat(),
+                })
+                if not _save_clients_db(clients_all):
+                    return {"ok": False, "error": "Failed to save new client."}
+
+            sid = _alloc_sale_id()
+            new_sale = {
+                "id": sid,
+                "code": code,
+                "name": cname,
+                "address": caddr,
+                "contact": ccont,
+                "client_description": cdesc,
+                "product": product,
+                "sale_description": desc,
+                "amount": amount,
+                "final_amount": final_amount,
+                "created_at": now_dt,
+            }
+            sales_all.append(new_sale)
+            _set_sales(sales_all, sid + 1)
+            if not _save_sales():
+                return {"ok": False, "error": "Failed to save sale."}
+            return {
+                "ok": True,
+                "sale_id": sid,
+                "code": code,
+                "client": cname,
+                "product": product,
+                "amount": amount,
+                "final_amount": final_amount,
+                "_summary": f"{_t('New Sale')} #{sid} ({cname})",
+            }
+
+        if name == "update_sale":
+            sid = int(str(args.get("sale_id") or "0").lstrip("#") or 0)
+            target = next((s for s in sales_all if int(s.get("id", 0) or 0) == sid), None)
+            if not target:
+                return {"ok": False, "error": f"Sale #{sid} not found."}
+            if "product" in args and args["product"] is not None:
+                target["product"] = str(args["product"]).strip()
+            if "description" in args and args["description"] is not None:
+                target["sale_description"] = str(args["description"]).strip()
+            if "amount" in args and args["amount"] not in (None, ""):
+                new_amt = round(float(args["amount"]), 2)
+                old_amt = float(target.get("amount", 0) or 0)
+                old_fin = _sale_final(target)
+                target["amount"] = new_amt
+                if "final_amount" not in args and abs(old_fin - old_amt) < 0.005:
+                    target["final_amount"] = new_amt
+            if "final_amount" in args and args["final_amount"] not in (None, ""):
+                target["final_amount"] = round(float(args["final_amount"]), 2)
+            if not _save_sales():
+                return {"ok": False, "error": "Failed to save sale changes."}
+            return {
+                "ok": True,
+                "sale_id": sid,
+                "client": target.get("name"),
+                "product": target.get("product"),
+                "description": target.get("sale_description"),
+                "amount": target.get("amount"),
+                "final_amount": target.get("final_amount"),
+                "_summary": f"{_t('Edit')} #{sid}",
+            }
+
+        if name == "delete_sale":
+            sid = int(str(args.get("sale_id") or "0").lstrip("#") or 0)
+            for idx, s in enumerate(sales_all):
+                if int(s.get("id", 0) or 0) == sid:
+                    removed = sales_all.pop(idx)
+                    _set_sales(sales_all)
+                    if not _save_sales():
+                        return {"ok": False, "error": "Failed to delete sale."}
+                    return {
+                        "ok": True,
+                        "deleted_sale_id": sid,
+                        "client": removed.get("name"),
+                        "product": removed.get("product"),
+                        "_summary": f"{_t('Delete')} #{sid}",
+                    }
+            return {"ok": False, "error": f"Sale #{sid} not found."}
+
+        if name == "create_client":
+            cname = str(args.get("name") or "").strip()
+            if not cname:
+                return {"ok": False, "error": "Client name is required."}
+            code = generate_unique_code()
+            clients_all.append({
+                "code": code,
+                "name": cname,
+                "contact": str(args.get("contact") or "").strip(),
+                "address": str(args.get("address") or "").strip(),
+                "client_description": str(args.get("description") or "").strip(),
+                "sales_count": 0,
+                "created_at": datetime.now().isoformat(),
+            })
+            if not _save_clients_db(clients_all):
+                return {"ok": False, "error": "Failed to save client."}
+            return {
+                "ok": True,
+                "code": code,
+                "name": cname,
+                "_summary": f"{_t('New client')} #{code} ({cname})",
+            }
+
+        if name == "update_client":
+            code = _clean_code(args.get("code") or "")
+            expected_name = str(args.get("expected_name") or "").strip()
+            target = next((c for c in clients_all if str(c.get("code") or "").strip() == code), None)
+            if not target:
+                # Also allow fallback lookup by exact name if model passed a name in `code`
+                q_norm = _ai_norm(code)
+                target = next((c for c in clients_all if _ai_norm(c.get("name") or "") == q_norm), None)
+                if target:
+                    code = str(target.get("code") or "").strip()
+            if not target:
+                return {"ok": False, "error": f"Client #{code} not found."}
+
+            # Safety guard: prevent accidentally overwriting the wrong client when expected_name mismatches!
+            old_name = str(target.get("name") or "")
+            if expected_name and _ai_fuzzy_score(expected_name, old_name) < 0.55:
+                return {
+                    "ok": False,
+                    "error": (
+                        f"Safety check blocked edit: code #{code} belongs to '{old_name}', "
+                        f"not '{expected_name}'. Call search_clients first to get the exact code for '{expected_name}'."
+                    ),
+                }
+
+            old_addr = str(target.get("address") or "")
+            old_cont = str(target.get("contact") or "")
+            old_desc = str(target.get("client_description") or "")
+
+            def _clean_optional_edit(val: Any, fallback: str) -> str:
+                if val is None:
+                    return fallback
+                s_val = str(val).strip()
+                if s_val.lower() in ("(vago)", "(blank)", "(vacío)", "(vide)", "(leer)", "(vuoto)"):
+                    return ""
+                return s_val
+
+            new_name = str(args["name"]).strip() if args.get("name") is not None else old_name
+            new_addr = _clean_optional_edit(args.get("address"), old_addr)
+            new_cont = _clean_optional_edit(args.get("contact"), old_cont)
+            new_desc = _clean_optional_edit(args.get("description"), old_desc)
+
+            # Persist BOTH in clients table AND across all linked sales in PostgreSQL/disk!
+            target["name"] = new_name
+            target["address"] = new_addr
+            target["contact"] = new_cont
+            target["client_description"] = new_desc
+            ok_c = _save_clients_db(clients_all)
+
+            update_client_everywhere(code, new_name, new_addr, new_cont, new_desc)
+            ok_s = _save_sales()
+            if not (ok_c and ok_s):
+                return {"ok": False, "error": "Failed to persist client changes to database."}
+            return {
+                "ok": True,
+                "code": code,
+                "name": new_name,
+                "contact": new_cont,
+                "address": new_addr,
+                "description": new_desc,
+                "previous": {
+                    "name": old_name,
+                    "contact": old_cont,
+                    "address": old_addr,
+                    "description": old_desc,
+                },
+                "_summary": f"{_t('Edit')} #{code} ({new_name})",
+            }
+
+        if name == "delete_client":
+            code = _clean_code(args.get("code") or "")
+            if not re.fullmatch(r"\d{6}", code):
+                return {"ok": False, "error": "Invalid 6-digit client code."}
+            existed = any(str(c.get("code") or "").strip() == code for c in clients_all)
+            sales_new = [s for s in sales_all if str(s.get("code") or "").strip() != code]
+            if len(sales_new) != len(sales_all):
+                _set_sales(sales_new)
+                if not _save_sales():
+                    return {"ok": False, "error": "Failed to delete client sales."}
+            clients_new = [c for c in _load_clients_db() if str(c.get("code") or "").strip() != code]
+            if not existed and len(sales_new) == len(sales_all):
+                return {"ok": False, "error": f"Client #{code} not found."}
+            if not _save_clients_db(clients_new):
+                return {"ok": False, "error": "Failed to delete client."}
+            return {
+                "ok": True,
+                "deleted_code": code,
+                "_summary": f"{_t('Delete')} #{code}",
+            }
+
+        if name == "update_business":
+            b = _load_business() or {}
+            for k in ("name", "phone", "addr1", "tax_id"):
+                if k in args and args[k] is not None:
+                    b[k] = str(args[k]).strip()
+            _save_business(b)
+            return {
+                "ok": True,
+                "name": b.get("name", ""),
+                "phone": b.get("phone", ""),
+                "addr1": b.get("addr1", ""),
+                "tax_id": b.get("tax_id", ""),
+                "_summary": f"{_t('Business')} ✓",
+            }
+
+        return {"ok": False, "error": f"Unknown tool: {name}"}
+    except Exception as e:
+        app.logger.exception("AI tool %s failed", name)
+        return {"ok": False, "error": str(e)}
+
+
+@app.get("/ai", endpoint="ai_chat_page")
+def ai_chat_page():
+    api_key, from_env, masked = _get_effective_groq_key()
+    st = _load_settings() or {}
+    saved_model = str(st.get("groq_model") or _ai.DEFAULT_GROQ_MODEL).strip()
+    valid_ids = {m for m, _ in _ai.ALLOWED_MODELS}
+    if saved_model not in valid_ids:
+        saved_model = _ai.DEFAULT_GROQ_MODEL
+    return render_template(
+        "ai.html",
+        ai_configured=bool(api_key),
+        ai_has_server_key=bool(from_env),
+        ai_key_masked=masked,
+        ai_models=_ai.ALLOWED_MODELS,
+        ai_selected_model=saved_model,
+    )
+
+
+@app.post("/api/ai/config", endpoint="api_ai_config")
+@limiter.limit("20 per 5 minutes")
+def api_ai_config():
+    try:
+        data = request.get_json(silent=True) or {}
+        st = _load_settings() or {}
+        if "api_key" in data:
+            raw_key = str(data.get("api_key") or "").strip()
+            if raw_key:
+                st["groq_api_key"] = raw_key
+            else:
+                st.pop("groq_api_key", None)
+        if "model" in data:
+            m = str(data.get("model") or "").strip()
+            valid_ids = {mid for mid, _ in _ai.ALLOWED_MODELS}
+            if m in valid_ids:
+                st["groq_model"] = m
+        _save_settings(st)
+        api_key, from_env, masked = _get_effective_groq_key()
+        return jsonify({
+            "ok": True,
+            "configured": bool(api_key),
+            "from_server_env": bool(from_env),
+            "key_masked": masked,
+            "model": st.get("groq_model") or _ai.DEFAULT_GROQ_MODEL,
+        })
+    except Exception as e:
+        app.logger.exception("api_ai_config failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/ai/chat", endpoint="api_ai_chat")
+@limiter.limit("30 per 5 minutes")
+def api_ai_chat():
+    rl_ok, _ = _hit_rate_limit("ai_chat", str(_current_user_id() or _client_ip()), 30, 300.0)
+    if not rl_ok:
+        return jsonify({"ok": False, "error": _t("Too many attempts. Please wait a moment and try again.")}), 429
+
+    api_keys, _from_env, _masked = _get_effective_groq_keys()
+    if not api_keys:
+        return jsonify({"ok": False, "error": _t("AI Assistant is temporarily unavailable.")}), 503
+
+    data = request.get_json(silent=True) or {}
+    message = str(data.get("message") or "").strip()
+    if not message:
+        return jsonify({"ok": False, "error": _t("Empty message.")}), 400
+    if len(message) > 2500:
+        message = message[:2500]
+
+    history = data.get("history") if isinstance(data.get("history"), list) else []
+    st = _load_settings() or {}
+    req_model = str(data.get("model") or st.get("groq_model") or _ai.DEFAULT_GROQ_MODEL).strip()
+    lang_tag = str(get_locale() or _select_locale() or "en")
+
+    def _on_model_selected(chosen_model: str) -> None:
+        try:
+            cm = str(chosen_model or "").strip()
+            if cm and cm != st.get("groq_model"):
+                st["groq_model"] = cm
+                _save_settings(st)
+        except Exception:
+            pass
+
+    @stream_with_context
+    def _generate():
+        for evt_name, payload in _ai.stream_chat_with_tools(
+            api_keys=api_keys,
+            model=req_model,
+            user_message=message,
+            history=history,
+            lang_tag=lang_tag,
+            tool_executor=_exec_ai_tool,
+            on_model_selected=_on_model_selected,
+        ):
+            yield f"event: {evt_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    resp = Response(_generate(), mimetype="text/event-stream")
+    resp.headers["Cache-Control"] = "no-cache, no-transform"
+    resp.headers["X-Accel-Buffering"] = "no"
+    return resp
+
+
+@app.route("/api/ai/tts", methods=["GET", "POST"], endpoint="api_ai_tts")
+@limiter.limit("180 per 5 minutes")
+def api_ai_tts():
+    if request.method == "GET":
+        text = str(request.args.get("text") or "").strip()
+    else:
+        data = request.get_json(silent=True) or {}
+        text = str(data.get("text") or "").strip()
+
+    if not text:
+        return jsonify({"ok": False, "error": _t("Empty message.")}), 400
+    if len(text) > 900:
+        text = text[:900].rsplit(" ", 1)[0]
+
+    lang_tag = str(get_locale() or _select_locale() or "en")
+
+    @stream_with_context
+    def _stream_audio():
+        try:
+            for chunk in _ai.stream_speech_edge_tts(text=text, lang_tag=lang_tag):
+                yield chunk
+        except Exception:
+            app.logger.exception("api_ai_tts stream failed")
+
+    resp = Response(_stream_audio(), mimetype="audio/mpeg")
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    resp.headers["X-Accel-Buffering"] = "no"
+    return resp
+
+
+@app.post("/api/ai/transcribe", endpoint="api_ai_transcribe")
+@limiter.limit("25 per 5 minutes")
+def api_ai_transcribe():
+    rl_ok, _ = _hit_rate_limit("ai_stt", str(_current_user_id() or _client_ip()), 25, 300.0)
+    if not rl_ok:
+        return jsonify({"ok": False, "error": _t("Too many attempts. Please wait a moment and try again.")}), 429
+
+    api_keys, _from_env, _masked = _get_effective_groq_keys()
+    if not api_keys:
+        return jsonify({"ok": False, "error": _t("AI Assistant is temporarily unavailable.")}), 503
+
+    f = request.files.get("audio")
+    if not f:
+        return jsonify({"ok": False, "error": _t("No audio received.")}), 400
+
+    raw = f.read(10 * 1024 * 1024 + 1)
+    if len(raw) > 10 * 1024 * 1024:
+        return jsonify({"ok": False, "error": _t("Audio file too large.")}), 413
+
+    try:
+        text = _ai.transcribe_audio_groq(
+            api_keys=api_keys,
+            audio_bytes=raw,
+            filename=f.filename or "voice.wav",
+            mime_type=f.mimetype or "audio/wav",
+            lang_tag=str(get_locale() or _select_locale() or "en"),
+        )
+        return jsonify({"ok": True, "text": text})
+    except Exception as e:
+        app.logger.exception("api_ai_transcribe failed")
+        return jsonify({"ok": False, "error": str(e)}), 502
+
+
+def _ai_conv_file() -> Path:
+    return DATA_DIR / "ai_conversations.json"
+
+
+def _ai_conv_load_local() -> list[dict]:
+    raw = _load_json(_ai_conv_file(), [])
+    return raw if isinstance(raw, list) else []
+
+
+def _ai_conv_save_local(items: list[dict]) -> None:
+    _save_json(_ai_conv_file(), items)
+
+
+@app.get("/api/ai/conversations", endpoint="api_ai_conversations_list")
+def api_ai_conversations_list():
+    try:
+        if _use_postgres():
+            uid = _current_user_id()
+            if uid is None:
+                return jsonify({"ok": False, "error": _t("Authentication required.")}), 401
+            items = _pg.list_ai_conversations(uid, limit=40)
+        else:
+            items = sorted(
+                _ai_conv_load_local(),
+                key=lambda x: str(x.get("updated_at") or ""),
+                reverse=True,
+            )[:40]
+            items = [
+                {"id": str(x.get("id") or ""), "title": str(x.get("title") or ""), "updated_at": str(x.get("updated_at") or "")}
+                for x in items
+            ]
+        return jsonify({"ok": True, "conversations": items})
+    except Exception as e:
+        app.logger.exception("api_ai_conversations_list failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.get("/api/ai/conversations/<cid>", endpoint="api_ai_conversation_get")
+def api_ai_conversation_get(cid: str):
+    try:
+        cid = str(cid or "").strip()[:64]
+        if _use_postgres():
+            uid = _current_user_id()
+            if uid is None:
+                return jsonify({"ok": False, "error": _t("Authentication required.")}), 401
+            conv = _pg.get_ai_conversation(uid, cid)
+        else:
+            conv = next((x for x in _ai_conv_load_local() if str(x.get("id") or "") == cid), None)
+        if not conv:
+            return jsonify({"ok": False, "error": "Not found"}), 404
+        return jsonify({"ok": True, "conversation": conv})
+    except Exception as e:
+        app.logger.exception("api_ai_conversation_get failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/ai/conversations", endpoint="api_ai_conversation_save")
+def api_ai_conversation_save():
+    try:
+        data = request.get_json(silent=True) or {}
+        cid = str(data.get("id") or "").strip()[:64] or uuid4().hex[:16]
+        msgs = data.get("messages") if isinstance(data.get("messages"), list) else []
+        title = str(data.get("title") or "").strip()[:120]
+        if not title:
+            first_user = next((str(m.get("content") or "").strip() for m in msgs if isinstance(m, dict) and m.get("role") == "user"), "")
+            title = (first_user[:48] + ("…" if len(first_user) > 48 else "")) if first_user else _t("New Chat")
+
+        if _use_postgres():
+            uid = _current_user_id()
+            if uid is None:
+                return jsonify({"ok": False, "error": _t("Authentication required.")}), 401
+            conv = _pg.upsert_ai_conversation(uid, cid, title, msgs)
+        else:
+            items = _ai_conv_load_local()
+            now_iso = datetime.now().isoformat()
+            clean_msgs = [
+                {"role": str(m.get("role")), "content": str(m.get("content") or "").strip()[:8000]}
+                for m in msgs[-80:]
+                if isinstance(m, dict) and m.get("role") in ("user", "assistant") and str(m.get("content") or "").strip()
+            ]
+            conv = {"id": cid, "title": title, "messages": clean_msgs, "updated_at": now_iso}
+            items = [x for x in items if str(x.get("id") or "") != cid]
+            items.insert(0, conv)
+            _ai_conv_save_local(items[:60])
+
+        return jsonify({"ok": True, "conversation": conv})
+    except Exception as e:
+        app.logger.exception("api_ai_conversation_save failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.delete("/api/ai/conversations/<cid>", endpoint="api_ai_conversation_delete")
+def api_ai_conversation_delete(cid: str):
+    try:
+        cid = str(cid or "").strip()[:64]
+        if _use_postgres():
+            uid = _current_user_id()
+            if uid is None:
+                return jsonify({"ok": False, "error": _t("Authentication required.")}), 401
+            _pg.delete_ai_conversation(uid, cid)
+        else:
+            items = [x for x in _ai_conv_load_local() if str(x.get("id") or "") != cid]
+            _ai_conv_save_local(items)
+        return jsonify({"ok": True})
+    except Exception as e:
+        app.logger.exception("api_ai_conversation_delete failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/ai/export_table", endpoint="api_ai_export_table")
+def api_ai_export_table():
+    """Export any AI-generated table as a native .xlsx (openpyxl) or .csv file."""
+    try:
+        _bin_gc()
+        data = request.get_json(silent=True) or {}
+        raw_cols = data.get("columns") if isinstance(data.get("columns"), list) else []
+        raw_rows = data.get("rows") if isinstance(data.get("rows"), list) else []
+        req_fmt = str(data.get("format") or "xlsx").strip().lower()
+        fmt = "csv" if req_fmt == "csv" else "xlsx"
+        req_title = str(data.get("title") or "").strip()
+
+        if not raw_cols or not raw_rows:
+            return jsonify({"ok": False, "error": _t("No selection.")}), 400
+
+        # Detect column types so .xlsx gets proper numeric formats and =SUM() totals
+        col_defs: list[dict] = []
+        code_re = re.compile(r"^#?\d{6}$")
+        int_re = re.compile(r"^-?\d{1,9}$")
+        money_re = re.compile(
+            r"^(?:R\$|\$|€|£)?\s*-?\d{1,3}(?:[., \u00A0\u202F]\d{3})*(?:[.,]\d{2})$"
+            r"|^(?:R\$|\$|€|£)\s*-?\d+(?:[.,]\d{1,2})?$"
+        )
+
+        for ci, lbl in enumerate(raw_cols[:24]):
+            clean_lbl = str(lbl or f"Col {ci + 1}").strip()
+            vals = [str(r[ci] if ci < len(r) else "").strip() for r in raw_rows if isinstance(r, list)]
+            non_empty = [v for v in vals if v]
+            lbl_low = _ai_norm(clean_lbl)
+            ctype = "text"
+            if non_empty:
+                if any(k in lbl_low for k in ("cod", "id", "identif")) or all(code_re.match(v) for v in non_empty):
+                    ctype = "code"
+                elif all(money_re.match(v) for v in non_empty):
+                    ctype = "money"
+                elif all(int_re.match(v) for v in non_empty) and not any(k in lbl_low for k in ("tel", "fone", "phone", "contat")):
+                    ctype = "int"
+            col_defs.append({"key": f"c{ci}", "label": clean_lbl, "type": ctype})
+
+        rows_dicts: list[dict] = []
+        for r in raw_rows[:500]:
+            if not isinstance(r, list):
+                continue
+            item = {}
+            for ci, col in enumerate(col_defs):
+                raw_v = str(r[ci] if ci < len(r) else "").strip()
+                if col["type"] == "money":
+                    clean_mv = re.sub(r"[\s\u00A0\u202F\u2009\u2007]+", "", raw_v)
+                    item[col["key"]] = round(_parse_money_any(clean_mv), 2)
+                elif col["type"] == "int":
+                    try:
+                        item[col["key"]] = int(re.sub(r"[^\d\-]", "", raw_v) or 0)
+                    except Exception:
+                        item[col["key"]] = 0
+                else:
+                    item[col["key"]] = raw_v
+            rows_dicts.append(item)
+
+        stamp = datetime.now().strftime("%Y-%m-%d_%Hh%M")
+        base_stem = _slugify_short(req_title or _t("Spreadsheet"), 40) or "spreadsheet"
+        filename = _sanitize_spreadsheet_filename(f"{base_stem}_{stamp}", f"spreadsheet_{stamp}.{fmt}", ext=f".{fmt}")
+
+        if fmt == "xlsx":
+            out_bytes = _build_xlsx_bytes(req_title or _t("Spreadsheet"), col_defs, rows_dicts, _t("Total"))
+            mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        else:
+            import csv as _csv
+            import io as _io
+            sio = _io.StringIO()
+            w = _csv.writer(sio, lineterminator="\r\n")
+            w.writerow([c["label"] for c in col_defs])
+            for row in rows_dicts:
+                w.writerow([f"{float(row[c['key']]):.2f}" if c["type"] == "money" else row[c["key"]] for c in col_defs])
+            out_bytes = sio.getvalue().encode("utf-8-sig")
+            mime = "text/csv; charset=utf-8"
+
+        token = _bin_put(out_bytes, filename, mime, ttl=600)
+        return jsonify({
+            "ok": True,
+            "filename": filename,
+            "download_url": url_for("download_token", token=token, _external=True),
+        })
+    except Exception as e:
+        app.logger.exception("api_ai_export_table failed")
         return jsonify({"ok": False, "error": str(e)}), 500

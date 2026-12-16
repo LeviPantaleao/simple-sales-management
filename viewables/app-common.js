@@ -1,19 +1,8 @@
-/* app-common.js — shared desktop-bridge, popup and money helpers.
- * Loaded once by base.html on every page. Single source of truth for the
- * functions that used to be copy-pasted across clients.html/sales.html/
- * sale.html/searchbar.html (see management.html for the merged list view).
+/* app-common.js — shared browser download, popup, and money mask helpers.
+ * Loaded once by base.html on every page.
  */
 (function(){
   'use strict';
-
-  function __desktopApi(){
-    try{
-      return (window.pywebview && window.pywebview.api)
-          || (window.ssm && window.ssm.api)
-          || (window.electronAPI && window.electronAPI.api)
-          || null;
-    }catch(_){ return null; }
-  }
 
   function __download(url, filename){
     const a=document.createElement('a');
@@ -26,36 +15,7 @@
   }
 
   async function __saveFromUrl(url, filename){
-    const api = __desktopApi();
-    const suggested = filename || 'export.csv';
-    const ext = (suggested.split('.').pop() || '').toLowerCase();
-
-    // Electron (ssm/electronAPI bridge): "Salvar como..." + download
-    if(api && typeof api.save_as_from_url === 'function'){
-      const rr = await api.save_as_from_url(url, suggested);
-      if(rr === true) return true;
-      if(rr && rr.ok){
-        if(ext === 'csv' && typeof api.open_file === 'function' && rr.path){
-          try{ await api.open_file(rr.path); }catch(_){}
-        }
-        return true;
-      }
-      return false;
-    }
-
-    // PyWebView legado
-    if(api && typeof api.choose_save_path === 'function' && typeof api.download_pdf_to === 'function'){
-      const p = await api.choose_save_path(suggested);
-      if(!p) return false;
-      const rr = await api.download_pdf_to(url, p);
-      if(ext === 'csv' && typeof api.open_file === 'function'){
-        try{ await api.open_file(p); }catch(_){}
-      }
-      return !!rr || true;
-    }
-
-    // Browser fallback
-    __download(url, suggested);
+    __download(url, filename || 'export.csv');
     return true;
   }
 
@@ -387,7 +347,6 @@
     autoGrowAll(document);
   }
 
-  window.__desktopApi = __desktopApi;
   window.__download = __download;
   window.__saveFromUrl = __saveFromUrl;
   window.getContentCenterX = getContentCenterX;
@@ -416,11 +375,6 @@
   window.autoGrowTextarea = autoGrowTextarea;
   window.autoGrowAll = autoGrowAll;
 
-  // ✅ Nenhum elemento do app é feito pra ser arrastado (não há
-  // draggable="true" em lugar nenhum) — o único motivo de um "dragstart"
-  // disparar é o comportamento nativo do Chromium em links/imagens, que
-  // mostra pro usuário a URL real do backend local (http://127.0.0.1:<porta>/…).
-  // Bloqueado globalmente aqui; a regra -webkit-user-drag em base.html já
-  // cobre a/img, isto é só reforço pra qualquer outro elemento.
+  // Prevent accidental browser native drag ghost on links and images.
   document.addEventListener('dragstart', function(e){ e.preventDefault(); });
 })();

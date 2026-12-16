@@ -1,0 +1,1422 @@
+# German translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-14 14:30-0300\n"
+"PO-Revision-Date: 2026-12-14 11:01-0300\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.17.0\n"
+
+#: C:/ssm/mailer.py:131
+msgid "Hello"
+msgstr "Hallo"
+
+#: C:/ssm/mailer.py:133
+msgid "Use the verification code below to sign in to your account:"
+msgstr "Verwenden Sie den folgenden Bestätigungscode, um sich in Ihrem Konto anzumelden:"
+
+#: C:/ssm/mailer.py:134
+msgid "This code expires in 15 minutes. If you did not try to sign in, you can safely ignore this email."
+msgstr ""
+"Dieser Code läuft in 15 Minuten ab. Wenn Sie nicht versucht haben, sich anzumelden, können Sie diese E-Mail "
+"ignorieren."
+
+#: C:/ssm/mailer.py:136
+msgid "Use the verification code below to complete your registration:"
+msgstr "Verwende den folgenden Bestätigungscode, um deine Registrierung abzuschließen:"
+
+#: C:/ssm/mailer.py:137
+msgid "This code expires in 15 minutes. If you did not request this, you can safely ignore this email."
+msgstr "Dieser Code läuft in 15 Minuten ab. Falls du dies nicht angefordert hast, kannst du diese E-Mail ignorieren."
+
+#: C:/ssm/mailer.py:161 C:/ssm/server.py:721 C:/ssm/server.py:891
+msgid "Email delivery is not configured yet."
+msgstr "Der E-Mail-Versand ist noch nicht konfiguriert."
+
+#: C:/ssm/server.py:476
+msgid "Database not configured."
+msgstr "Datenbank nicht konfiguriert."
+
+#: C:/ssm/server.py:480
+msgid "Authentication required."
+msgstr "Authentifizierung erforderlich."
+
+#: C:/ssm/server.py:711 C:/ssm/server.py:877 C:/ssm/viewables/login.html:334
+msgid "Database not configured yet."
+msgstr "Datenbank noch nicht konfiguriert."
+
+#: C:/ssm/server.py:713 C:/ssm/server.py:879
+msgid "Please complete the human verification."
+msgstr "Bitte schließe die menschliche Überprüfung ab."
+
+#: C:/ssm/server.py:715 C:/ssm/server.py:745
+msgid "Invalid email or password."
+msgstr "Ungültige E-Mail-Adresse oder Passwort."
+
+#: C:/ssm/server.py:740 C:/ssm/server.py:854 C:/ssm/server.py:911 C:/ssm/server.py:1017
+msgid "Failed to send verification email."
+msgstr "Bestätigungs-E-Mail konnte nicht gesendet werden."
+
+#: C:/ssm/server.py:777 C:/ssm/server.py:946
+msgid "A new verification code has been sent to your email."
+msgstr "Ein neuer Bestätigungscode wurde an deine E-Mail gesendet."
+
+#: C:/ssm/server.py:779 C:/ssm/server.py:948
+msgid "Please wait a few seconds before requesting a new code."
+msgstr "Bitte warte ein paar Sekunden, bevor du einen neuen Code anforderst."
+
+#: C:/ssm/server.py:785 C:/ssm/server.py:954
+msgid "Verification code expired. Please request a new code."
+msgstr "Code abgelaufen. Bitte fordere einen neuen Code an."
+
+#: C:/ssm/server.py:787 C:/ssm/server.py:956
+msgid "Too many invalid attempts. Please request a new code."
+msgstr "Zu viele ungültige Versuche. Bitte fordere einen neuen Code an."
+
+#: C:/ssm/server.py:790 C:/ssm/server.py:959
+msgid "Invalid verification code."
+msgstr "Ungültiger Bestätigungscode."
+
+#: C:/ssm/server.py:881
+msgid "Please enter a valid email address."
+msgstr "Bitte gib eine gültige E-Mail-Adresse ein."
+
+#: C:/ssm/server.py:883
+msgid "Password must be at least 6 characters."
+msgstr "Das Passwort muss mindestens 6 Zeichen lang sein."
+
+#: C:/ssm/server.py:885
+msgid "Passwords do not match."
+msgstr "Die Passwörter stimmen nicht überein."
+
+#: C:/ssm/server.py:889 C:/ssm/server.py:966
+msgid "An account with this email already exists."
+msgstr "Ein Konto mit dieser E-Mail existiert bereits."
+
+#: C:/ssm/server.py:1443 C:/ssm/server.py:2279
+msgid "Light"
+msgstr "Hell"
+
+#: C:/ssm/server.py:1443 C:/ssm/server.py:2279
+msgid "Dark"
+msgstr "Dunkel"
+
+#: C:/ssm/server.py:1443 C:/ssm/server.py:2278 C:/ssm/server.py:2279
+msgid "Auto"
+msgstr "Automatisch"
+
+#: C:/ssm/server.py:2420
+msgid "No file"
+msgstr "Keine Datei hochgeladen."
+
+#: C:/ssm/server.py:2426 C:/ssm/server.py:2429
+msgid "Invalid JSON"
+msgstr "Ungültiges JSON."
+
+#: C:/ssm/server.py:2465
+msgid "Missing clients/sales"
+msgstr "Kunden-/Verkaufsdaten fehlen."
+
+#: C:/ssm/server.py:2706 C:/ssm/server.py:2796
+msgid "Name is required."
+msgstr "Name ist erforderlich."
+
+#: C:/ssm/server.py:2731
+msgid "Code must have exactly 6 digits (e.g., 012345)."
+msgstr "Der Code muss genau 6 Ziffern haben (z. B. 012345)."
+
+#: C:/ssm/server.py:2764
+msgid "Enter a valid numeric amount (e.g., 1,234.56 or 1.234,56)."
+msgstr "Gib einen gültigen Betrag ein (z. B. 1.234,56)."
+
+#: C:/ssm/server.py:2772
+msgid "Enter a valid final amount (e.g., 1,000.00) or keep 'No Discount'."
+msgstr "Gib einen gültigen Endbetrag ein oder behalte „Kein Rabatt“."
+
+#: C:/ssm/server.py:2776
+msgid "Final amount cannot be greater than the original amount."
+msgstr "Der Endbetrag darf nicht höher als der ursprüngliche Betrag sein."
+
+#: C:/ssm/server.py:2792
+msgid "Fill the product."
+msgstr "Bitte Produkt angeben."
+
+#: C:/ssm/server.py:3205 C:/ssm/server.py:3273 C:/ssm/viewables/management.html:4872 C:/ssm/viewables/management.html:4874
+#: C:/ssm/viewables/management.html:5033 C:/ssm/viewables/management.html:5037
+msgid "Failed to save."
+msgstr "Speichern fehlgeschlagen."
+
+#: C:/ssm/server.py:3213 C:/ssm/server.py:3934
+msgid "Sale not found."
+msgstr "Verkauf nicht gefunden."
+
+#: C:/ssm/server.py:3221
+msgid "Code must have 6 digits."
+msgstr "Der Code muss 6 Ziffern haben."
+
+#: C:/ssm/server.py:3230
+msgid "Nothing to update."
+msgstr "Nichts zu aktualisieren."
+
+#: C:/ssm/server.py:3266
+msgid "Client not found."
+msgstr "Kunde nicht gefunden."
+
+#: C:/ssm/server.py:3316 C:/ssm/server.py:3977
+msgid "No selection."
+msgstr "Keine Auswahl."
+
+#: C:/ssm/server.py:3328
+msgid "No matching clients."
+msgstr "Keine passenden Kunden."
+
+#: C:/ssm/server.py:3345 C:/ssm/server.py:3441 C:/ssm/server.py:3543
+msgid "Identification"
+msgstr "Kennung"
+
+#: C:/ssm/server.py:3346 C:/ssm/server.py:3442 C:/ssm/server.py:3544
+msgid "Date/Hour"
+msgstr "Datum/Uhrzeit"
+
+#: C:/ssm/server.py:3347 C:/ssm/server.py:3443 C:/ssm/server.py:3545 C:/ssm/viewables/businesspopup.html:174
+#: C:/ssm/viewables/login.html:347 C:/ssm/viewables/management.html:948 C:/ssm/viewables/management.html:3679
+#: C:/ssm/viewables/management.html:3720 C:/ssm/viewables/management.html:3851 C:/ssm/viewables/management.html:3852
+#: C:/ssm/viewables/welcome.html:454
+msgid "Name"
+msgstr "Name"
+
+#: C:/ssm/server.py:3348 C:/ssm/server.py:3546 C:/ssm/viewables/management.html:953 C:/ssm/viewables/management.html:3683
+#: C:/ssm/viewables/management.html:3724 C:/ssm/viewables/management.html:3859 C:/ssm/viewables/management.html:3860
+msgid "Contact"
+msgstr "Kontakt"
+
+#: C:/ssm/server.py:3349 C:/ssm/server.py:3547 C:/ssm/viewables/businesspopup.html:184 C:/ssm/viewables/management.html:958
+#: C:/ssm/viewables/management.html:3687 C:/ssm/viewables/management.html:3728 C:/ssm/viewables/management.html:3855
+#: C:/ssm/viewables/management.html:3856 C:/ssm/viewables/welcome.html:464
+msgid "Address"
+msgstr "Adresse"
+
+#: C:/ssm/server.py:3350 C:/ssm/server.py:3445 C:/ssm/server.py:3550 C:/ssm/viewables/management.html:885
+#: C:/ssm/viewables/management.html:963 C:/ssm/viewables/management.html:3671 C:/ssm/viewables/management.html:3711
+#: C:/ssm/viewables/management.html:3732 C:/ssm/viewables/management.html:3812 C:/ssm/viewables/management.html:3813
+#: C:/ssm/viewables/management.html:3863 C:/ssm/viewables/management.html:3864
+msgid "Description"
+msgstr "Beschreibung"
+
+#: C:/ssm/server.py:3351 C:/ssm/viewables/base.html:7 C:/ssm/viewables/base.html:1122 C:/ssm/viewables/base.html:1213
+#: C:/ssm/viewables/management.html:2 C:/ssm/viewables/management.html:3321 C:/ssm/viewables/management.html:3328
+#: C:/ssm/viewables/management.html:3695 C:/ssm/viewables/management.html:3736
+msgid "Sales"
+msgstr "Verkäufe"
+
+#: C:/ssm/server.py:3370
+msgid "clients_spreadsheet.csv"
+msgstr "kunden_tabelle.csv"
+
+#: C:/ssm/server.py:3444 C:/ssm/server.py:3549 C:/ssm/viewables/management.html:852 C:/ssm/viewables/management.html:3659
+#: C:/ssm/viewables/management.html:3703 C:/ssm/viewables/management.html:3784 C:/ssm/viewables/management.html:3786
+msgid "Product"
+msgstr "Produkt"
+
+#: C:/ssm/server.py:3446 C:/ssm/server.py:3551
+msgid "Value"
+msgstr "Betrag"
+
+#: C:/ssm/server.py:3447 C:/ssm/server.py:3552 C:/ssm/viewables/management.html:875 C:/ssm/viewables/management.html:1003
+#: C:/ssm/viewables/management.html:3801 C:/ssm/viewables/management.html:3827
+msgid "Discount"
+msgstr "Rabatt"
+
+#: C:/ssm/server.py:3448 C:/ssm/server.py:3553 C:/ssm/viewables/management.html:1009 C:/ssm/viewables/management.html:3832
+msgid "Final Value"
+msgstr "Endbetrag"
+
+#: C:/ssm/server.py:3492
+msgid "sales_spreadsheet.csv"
+msgstr "verkaeufe_tabelle.csv"
+
+#: C:/ssm/server.py:3548 C:/ssm/viewables/management.html:964 C:/ssm/viewables/management.html:3691
+msgid "Client notes"
+msgstr "Kundennotizen"
+
+#: C:/ssm/server.py:3639 C:/ssm/server.py:4004
+msgid "server_receipt"
+msgstr "beleg"
+
+#: C:/ssm/server.py:3641 C:/ssm/server.py:4006
+msgid "receipt"
+msgstr "beleg"
+
+#: C:/ssm/server.py:3854 C:/ssm/viewables/management.html:3606
+msgid "CLIENT"
+msgstr "KUNDE"
+
+#: C:/ssm/server.py:3858 C:/ssm/viewables/management.html:3607 C:/ssm/viewables/management.html:4587
+msgid "CODE"
+msgstr "CODE"
+
+#: C:/ssm/server.py:3860 C:/ssm/viewables/management.html:3608 C:/ssm/viewables/management.html:4587
+msgid "NAME"
+msgstr "NAME"
+
+#: C:/ssm/server.py:3865 C:/ssm/viewables/management.html:3609
+msgid "SALE"
+msgstr "VERKAUF"
+
+#: C:/ssm/server.py:3869 C:/ssm/viewables/management.html:3610 C:/ssm/viewables/management.html:4587
+msgid "PRODUCT"
+msgstr "PRODUKT"
+
+#: C:/ssm/server.py:3871 C:/ssm/viewables/management.html:3611 C:/ssm/viewables/management.html:4587
+msgid "DESCRIPTION"
+msgstr "BESCHREIBUNG"
+
+#: C:/ssm/server.py:3894 C:/ssm/server.py:3905 C:/ssm/viewables/management.html:3612 C:/ssm/viewables/management.html:4587
+msgid "PRICE"
+msgstr "PREIS"
+
+#: C:/ssm/server.py:3918
+msgid "Date"
+msgstr "Datum"
+
+#: C:/ssm/server.py:3999
+msgid "No matching sales."
+msgstr "Keine passenden Verkäufe."
+
+#: C:/ssm/viewables/base.html:6 C:/ssm/viewables/base.html:1132 C:/ssm/viewables/base.html:1221
+#: C:/ssm/viewables/management.html:2 C:/ssm/viewables/management.html:3320 C:/ssm/viewables/management.html:3327
+msgid "Clients"
+msgstr "Kunden"
+
+#: C:/ssm/viewables/base.html:8 C:/ssm/viewables/base.html:16 C:/ssm/viewables/base.html:1111
+#: C:/ssm/viewables/base.html:1204 C:/ssm/viewables/management.html:2 C:/ssm/viewables/management.html:3409
+#: C:/ssm/viewables/management.html:3414 C:/ssm/viewables/management.html:3426 C:/ssm/viewables/management.html:3431
+#: C:/ssm/viewables/management.html:3537 C:/ssm/viewables/management.html:3648
+msgid "All"
+msgstr "Alle"
+
+#: C:/ssm/viewables/base.html:9 C:/ssm/viewables/base.html:1144 C:/ssm/viewables/base.html:1231
+#: C:/ssm/viewables/management.html:2
+msgid "New Sale"
+msgstr "Neuer Verkauf"
+
+#: C:/ssm/viewables/base.html:10 C:/ssm/viewables/base.html:1181 C:/ssm/viewables/settings.html:2
+#: C:/ssm/viewables/settingspopup.html:74
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: C:/ssm/viewables/base.html:11 C:/ssm/viewables/base.html:1148 C:/ssm/viewables/base.html:1150
+#: C:/ssm/viewables/base.html:1165 C:/ssm/viewables/business.html:3 C:/ssm/viewables/businesspopup.html:116
+#: C:/ssm/viewables/welcome.html:339
+msgid "Business"
+msgstr "Geschäft"
+
+#: C:/ssm/viewables/base.html:12 C:/ssm/viewables/login.html:2 C:/ssm/viewables/login.html:326
+#: C:/ssm/viewables/login.html:416
+msgid "Sign In"
+msgstr "Anmelden"
+
+#: C:/ssm/viewables/base.html:13 C:/ssm/viewables/login.html:2 C:/ssm/viewables/login.html:328
+msgid "Create Account"
+msgstr "Konto erstellen"
+
+#: C:/ssm/viewables/base.html:14 C:/ssm/viewables/verify_email.html:3
+msgid "Verify Email"
+msgstr "E-Mail bestätigen"
+
+#: C:/ssm/viewables/base.html:15 C:/ssm/viewables/verify_email.html:3
+msgid "Verify Sign In"
+msgstr "Anmeldung bestätigen"
+
+#: C:/ssm/viewables/base.html:1092
+msgid "Toggle menu"
+msgstr "Menü umschalten"
+
+#: C:/ssm/viewables/base.html:1173 C:/ssm/viewables/settingspopup.html:154
+msgid "Sign Out"
+msgstr "Abmelden"
+
+#: C:/ssm/viewables/base.html:1196 C:/ssm/viewables/management.html:3618 C:/ssm/viewables/management.html:3620
+msgid "Navigation"
+msgstr "Navigation"
+
+#: C:/ssm/viewables/base.html:1246 C:/ssm/viewables/management.html:3470 C:/ssm/viewables/management.html:3496
+#: C:/ssm/viewables/management.html:3517
+msgid "(Blank)"
+msgstr "(Leer)"
+
+#: C:/ssm/viewables/businesspopup.html:111 C:/ssm/viewables/management.html:916 C:/ssm/viewables/management.html:921
+#: C:/ssm/viewables/management.html:998 C:/ssm/viewables/management.html:3561 C:/ssm/viewables/management.html:3643
+#: C:/ssm/viewables/management.html:3766 C:/ssm/viewables/management.html:3822 C:/ssm/viewables/settingspopup.html:69
+#: C:/ssm/viewables/verify_email.html:255 C:/ssm/viewables/welcome.html:480
+msgid "Back"
+msgstr "Zurück"
+
+#: C:/ssm/viewables/businesspopup.html:117 C:/ssm/viewables/management.html:923 C:/ssm/viewables/management.html:1004
+#: C:/ssm/viewables/management.html:3567 C:/ssm/viewables/management.html:3649 C:/ssm/viewables/management.html:3772
+#: C:/ssm/viewables/management.html:3828 C:/ssm/viewables/settingspopup.html:75
+msgid "Close"
+msgstr "Schließen"
+
+#: C:/ssm/viewables/businesspopup.html:129 C:/ssm/viewables/businesspopup.html:134 C:/ssm/viewables/welcome.html:415
+#: C:/ssm/viewables/welcome.html:420
+msgid "Logo"
+msgstr "Logo"
+
+#: C:/ssm/viewables/businesspopup.html:145 C:/ssm/viewables/businesspopup.html:151 C:/ssm/viewables/management.html:3585
+#: C:/ssm/viewables/management.html:3590 C:/ssm/viewables/welcome.html:431 C:/ssm/viewables/welcome.html:436
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: C:/ssm/viewables/businesspopup.html:154 C:/ssm/viewables/management.html:3592 C:/ssm/viewables/welcome.html:439
+msgid "Remove image"
+msgstr "Bild entfernen"
+
+#: C:/ssm/viewables/businesspopup.html:160 C:/ssm/viewables/management.html:878 C:/ssm/viewables/management.html:3597
+#: C:/ssm/viewables/management.html:3804 C:/ssm/viewables/welcome.html:444
+msgid "Remove"
+msgstr "Entfernen"
+
+#: C:/ssm/viewables/businesspopup.html:175 C:/ssm/viewables/welcome.html:455
+msgid "ACME Co."
+msgstr "Beispiel GmbH"
+
+#: C:/ssm/viewables/businesspopup.html:179 C:/ssm/viewables/welcome.html:459
+msgid "Phone"
+msgstr "Telefon"
+
+#: C:/ssm/viewables/businesspopup.html:180 C:/ssm/viewables/welcome.html:460
+msgid "(00) 0000-0000"
+msgstr "(00) 0000-0000"
+
+#: C:/ssm/viewables/businesspopup.html:185 C:/ssm/viewables/welcome.html:465
+msgid "123 Main St"
+msgstr "Hauptstraße 123"
+
+#: C:/ssm/viewables/businesspopup.html:189 C:/ssm/viewables/welcome.html:469
+msgid "Tax ID"
+msgstr "Steuer-ID"
+
+#: C:/ssm/viewables/businesspopup.html:190 C:/ssm/viewables/welcome.html:470
+msgid "000000000"
+msgstr "000000000"
+
+#: C:/ssm/viewables/businesspopup.html:195 C:/ssm/viewables/businesspopup.html:199 C:/ssm/viewables/management.html:3875
+#: C:/ssm/viewables/management.html:3879 C:/ssm/viewables/management.html:3882 C:/ssm/viewables/management.html:3886
+msgid "Save"
+msgstr "Speichern"
+
+#: C:/ssm/viewables/login.html:303 C:/ssm/viewables/settingspopup.html:85 C:/ssm/viewables/verify_email.html:217
+#: C:/ssm/viewables/welcome.html:377
+msgid "Language"
+msgstr "Sprache"
+
+#: C:/ssm/viewables/login.html:316
+msgid "Create your account to sync your sales and clients."
+msgstr "Erstelle dein Konto, um Verkäufe und Kunden zu synchronisieren."
+
+#: C:/ssm/viewables/login.html:318
+msgid "Sign in to access your sales, clients and receipts."
+msgstr "Melde dich an, um auf Verkäufe, Kunden und Belege zuzugreifen."
+
+#: C:/ssm/viewables/login.html:324 C:/ssm/viewables/settingspopup.html:151
+msgid "Account"
+msgstr "Konto"
+
+#: C:/ssm/viewables/login.html:335
+msgid "Connect a PostgreSQL database (DATABASE_URL) in Vercel Storage to enable accounts and cloud sync."
+msgstr "Verbinde eine PostgreSQL-Datenbank (DATABASE_URL) in Vercel Storage, um Konten und Cloud-Sync zu aktivieren."
+
+#: C:/ssm/viewables/login.html:348
+msgid "Your name or business"
+msgstr "Dein Name oder Geschäft"
+
+#: C:/ssm/viewables/login.html:351 C:/ssm/viewables/login.html:389
+msgid "Email"
+msgstr "E-Mail"
+
+#: C:/ssm/viewables/login.html:352 C:/ssm/viewables/login.html:390
+msgid "you@example.com"
+msgstr "sie@beispiel.de"
+
+#: C:/ssm/viewables/login.html:355 C:/ssm/viewables/login.html:393
+msgid "Password"
+msgstr "Passwort"
+
+#: C:/ssm/viewables/login.html:359
+msgid "Confirm Password"
+msgstr "Passwort bestätigen"
+
+#: C:/ssm/viewables/login.html:365 C:/ssm/viewables/login.html:377 C:/ssm/viewables/login.html:399
+#: C:/ssm/viewables/login.html:411
+msgid "I am not a robot"
+msgstr "Ich bin kein Roboter"
+
+#: C:/ssm/viewables/login.html:366 C:/ssm/viewables/login.html:400
+msgid "Verifying…"
+msgstr "Wird überprüft…"
+
+#: C:/ssm/viewables/login.html:367 C:/ssm/viewables/login.html:401
+msgid "Verified"
+msgstr "Bestätigt"
+
+#: C:/ssm/viewables/login.html:368 C:/ssm/viewables/login.html:402
+msgid "Verification failed. Try again."
+msgstr "Überprüfung fehlgeschlagen. Bitte erneut versuchen."
+
+#: C:/ssm/viewables/login.html:382
+msgid "Continue"
+msgstr "Weiter"
+
+#: C:/ssm/viewables/management.html:847 C:/ssm/viewables/management.html:3648 C:/ssm/viewables/management.html:3700
+msgid "Sale"
+msgstr "Verkauf"
+
+#: C:/ssm/viewables/management.html:854
+msgid "Product or service"
+msgstr "Produkt oder Dienstleistung"
+
+#: C:/ssm/viewables/management.html:859 C:/ssm/viewables/management.html:3667 C:/ssm/viewables/management.html:3707
+#: C:/ssm/viewables/management.html:3791
+msgid "Amount"
+msgstr "Betrag"
+
+#: C:/ssm/viewables/management.html:877 C:/ssm/viewables/management.html:1017 C:/ssm/viewables/management.html:1021
+#: C:/ssm/viewables/management.html:3803 C:/ssm/viewables/management.html:3837 C:/ssm/viewables/management.html:3841
+msgid "Change"
+msgstr "Ändern"
+
+#: C:/ssm/viewables/management.html:886
+msgid "Details"
+msgstr "Details"
+
+#: C:/ssm/viewables/management.html:900 C:/ssm/viewables/management.html:905
+msgid "Sell"
+msgstr "Verkaufen"
+
+#: C:/ssm/viewables/management.html:922 C:/ssm/viewables/management.html:1362 C:/ssm/viewables/management.html:1375
+#: C:/ssm/viewables/management.html:3648 C:/ssm/viewables/management.html:3663 C:/ssm/viewables/management.html:3676
+msgid "Client"
+msgstr "Kunde"
+
+#: C:/ssm/viewables/management.html:926 C:/ssm/viewables/management.html:934 C:/ssm/viewables/management.html:2414
+#: C:/ssm/viewables/management.html:2423
+msgid "Search"
+msgstr "Suchen"
+
+#: C:/ssm/viewables/management.html:941
+msgid "No clients"
+msgstr "Keine Kunden"
+
+#: C:/ssm/viewables/management.html:949
+msgid "Client name"
+msgstr "Kundenname"
+
+#: C:/ssm/viewables/management.html:954
+msgid "Phone or email"
+msgstr "Telefon oder E-Mail"
+
+#: C:/ssm/viewables/management.html:959
+msgid "Street & number"
+msgstr "Straße & Hausnummer"
+
+#: C:/ssm/viewables/management.html:968 C:/ssm/viewables/management.html:973
+msgid "Register client"
+msgstr "Kunde anlegen"
+
+#: C:/ssm/viewables/management.html:1223
+msgid "New client"
+msgstr "Neuer Kunde"
+
+#: C:/ssm/viewables/management.html:1224
+msgid "Tap to add"
+msgstr "Zum Hinzufügen tippen"
+
+#: C:/ssm/viewables/management.html:2427 C:/ssm/viewables/management.html:2434
+msgid "Actions"
+msgstr "Aktionen"
+
+#: C:/ssm/viewables/management.html:2435
+msgid "Export spreadsheet"
+msgstr "Tabelle exportieren"
+
+#: C:/ssm/viewables/management.html:2440 C:/ssm/viewables/management.html:2484 C:/ssm/viewables/settingspopup.html:165
+msgid "Export"
+msgstr "Exportieren"
+
+#: C:/ssm/viewables/management.html:2444
+msgid "Print receipt"
+msgstr "Beleg drucken"
+
+#: C:/ssm/viewables/management.html:2450 C:/ssm/viewables/management.html:2515
+msgid "Print"
+msgstr "Drucken"
+
+#: C:/ssm/viewables/management.html:2454 C:/ssm/viewables/management.html:2462 C:/ssm/viewables/management.html:2537
+msgid "Delete"
+msgstr "Löschen"
+
+#: C:/ssm/viewables/management.html:2465 C:/ssm/viewables/management.html:2470 C:/ssm/viewables/management.html:2567
+#: C:/ssm/viewables/management.html:3771
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: C:/ssm/viewables/management.html:2485 C:/ssm/viewables/management.html:3246 C:/ssm/viewables/management.html:3299
+msgid "Select items to export."
+msgstr "Elemente zum Exportieren auswählen."
+
+#: C:/ssm/viewables/management.html:2489 C:/ssm/viewables/management.html:2542
+msgid "Selected count"
+msgstr "Ausgewählt"
+
+#: C:/ssm/viewables/management.html:2490 C:/ssm/viewables/management.html:2491 C:/ssm/viewables/management.html:2543
+#: C:/ssm/viewables/management.html:2544
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: C:/ssm/viewables/management.html:2494 C:/ssm/viewables/management.html:2519 C:/ssm/viewables/management.html:2547
+#: C:/ssm/viewables/management.html:2571 C:/ssm/viewables/management.html:3539 C:/ssm/viewables/settingspopup.html:201
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: C:/ssm/viewables/management.html:2500 C:/ssm/viewables/management.html:2553 C:/ssm/viewables/management.html:3545
+#: C:/ssm/viewables/settingspopup.html:202
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: C:/ssm/viewables/management.html:2516 C:/ssm/viewables/management.html:3300
+msgid "Select a sale to print."
+msgstr "Verkauf zum Drucken auswählen."
+
+#: C:/ssm/viewables/management.html:2538 C:/ssm/viewables/management.html:3247 C:/ssm/viewables/management.html:3298
+msgid "Select items to delete."
+msgstr "Elemente zum Löschen auswählen."
+
+#: C:/ssm/viewables/management.html:2568 C:/ssm/viewables/management.html:3297
+msgid "Select an item in the list to edit."
+msgstr "Element in der Liste zum Bearbeiten auswählen."
+
+#: C:/ssm/viewables/management.html:3315 C:/ssm/viewables/management.html:3322
+msgid "Gross"
+msgstr "Brutto"
+
+#: C:/ssm/viewables/management.html:3316 C:/ssm/viewables/management.html:3323
+msgid "Final"
+msgstr "Endbetrag"
+
+#: C:/ssm/viewables/management.html:3342 C:/ssm/viewables/management.html:3383
+msgid "Order"
+msgstr "Sortierung"
+
+#: C:/ssm/viewables/management.html:3342 C:/ssm/viewables/management.html:3347 C:/ssm/viewables/management.html:3386
+#: C:/ssm/viewables/management.html:3392
+msgid "Ascending"
+msgstr "Aufsteigend"
+
+#: C:/ssm/viewables/management.html:3342 C:/ssm/viewables/management.html:3352 C:/ssm/viewables/management.html:3394
+#: C:/ssm/viewables/management.html:3400
+msgid "Descending"
+msgstr "Absteigend"
+
+#: C:/ssm/viewables/management.html:3373
+msgid "Filters"
+msgstr "Filter"
+
+#: C:/ssm/viewables/management.html:3406
+msgid "Month"
+msgstr "Monat"
+
+#: C:/ssm/viewables/management.html:3423
+msgid "Year"
+msgstr "Jahr"
+
+#: C:/ssm/viewables/management.html:3456 C:/ssm/viewables/management.html:3478 C:/ssm/viewables/management.html:4197
+msgid "No sales yet"
+msgstr "Noch keine Verkäufe"
+
+#: C:/ssm/viewables/management.html:3472 C:/ssm/viewables/management.html:3498 C:/ssm/viewables/management.html:3519
+msgid "Select"
+msgstr "Auswählen"
+
+#: C:/ssm/viewables/management.html:3504 C:/ssm/viewables/management.html:4942
+msgid "No clients yet"
+msgstr "Noch keine Kunden"
+
+#: C:/ssm/viewables/management.html:3529
+msgid "Back to top"
+msgstr "Nach oben"
+
+#: C:/ssm/viewables/management.html:3566
+msgid "Receipt"
+msgstr "Beleg"
+
+#: C:/ssm/viewables/management.html:3599
+msgid "Receipt image"
+msgstr "Belegbild"
+
+#: C:/ssm/viewables/management.html:3602
+msgid "STORE NAME (e.g., Example Optics)"
+msgstr "GESCHÄFTSNAME (z. B. Beispiel Optik)"
+
+#: C:/ssm/viewables/management.html:3603
+msgid "PHONE: (00) 0000-0000"
+msgstr "TELEFON: (00) 0000-0000"
+
+#: C:/ssm/viewables/management.html:3604
+msgid "ADDRESS (e.g., Example St, 123)"
+msgstr "ADRESSE (z. B. Beispielstr. 123)"
+
+#: C:/ssm/viewables/management.html:3605
+msgid "TAX ID: 00.000.000/0000-00"
+msgstr "STEUER-ID: 00.000.000/0000-00"
+
+#: C:/ssm/viewables/management.html:3626 C:/ssm/viewables/management.html:3632
+msgid "Generate PDF"
+msgstr "PDF erstellen"
+
+#: C:/ssm/viewables/management.html:3744
+msgid "Code"
+msgstr "Code"
+
+#: C:/ssm/viewables/management.html:3745
+msgid "Date/Time"
+msgstr "Datum/Uhrzeit"
+
+#: C:/ssm/viewables/management.html:4153 C:/ssm/viewables/management.html:4157
+msgid "Failed to delete."
+msgstr "Löschen fehlgeschlagen."
+
+#: C:/ssm/viewables/management.html:4173 C:/ssm/viewables/management.html:4177
+msgid "Failed to generate spreadsheet."
+msgstr "Tabelle konnte nicht erstellt werden."
+
+#: C:/ssm/viewables/management.html:4576
+msgid "TAX ID"
+msgstr "STEUER-ID"
+
+#: C:/ssm/viewables/management.html:4895
+msgid "Could not generate the PDF."
+msgstr "PDF konnte nicht erstellt werden."
+
+#: C:/ssm/viewables/management.html:4901
+msgid "Failed to save the PDF."
+msgstr "PDF konnte nicht gespeichert werden."
+
+#: C:/ssm/viewables/management.html:4906
+msgid "Failed to generate the PDF."
+msgstr "PDF konnte nicht erstellt werden."
+
+#: C:/ssm/viewables/settingspopup.html:82
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: C:/ssm/viewables/settingspopup.html:97 C:/ssm/viewables/welcome.html:387
+msgid "Theme"
+msgstr "Design"
+
+#: C:/ssm/viewables/settingspopup.html:126
+msgid "Directories"
+msgstr "Verzeichnisse"
+
+#: C:/ssm/viewables/settingspopup.html:129
+msgid "Data directory"
+msgstr "Datenverzeichnis"
+
+#: C:/ssm/viewables/settingspopup.html:132 C:/ssm/viewables/settingspopup.html:141 C:/ssm/viewables/welcome.html:404
+msgid "Open"
+msgstr "Öffnen"
+
+#: C:/ssm/viewables/settingspopup.html:133 C:/ssm/viewables/settingspopup.html:142 C:/ssm/viewables/welcome.html:405
+msgid "Choose…"
+msgstr "Auswählen…"
+
+#: C:/ssm/viewables/settingspopup.html:138 C:/ssm/viewables/welcome.html:399
+msgid "Explorer directory"
+msgstr "Explorer-Verzeichnis"
+
+#: C:/ssm/viewables/settingspopup.html:161
+msgid "Data"
+msgstr "Daten"
+
+#: C:/ssm/viewables/settingspopup.html:169
+msgid "Import"
+msgstr "Importieren"
+
+#: C:/ssm/viewables/settingspopup.html:174
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: C:/ssm/viewables/settingspopup.html:194
+msgid "Reset all data"
+msgstr "Alle Daten zurücksetzen"
+
+#: C:/ssm/viewables/settingspopup.html:198
+msgid "Deletes all sales, clients and business data and restarts the initial setup. This cannot be undone."
+msgstr ""
+"Löscht alle Verkäufe, Kunden und Geschäftsdaten und startet die Ersteinrichtung neu. Dies kann nicht rückgängig "
+"gemacht werden."
+
+#: C:/ssm/viewables/settingspopup.html:350 C:/ssm/viewables/settingspopup.html:389 C:/ssm/viewables/settingspopup.html:425
+#: C:/ssm/viewables/settingspopup.html:434 C:/ssm/viewables/settingspopup.html:439 C:/ssm/viewables/settingspopup.html:550
+#: C:/ssm/viewables/settingspopup.html:600
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: C:/ssm/viewables/settingspopup.html:375 C:/ssm/viewables/settingspopup.html:529 C:/ssm/viewables/settingspopup.html:583
+#: C:/ssm/viewables/settingspopup.html:698
+msgid "Saving…"
+msgstr "Speichert…"
+
+#: C:/ssm/viewables/settingspopup.html:441 C:/ssm/viewables/settingspopup.html:534 C:/ssm/viewables/settingspopup.html:554
+#: C:/ssm/viewables/settingspopup.html:565 C:/ssm/viewables/settingspopup.html:595 C:/ssm/viewables/settingspopup.html:605
+#: C:/ssm/viewables/settingspopup.html:702 C:/ssm/viewables/settingspopup.html:708
+msgid "Failed to save"
+msgstr "Speichern fehlgeschlagen"
+
+#: C:/ssm/viewables/settingspopup.html:475 C:/ssm/viewables/welcome.html:971
+msgid "Enter a valid directory."
+msgstr "Gültiges Verzeichnis eingeben."
+
+#: C:/ssm/viewables/settingspopup.html:480 C:/ssm/viewables/welcome.html:973
+msgid "Could not open in Explorer."
+msgstr "Konnte nicht im Explorer geöffnet werden."
+
+#: C:/ssm/viewables/settingspopup.html:482
+msgid "Explorer integration is unavailable outside the desktop app."
+msgstr "Explorer-Integration ist außerhalb der Desktop-App nicht verfügbar."
+
+#: C:/ssm/viewables/settingspopup.html:484
+msgid "Error opening the directory."
+msgstr "Fehler beim Öffnen des Verzeichnisses."
+
+#: C:/ssm/viewables/settingspopup.html:492 C:/ssm/viewables/welcome.html:986
+msgid "Folder selection is only available in the desktop app."
+msgstr "Ordnerauswahl ist nur in der Desktop-App verfügbar."
+
+#: C:/ssm/viewables/settingspopup.html:513
+msgid "Error choosing the directory."
+msgstr "Fehler beim Auswählen des Verzeichnisses."
+
+#: C:/ssm/viewables/settingspopup.html:560
+msgid "Downloading…"
+msgstr "Wird heruntergeladen…"
+
+#: C:/ssm/viewables/verify_email.html:226
+msgid "Verify your sign in"
+msgstr "Bestätigen Sie Ihre Anmeldung"
+
+#: C:/ssm/viewables/verify_email.html:226
+msgid "Verify your email"
+msgstr "Bestätige deine E-Mail"
+
+#: C:/ssm/viewables/verify_email.html:228
+msgid "Enter the 6-digit code sent to"
+msgstr "Gib den 6-stelligen Code ein, der gesendet wurde an"
+
+#: C:/ssm/viewables/verify_email.html:243
+msgid "Verification code"
+msgstr "Bestätigungscode"
+
+#: C:/ssm/viewables/verify_email.html:248
+msgid "Confirm & Sign In"
+msgstr "Bestätigen & anmelden"
+
+#: C:/ssm/viewables/verify_email.html:248
+msgid "Confirm & Finish"
+msgstr "Bestätigen & abschließen"
+
+#: C:/ssm/viewables/verify_email.html:253
+msgid "Resend code"
+msgstr "Code erneut senden"
+
+#: C:/ssm/viewables/welcome.html:2 C:/ssm/viewables/welcome.html:326
+msgid "Welcome"
+msgstr "Willkommen"
+
+#: C:/ssm/viewables/welcome.html:327
+msgid "Set up your management to get started."
+msgstr "Richte deine Verwaltung ein, um loszulegen."
+
+#: C:/ssm/viewables/welcome.html:331
+msgid "Setup steps"
+msgstr "Einrichtungsschritte"
+
+#: C:/ssm/viewables/welcome.html:333
+msgid "Introduction"
+msgstr "Einführung"
+
+#: C:/ssm/viewables/welcome.html:336
+msgid "Preferences"
+msgstr "Einstellungen"
+
+#: C:/ssm/viewables/welcome.html:369
+msgid ""
+"Keeps clients and sales in one place, with quick search, JSON import/export, and 58 mm PDF receipts that carry your "
+"business name and logo."
+msgstr ""
+"Hält Kunden und Verkäufe an einem Ort — mit Schnellsuche, JSON-Import/-Export und 58-mm-PDF-Belegen mit deinem "
+"Geschäftsnamen und Logo."
+
+#: C:/ssm/viewables/welcome.html:401
+msgid "Choose a folder…"
+msgstr "Ordner auswählen…"
+
+#: C:/ssm/viewables/welcome.html:481
+msgid "Skip"
+msgstr "Überspringen"
+
+#: C:/ssm/viewables/welcome.html:484
+msgid "Next"
+msgstr "Weiter"
+
+#: C:/ssm/viewables/welcome.html:485
+msgid "Finish"
+msgstr "Fertigstellen"
+
+msgid "Spreadsheet"
+msgstr "Tabelle"
+
+msgid "Export CSV"
+msgstr "CSV exportieren"
+
+msgid "Columns"
+msgstr "Spalten"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "row"
+msgstr "Zeile"
+
+msgid "rows"
+msgstr "Zeilen"
+
+msgid "column"
+msgstr "Spalte"
+
+msgid "columns"
+msgstr "Spalten"
+
+msgid "Total"
+msgstr "Gesamt"
+
+msgid "Loading preview..."
+msgstr "Vorschau wird geladen..."
+
+msgid "Failed to load preview."
+msgstr "Vorschau konnte nicht geladen werden."
+
+msgid "Philosophy"
+msgstr "Philosophie"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "Features"
+msgstr "Funktionen"
+
+msgid "Open App"
+msgstr "App öffnen"
+
+msgid "Open-Source · Web & Mobile"
+msgstr "Open-Source · Web & Mobil"
+
+msgid ""
+"A fast, clutter-free workspace to register sales, organize clients, print thermal receipts, and export spreadsheets —"
+" designed for real everyday shops."
+msgstr ""
+"Ein schneller, aufgeräumter Arbeitsbereich zum Erfassen von Verkäufen, Verwalten von Kunden, Drucken von Bon-Belegen "
+"und Exportieren von Tabellen — für echte Geschäfte im Alltag."
+
+msgid "Get Started"
+msgstr "Jetzt starten"
+
+msgid "View on GitHub"
+msgstr "Auf GitHub ansehen"
+
+msgid "Simulated Store Demo (Oak & Grain Goods)"
+msgstr "Simulierter Laden (Oak & Grain Goods)"
+
+msgid "Animated preview of Simple Sales Management grouped clients and sales view"
+msgstr "Animierte Vorschau der gruppierten Kunden- und Verkaufsansicht von Simple Sales Management"
+
+msgid "Built for clarity, not complexity"
+msgstr "Gemacht für Klarheit, nicht Komplexität"
+
+msgid ""
+"Most retail tools drown small businesses in complicated menus. Simple Sales Management focuses strictly on what "
+"matters at the counter: speed, readability, and complete control of your records."
+msgstr ""
+"Die meisten Tools überfordern kleine Geschäfte mit verschachtelten Menüs. Simple Sales Management konzentriert sich "
+"auf das Wesentliche am Tresen: Tempo, Übersicht und volle Kontrolle."
+
+msgid "Frictionless daily workflow"
+msgstr "Reibungsloser Alltag"
+
+msgid "Log a new sale, apply a discount, and link a customer in seconds — whether on a desktop counter or your phone."
+msgstr "Erfassen Sie einen Verkauf, wenden Sie Rabatte an und verknüpfen Sie Kunden in Sekunden — am Desktop oder Smartphone."
+
+msgid "Your data, always portable"
+msgstr "Ihre Daten, jederzeit portabel"
+
+msgid ""
+"No lock-in. Preview and export clean UTF-8 CSV spreadsheets for Excel or Sheets, and generate 58mm thermal PDF "
+"receipts anytime."
+msgstr ""
+"Kein Lock-in. Prüfen und exportieren Sie saubere UTF-8-CSV-Tabellen für Excel oder Sheets und erstellen Sie jederzeit"
+" 58mm-PDF-Belege."
+
+msgid "Open-source & secure by default"
+msgstr "Open-Source & sicher ab Werk"
+
+msgid ""
+"Transparent codebase backed by PostgreSQL cloud sync, open-source ALTCHA CAPTCHA, and 6-digit email verification on "
+"every sign-in."
+msgstr ""
+"Transparenter Quellcode mit PostgreSQL-Cloud-Sync, Open-Source-ALTCHA-CAPTCHA und 6-stelliger E-Mail-Verifizierung "
+"bei jeder Anmeldung."
+
+msgid "Live Preview"
+msgstr "Live-Vorschau"
+
+msgid "See it in action"
+msgstr "In Aktion erleben"
+
+msgid ""
+"Recorded directly from a simulated neighborhood retail store so you can feel how responsive and intuitive every "
+"screen is."
+msgstr ""
+"Direkt aus einem simulierten Ladengeschäft aufgezeichnet, damit Sie sehen, wie schnell und intuitiv jede Ansicht "
+"reagiert."
+
+msgid "Fast checkout with smart discounts"
+msgstr "Schnelle Erfassung mit smarten Rabatten"
+
+msgid ""
+"Registering a sale takes just a few keystrokes: cent-by-cent money entry, inline discount preview showing the struck-"
+"through original price, and an instant client picker."
+msgstr ""
+"Ein Verkauf ist in Sekunden erfasst: Cent-genaue Betragseingabe, direkte Rabattvorschau mit durchgestrichenem "
+"Originalpreis und sofortige Kundenauswahl."
+
+msgid "Smart decimal input prevents typing mistakes at checkout"
+msgstr "Clevere Dezimaleingabe verhindert Tippfehler beim Kassieren"
+
+msgid "Apply, change, or remove discounts before finalizing"
+msgstr "Rabatte vor dem Abschluss anwenden, ändern oder entfernen"
+
+msgid "Pick a returning customer or register a new one on the spot"
+msgstr "Stammkunden auswählen oder direkt einen neuen anlegen"
+
+msgid "New Sale — Discount & Client Picker"
+msgstr "Neuer Verkauf — Rabatt & Kundenauswahl"
+
+msgid "Animated preview of creating a new sale with discount and selecting a client"
+msgstr "Animierte Vorschau eines neuen Verkaufs mit Rabatt und Kundenauswahl"
+
+msgid "Receipts & interactive spreadsheet preview"
+msgstr "Belege & interaktive Tabellenvorschau"
+
+msgid ""
+"Customize 58mm thermal PDF receipts with your store logo and contact header, or inspect your data inside a live "
+"spreadsheet preview before downloading CSV."
+msgstr ""
+"Gestalten Sie 58mm-PDF-Belege mit eigenem Logo oder prüfen Sie Ihre Daten in der interaktiven Tabellenvorschau vor "
+"dem CSV-Download."
+
+msgid "Editable receipt header with logo upload and 58mm PDF export"
+msgstr "Bearbeitbarer Belegkopf mit Logo-Upload und 58mm-PDF-Export"
+
+msgid "Toggle spreadsheet columns and customize the file name live"
+msgstr "Tabellenspalten umschalten und Dateinamen live anpassen"
+
+msgid "UTF-8 CSV ready for Excel, Google Sheets, and LibreOffice"
+msgstr "UTF-8-CSV bereit für Excel, Google Sheets und LibreOffice"
+
+msgid "Receipt PDF & Spreadsheet Preview"
+msgstr "PDF-Beleg & Tabellenvorschau"
+
+msgid "Animated preview of Receipt PDF preview and interactive CSV Spreadsheet preview"
+msgstr "Animierte Vorschau von PDF-Beleg und interaktiver CSV-Tabellenvorschau"
+
+msgid "Everything a small business needs"
+msgstr "Alles, was ein kleines Geschäft braucht"
+
+msgid "Desktop & Mobile-First UI"
+msgstr "Desktop- & Mobile-First-UI"
+
+msgid "Full sidebar workspace on desktop and a native-like floating bottom dock with full-page views on smartphones."
+msgstr "Volle Seitenleiste am Desktop und eine schwebende App-Leiste mit Vollbildansichten auf dem Smartphone."
+
+msgid "Multi-Language & Themes"
+msgstr "Mehrsprachig & Designs"
+
+msgid ""
+"Automatically adapts to your system language (English, Portuguese, Spanish, French, German, Italian) with Light, "
+"Dark, and Auto themes."
+msgstr ""
+"Passt sich automatisch der Systemsprache an (Englisch, Portugiesisch, Spanisch, Französisch, Deutsch, Italienisch) "
+"mit Hell-, Dunkel- und Auto-Design."
+
+msgid "Cloud Sync & Portable Backup"
+msgstr "Cloud-Sync & Portables Backup"
+
+msgid ""
+"Powered by PostgreSQL in the cloud with one-click JSON/CSV import and export so your history is always under your "
+"control."
+msgstr "Angetrieben von PostgreSQL in der Cloud mit JSON/CSV-Import und -Export für volle Kontrolle über Ihre Daten."
+
+msgid "Created by"
+msgstr "Erstellt von"
+
+msgid "Explore the open-source code, follow updates, or inspect other projects directly on GitHub."
+msgstr "Entdecken Sie den Open-Source-Code, verfolgen Sie Updates oder sehen Sie sich weitere Projekte auf GitHub an."
+
+msgid "Project Repository"
+msgstr "Projekt-Repository"
+
+msgid "Simulated Store"
+msgstr "Simulierter Laden"
+
+msgid "No lock-in. Preview and export spreadsheets ready for Excel or Google Sheets, and print 58mm receipts anytime."
+msgstr "Kein Lock-in. Prüfen und exportieren Sie Tabellen für Excel oder Google Sheets und drucken Sie jederzeit 58mm-Belege."
+
+msgid ""
+"Transparent open-source project with cloud sync, human verification, and a 6-digit security code sent to your email "
+"on every sign-in."
+msgstr ""
+"Transparentes Open-Source-Projekt mit Cloud-Synchronisierung, menschlicher Prüfung und 6-stelligem Sicherheitscode "
+"per E-Mail bei jeder Anmeldung."
+
+msgid ""
+"Customize 58mm thermal PDF receipts with your store logo and contact header, or inspect your data inside a live "
+"spreadsheet preview before downloading."
+msgstr ""
+"Gestalten Sie 58mm-PDF-Belege mit eigenem Logo oder prüfen Sie Ihre Daten in der interaktiven Tabellenvorschau vor "
+"dem Download."
+
+msgid "Spreadsheets ready for Excel, Google Sheets, and LibreOffice"
+msgstr "Tabellen bereit für Excel, Google Sheets und LibreOffice"
+
+msgid "Elegant, modern design"
+msgstr "Elegantes, modernes Design"
+
+msgid "A clean, comfortable look that adapts effortlessly to computers and phones — easy to read and pleasant to use all day."
+msgstr ""
+"Ein aufgeräumtes, angenehmes Erscheinungsbild, das sich nahtlos an Computer und Smartphones anpasst — leicht lesbar "
+"für den ganzen Tag."
+
+msgid "Your language, your style"
+msgstr "Ihre Sprache, Ihr Stil"
+
+msgid ""
+"Automatically adapts to your device language (English, Portuguese, Spanish, French, German, Italian) with Light and "
+"Dark themes."
+msgstr ""
+"Passt sich automatisch der Gerätesprache an (Englisch, Portugiesisch, Spanisch, Französisch, Deutsch, Italienisch) "
+"mit hellem und dunklem Design."
+
+msgid "Synced in the cloud, always yours"
+msgstr "In der Cloud synchronisiert, immer Ihres"
+
+msgid "Access your records from anywhere with automatic cloud sync and simple import and export whenever you need a backup."
+msgstr ""
+"Greifen Sie von überall auf Ihre Einträge zu — mit automatischer Cloud-Synchronisierung und einfachem Import und "
+"Export für Backups."
+
+msgid "Why SSM"
+msgstr "Warum SSM"
+
+msgid "Open Source"
+msgstr "Open Source"
+
+msgid "Keep track of sales and clients, print receipts, and export spreadsheets from your computer or phone."
+msgstr "Erfassen Sie Verkäufe und Kunden, drucken Sie Belege und exportieren Sie Tabellen am Computer oder Smartphone."
+
+msgid "Made for the counter"
+msgstr "Für den Alltag gemacht"
+
+msgid ""
+"Managing a small shop should not require a complicated system. SSM keeps only the tools you actually use every day, "
+"organized in a clean screen."
+msgstr ""
+"Ein kleines Geschäft zu führen sollte kein kompliziertes System erfordern. SSM bündelt genau die Werkzeuge für jeden "
+"Tag auf einer übersichtlichen Oberfläche."
+
+msgid "Quick to use"
+msgstr "Schnell bedienbar"
+
+msgid "Record a sale, add a discount, and link the client in seconds. Works the same way on desktop or mobile."
+msgstr ""
+"Erfassen Sie einen Verkauf, geben Sie einen Rabatt ein und verknüpfen Sie den Kunden in Sekunden. Funktioniert am "
+"Desktop genauso gut wie mobil."
+
+msgid "Easy exports and receipts"
+msgstr "Einfache Belege und Tabellen"
+
+msgid ""
+"Download your records as spreadsheets for Excel or Google Sheets whenever you want, or print 58mm receipts with your "
+"store logo."
+msgstr ""
+"Laden Sie Ihre Einträge jederzeit als Tabelle für Excel oder Google Sheets herunter oder drucken Sie 58mm-Belege mit "
+"Ihrem Logo."
+
+msgid "Safe and open source"
+msgstr "Sicher und offen"
+
+msgid ""
+"The source code is public on GitHub. Accounts stay synced in the cloud and protected with a login code sent to your "
+"email."
+msgstr ""
+"Der Quellcode ist öffentlich auf GitHub. Ihr Konto bleibt in der Cloud synchronisiert und ist bei jedem Login durch "
+"einen E-Mail-Code geschützt."
+
+msgid "How it works"
+msgstr "So funktioniert es"
+
+msgid "Short recordings from a simulated store showing the main flows."
+msgstr "Kurze Aufnahmen aus einem simulierten Laden zeigen die wichtigsten Abläufe."
+
+msgid "New sale with discounts"
+msgstr "Neuer Verkauf mit Rabatt"
+
+msgid ""
+"Type the amount digit by digit, set a discount if needed, and pick an existing client or register a new one right "
+"away."
+msgstr ""
+"Geben Sie den Betrag Ziffer für Ziffer ein, legen Sie bei Bedarf einen Rabatt fest und wählen Sie einen Kunden aus "
+"oder legen Sie direkt einen neuen an."
+
+msgid "See the original price next to the discounted total"
+msgstr "Sehen Sie den ursprünglichen Preis direkt neben dem rabattierten Betrag"
+
+msgid "Search existing clients or add new ones without leaving the screen"
+msgstr "Bestehende Kunden suchen oder neue anlegen, ohne die Ansicht zu verlassen"
+
+msgid "Receipts and spreadsheets"
+msgstr "Belege und Tabellen"
+
+msgid ""
+"Edit your store header on the receipt before saving the PDF, or open the spreadsheet preview to pick which columns to"
+" include."
+msgstr ""
+"Bearbeiten Sie den Kopf Ihres Belegs vor dem Speichern als PDF oder wählen Sie in der Tabellenvorschau genau die "
+"gewünschten Spalten aus."
+
+msgid "58mm PDF receipts with your logo and business details"
+msgstr "58mm-PDF-Belege mit Ihrem Logo und Ihren Geschäftsdaten"
+
+msgid "Rename the file and hide columns you do not need before downloading"
+msgstr "Dateinamen anpassen und unnötige Spalten vor dem Download ausblenden"
+
+msgid "Receipts and Spreadsheets"
+msgstr "Belege und Tabellen"
+
+msgid "Built for everyday use"
+msgstr "Für den täglichen Einsatz"
+
+msgid "Clean, modern design"
+msgstr "Elegantes, modernes Design"
+
+msgid "Comfortable to read on any screen size, with light and dark modes that follow your device."
+msgstr "Angenehm lesbar auf jeder Bildschirmgröße, mit hellem und dunklem Modus passend zu Ihrem Gerät."
+
+msgid "Multiple languages"
+msgstr "Mehrere Sprachen"
+
+msgid "Detects your device language automatically. Available in English, Portuguese, Spanish, French, German, and Italian."
+msgstr ""
+"Erkennt die Sprache Ihres Geräts automatisch. Verfügbar auf Englisch, Portugiesisch, Spanisch, Französisch, Deutsch "
+"und Italienisch."
+
+msgid "Cloud sync and backup"
+msgstr "Cloud und Backup"
+
+msgid "Your sales and clients stay updated across devices, with simple backup import and export whenever you need."
+msgstr "Ihre Verkäufe und Kunden bleiben auf allen Geräten aktuell, inklusive einfachem Backup-Import und -Export."
+
+msgid "Made by"
+msgstr "Erstellt von"
+
+msgid "Check out the source code, follow new updates, or see other projects on GitHub."
+msgstr "Sehen Sie sich den Quellcode an, verfolgen Sie Updates oder entdecken Sie weitere Projekte auf GitHub."
+
+msgid "Open Repository"
+msgstr "Repository öffnen"
+
+msgid "Export XLSX"
+msgstr "XLSX exportieren"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Reload"
+msgstr "Neu laden"
+
+msgid "Too many attempts. Please wait a moment and try again."
+msgstr "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut."
+
+msgid "Session expired. Please reload the page and try again."
+msgstr "Sitzung abgelaufen. Bitte lade die Seite neu und versuche es erneut."
+
+msgid "AI"
+msgstr "KI"
+
+msgid "AI Assistant"
+msgstr "KI-Assistent"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Voice: On"
+msgstr "Stimme: Ein"
+
+msgid "Voice: Off"
+msgstr "Stimme: Aus"
+
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+msgid "Set Groq Key"
+msgstr "Groq-Schlüssel festlegen"
+
+msgid "New Chat"
+msgstr "Neuer Chat"
+
+msgid "Stop Voice"
+msgstr "Stimme stoppen"
+
+msgid "Ask or edit your SSM data"
+msgstr "SSM-Daten abfragen oder bearbeiten"
+
+msgid "Listening (Whisper 16kHz)..."
+msgstr "Höre zu (Whisper 16kHz)..."
+
+msgid "Transcribing..."
+msgstr "Transkribiere..."
+
+msgid "Speaking (Piper Neural)..."
+msgstr "Spreche (Piper Neural)..."
+
+msgid "Speaking..."
+msgstr "Spreche..."
+
+msgid "Loading Piper neural voice"
+msgstr "Lade Piper-Stimme"
+
+msgid "Listen"
+msgstr "Anhören"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "cached"
+msgstr "im Cache"
+
+msgid "Summary loaded"
+msgstr "Zusammenfassung geladen"
+
+msgid "Groq API key not configured."
+msgstr "Groq-API-Schlüssel nicht konfiguriert."
+
+msgid "Voice active — speak anytime..."
+msgstr "Sprache aktiv — sprich jederzeit..."
+
+msgid "Listening to you (auto-sends on silence)..."
+msgstr "Höre zu (sendet bei Stille automatisch)..."
+
+msgid "AI responding — speak anytime to interrupt"
+msgstr "KI antwortet — sprich zum Unterbrechen"
+
+msgid "Send now"
+msgstr "Jetzt senden"
+
+msgid "End Voice"
+msgstr "Sprache beenden"
+
+msgid "Conversations"
+msgstr "Unterhaltungen"
+
+msgid "No saved conversations yet."
+msgstr "Noch keine gespeicherten Unterhaltungen."
+
+msgid "Listening..."
+msgstr "Höre zu..."
+
+msgid "Download"
+msgstr "Herunterladen"
+
+msgid "Here is the table you requested."
+msgstr "Hier ist die angeforderte Tabelle."
+
+msgid "code"
+msgstr "Code"
+
+#~ msgid "Clients & Sales"
+#~ msgstr "Kunden & Verkäufe"
+
+#~ msgid "PostgreSQL connected"
+#~ msgstr "PostgreSQL verbunden"
+
+#~ msgid "PostgreSQL pending"
+#~ msgstr "PostgreSQL ausstehend"
+
+#~ msgid "Import / Export JSON supported"
+#~ msgstr "JSON-Import/-Export unterstützt"
+
+#~ msgid "Light"
+#~ msgstr "Hell"
+
+#~ msgid "Dark"
+#~ msgstr "Dunkel"
+
+#~ msgid "Auto"
+#~ msgstr "Automatisch"
+
+#~ msgid "SSM"
+#~ msgstr "SSM"
+
+#~ msgid "Sales & Clients"
+#~ msgstr "Verkäufe & Kunden"
+
+#~ msgid "Simple Sales Management"
+#~ msgstr "Einfache Verkaufsverwaltung"
+
+
+msgid "Ask or speak..."
+msgstr "Frag oder sprich..."
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Ask questions about your sales, check rankings, or update clients and records by text or voice, right inside the app."
+msgstr "Stellen Sie Fragen zu Ihren Verkäufen, prüfen Sie Ranglisten oder bearbeiten Sie Kunden und Einträge per Text oder Sprache."
+
+msgid "Talk by voice or type, with live answers based on your real data"
+msgstr "Per Sprache oder Text fragen und Antworten direkt aus Ihren echten Daten erhalten"
+
+msgid "View rankings and lists as ready-to-download spreadsheets"
+msgstr "Ranglisten und Auswertungen als fertige Tabellen zum Herunterladen ansehen"
+
+msgid "Create, edit, or delete sales and clients directly from the chat"
+msgstr "Verkäufe und Kunden direkt im Chat anlegen, bearbeiten oder löschen"
