@@ -5204,6 +5204,9 @@ def api_ai_chat():
             tool_executor=_exec_ai_tool,
             on_model_selected=_on_model_selected,
         ):
+            if evt_name == "ping":
+                yield ": keepalive\n\n"
+                continue
             yield f"event: {evt_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
     resp = Response(_generate(), mimetype="text/event-stream")
