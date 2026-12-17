@@ -42,7 +42,12 @@ jobs:
               assert c.get('/').status_code == 200
               assert c.get('/home').status_code == 200
               assert c.get('/login').status_code == 200
-              assert c.get('/app-common.js').status_code == 200
+              assert c.get('/register').status_code == 200
+              assert c.get('/health').status_code == 200
+              assert c.get('/assets/app-common.js').status_code == 200
+              assert c.get('/assets/altcha-widget.js').status_code == 200
+              assert c.get('/admin').status_code == 302
+              assert c.get('/api/admin/overview').status_code in (401, 503)
           print('Flask SaaS route smoke test passed')
           "
 
