@@ -834,7 +834,7 @@ body.main-chrome .app{
 <div class="adm-modal-bg" id="deleteModal" hidden>
   <div class="adm-modal" role="dialog" aria-modal="true">
     <div class="adm-modal-head">
-      <span>{{ _('Delete Account') }}</span>
+      <span id="deleteModalTitle">{{ _('Delete Account') }}</span>
       <button type="button" class="adm-btn sm" id="btnDelClose">&times;</button>
     </div>
     <div class="adm-modal-body">
@@ -875,6 +875,7 @@ body.main-chrome .app{
     "expired": _("Expired"),
     "active": _("Active"),
     "deleteConfirm": _("Permanently delete account {email} and all of its sales, clients, and AI history?"),
+    "deleteAccountTitle": _("Delete Account"),
     "saved": _("Account updated."),
     "deleted": _("Account deleted."),
     "adminAdded": _("Admin authorized."),
@@ -917,11 +918,12 @@ body.main-chrome .app{
     pollTimer: null,
     editUserId: null,
     deleteUserId: null,
+    deleteApiTarget: null,
     cmdHistory: [],
     cmdIdx: -1
   };
 
-  var KNOWN_CMDS = ["help", "status", "health", "users", "user ", "admins", "admin add ", "admin remove ", "block ", "unblock ", "passwd ", "delete ", "apis", "apis add groq ", "apis add resend ", "apis test", "apis cooldown clear", "logs ", "logs clear", "pending", "ratelimits clear", "clear"];
+  var KNOWN_CMDS = ["help", "status", "health", "users", "user ", "admins", "admin add ", "admin remove ", "block ", "unblock ", "passwd ", "delete ", "apis", "apis add groq ", "apis add resend ", "apis remove ", "apis test", "apis cooldown clear", "logs ", "logs clear", "pending", "ratelimits clear", "clear"];
 
   function qs(sel, root){ return (root || document).querySelector(sel); }
   function qsa(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -1253,10 +1255,8 @@ body.main-chrome .app{
 
       var actions = ''
         + '<button type="button" class="adm-btn sm" data-api-act="test" ' + dataAttrs + '>' + esc(I18N.test) + '</button>'
-        + '<button type="button" class="adm-btn sm" data-api-act="toggle" ' + dataAttrs + '>' + esc(k.enabled ? I18N.pause : I18N.enable) + '</button>';
-      if(k.source === "db"){
-        actions += '<button type="button" class="adm-btn sm danger" data-api-act="delete" ' + dataAttrs + ' data-masked="' + esc(k.masked) + '">' + esc(I18N.delete) + '</button>';
-      }
+        + '<button type="button" class="adm-btn sm" data-api-act="toggle" ' + dataAttrs + '>' + esc(k.enabled ? I18N.pause : I18N.enable) + '</button>'
+        + '<button type="button" class="adm-btn sm danger" data-api-act="delete" ' + dataAttrs + ' data-masked="' + esc(k.masked) + '">' + esc(I18N.remove) + '</button>';
 
       return '<div class="adm-row' + (!k.enabled ? ' blocked' : '') + '">'
         + '<div class="adm-user-main">'
@@ -1395,11 +1395,11 @@ body.main-chrome .app{
       loadApis();
     }else if(act === "delete"){
       var masked = btn.getAttribute("data-masked") || "";
-      if(!window.confirm(I18N.deleteApiConfirm.replace("{masked}", masked))) return;
-      var rd = await api("/api/admin/apis/delete", { method: "POST", body: JSON.stringify({ id: Number(dbid) }) });
-      if(!rd.ok){ showToast(rd.error || "Error", true); return; }
-      showToast(I18N.apiDeleted);
-      loadApis();
+      state.deleteUserId = null;
+      state.deleteApiTarget = src === "env" ? { source: "env", key_id: kid } : { source: "db", id: Number(dbid) };
+      qs("#deleteModalTitle").textContent = I18N.remove;
+      qs("#deleteModalText").textContent = I18N.deleteApiConfirm.replace("{masked}", masked);
+      qs("#deleteModal").hidden = false;
     }else if(act === "test"){
       var orig = btn.textContent;
       btn.disabled = true;
@@ -1495,7 +1495,9 @@ body.main-chrome .app{
       qs("#editModal").hidden = false;
       setTimeout(function(){ qs("#editName").focus(); }, 30);
     }else if(act === "delete"){
+      state.deleteApiTarget = null;
       state.deleteUserId = uid;
+      qs("#deleteModalTitle").textContent = I18N.deleteAccountTitle;
       qs("#deleteModalText").textContent = I18N.deleteConfirm.replace("{email}", user.email);
       qs("#deleteModal").hidden = false;
     }
@@ -1523,11 +1525,22 @@ body.main-chrome .app{
   });
 
   /* Delete Modal */
-  function closeDel(){ qs("#deleteModal").hidden = true; state.deleteUserId = null; }
+  function closeDel(){ qs("#deleteModal").hidden = true; state.deleteUserId = null; state.deleteApiTarget = null; }
   qs("#btnDelClose").addEventListener("click", closeDel);
   qs("#btnDelCancel").addEventListener("click", closeDel);
   qs("#deleteModal").addEventListener("click", function(e){ if(e.target === this) closeDel(); });
   qs("#btnDelConfirm").addEventListener("click", async function(){
+    if(state.deleteApiTarget){
+      var rd = await api("/api/admin/apis/delete", {
+        method: "POST",
+        body: JSON.stringify(state.deleteApiTarget)
+      });
+      if(!rd.ok){ showToast(rd.error || "Error", true); return; }
+      closeDel();
+      showToast(I18N.apiDeleted);
+      loadApis();
+      return;
+    }
     if(!state.deleteUserId) return;
     var data = await api("/api/admin/users/" + state.deleteUserId + "/delete", { method: "POST" });
     if(!data.ok){ showToast(data.error || "Error", true); return; }

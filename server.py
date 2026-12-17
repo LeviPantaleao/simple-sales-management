@@ -4601,7 +4601,13 @@ def receipt_batch():
 # --------------------------------------------------------------------------------------
 # AI Assistant (Desktop-first — Groq Cloud + Prompt Caching + Read/Write Data Tools + Whisper STT)
 # --------------------------------------------------------------------------------------
-_API_POOL_CACHE: dict[str, Any] = {"ts": 0.0, "rows": [], "disabled_env": set(), "default_model": ""}
+_API_POOL_CACHE: dict[str, Any] = {
+    "ts": 0.0,
+    "rows": [],
+    "disabled_env": set(),
+    "removed_env": set(),
+    "default_model": "",
+}
 _API_POOL_CACHE_TTL = 15.0
 
 
@@ -4624,6 +4630,7 @@ def _load_api_pool_state(force: bool = False) -> dict[str, Any]:
         return _API_POOL_CACHE
     rows: list[dict] = []
     disabled_env: set[str] = set()
+    removed_env: set[str] = set()
     default_model = ""
     if _use_postgres():
         try:
@@ -4637,6 +4644,12 @@ def _load_api_pool_state(force: bool = False) -> dict[str, Any]:
         except Exception:
             disabled_env = set()
         try:
+            raw_rem = _pg.get_system_config("removed_env_key_hashes", [])
+            if isinstance(raw_rem, list):
+                removed_env = {str(x).strip() for x in raw_rem if str(x).strip()}
+        except Exception:
+            removed_env = set()
+        try:
             raw_mod = _pg.get_system_config("default_groq_model", "")
             if isinstance(raw_mod, dict):
                 default_model = str(raw_mod.get("model") or "").strip()
@@ -4647,6 +4660,7 @@ def _load_api_pool_state(force: bool = False) -> dict[str, Any]:
     _API_POOL_CACHE["ts"] = now
     _API_POOL_CACHE["rows"] = rows
     _API_POOL_CACHE["disabled_env"] = disabled_env
+    _API_POOL_CACHE["removed_env"] = removed_env
     _API_POOL_CACHE["default_model"] = default_model
     return _API_POOL_CACHE
 
@@ -4663,7 +4677,8 @@ def _resolve_effective_resend_key() -> str:
         if r.get("provider") == "resend" and r.get("enabled") and r.get("api_key"):
             return str(r["api_key"]).strip()
     env_key = (os.environ.get("RESEND_API_KEY") or "").strip()
-    if env_key and _ai._key_id(env_key) in (st_pool.get("disabled_env") or set()):
+    blocked_env = (st_pool.get("disabled_env") or set()) | (st_pool.get("removed_env") or set())
+    if env_key and _ai._key_id(env_key) in blocked_env:
         return ""
     return env_key
 
@@ -4682,12 +4697,12 @@ def _get_effective_groq_keys() -> tuple[list[str], bool, str]:
         for r in (st_pool.get("rows") or [])
         if r.get("provider") == "groq" and r.get("enabled") and r.get("api_key")
     ]
-    disabled_env = st_pool.get("disabled_env") or set()
+    blocked_env = (st_pool.get("disabled_env") or set()) | (st_pool.get("removed_env") or set())
     raw_env_keys = _ai.parse_groq_api_keys(
         os.environ.get("GROQ_API_KEY") or "",
         os.environ.get("GROQ_API_KEYS") or "",
     )
-    env_keys = [k for k in raw_env_keys if _ai._key_id(k) not in disabled_env]
+    env_keys = [k for k in raw_env_keys if _ai._key_id(k) not in blocked_env]
     pool = _ai.parse_groq_api_keys(user_key, db_keys, env_keys)
     return pool, bool((db_keys or env_keys) and not user_key), masked
 
@@ -6131,6 +6146,7 @@ def _execute_admin_command(raw_cmd: str) -> dict:
                 "  delete <email|id> --confirm       Permanently delete a non-root account",
                 "  apis                              List Groq & Resend API keys and status",
                 "  apis add <groq|resend> <key>      Add a managed API key",
+                "  apis remove <id|key_id|masked>    Remove a DB or Env API key",
                 "  apis test                         Test all active Groq API keys live",
                 "  apis cooldown clear               Reset Groq in-memory cooldowns",
                 "  logs [limit] [level|category]     Print recent system logs",
@@ -6203,6 +6219,27 @@ def _execute_admin_command(raw_cmd: str) -> dict:
                 return {"ok": False, "lines": [f"Key already exists for {prov}: {_mask_api_key(raw_k)}"], "refresh_users": False}
             _audit_log("ADMIN", "admin", f"Added {prov} API key {_mask_api_key(raw_k)} via terminal", actor=actor)
             return {"ok": True, "lines": [f"Added {prov} key #{row['id']}: {_mask_api_key(raw_k)}"], "refresh_users": False, "refresh_apis": True}
+        if sub in ("remove", "rm", "delete"):
+            if not _use_postgres():
+                return {"ok": False, "lines": ["Command requires PostgreSQL cloud database."], "refresh_users": False}
+            if len(args) < 2:
+                return {"ok": False, "lines": ["usage: apis remove <id|key_id|masked>"], "refresh_users": False}
+            needle = args[1].strip().lower().lstrip("#")
+            entries = _admin_collect_api_entries()
+            hit = None
+            for e in entries:
+                if (e["id"] is not None and str(e["id"]) == needle) or e["key_id"].lower() == needle or needle in e["masked"].lower():
+                    hit = e
+                    break
+            if not hit:
+                return {"ok": False, "lines": [f"API key not found: {args[1]}"], "refresh_users": False}
+            if hit["source"] == "env":
+                _admin_remove_env_key_hash(hit["key_id"])
+            else:
+                _pg.delete_managed_api_key(int(hit["id"]))
+            _invalidate_api_cache()
+            _audit_log("ADMIN", "admin", f"Removed {hit['provider']} API key {hit['masked']} via terminal", actor=actor)
+            return {"ok": True, "lines": [f"Removed {hit['provider']} key ({hit['source']}): {hit['masked']}"], "refresh_users": False, "refresh_apis": True}
         if sub == "test":
             entries = [e for e in _admin_collect_api_entries("groq", include_raw=True) if e["enabled"]]
             if not entries:
@@ -6396,11 +6433,34 @@ def api_admin_terminal():
 _SUPPORTED_API_PROVIDERS = ("groq", "resend")
 
 
+def _admin_remove_env_key_hash(kid: str) -> None:
+    raw_rem = _pg.get_system_config("removed_env_key_hashes", [])
+    rem_set = {str(x).strip() for x in (raw_rem if isinstance(raw_rem, list) else []) if str(x).strip()}
+    rem_set.add(kid)
+    _pg.set_system_config("removed_env_key_hashes", sorted(rem_set))
+    raw_dis = _pg.get_system_config("disabled_env_key_hashes", [])
+    dis_set = {str(x).strip() for x in (raw_dis if isinstance(raw_dis, list) else []) if str(x).strip()}
+    if kid in dis_set:
+        dis_set.remove(kid)
+        _pg.set_system_config("disabled_env_key_hashes", sorted(dis_set))
+
+
+def _admin_unremove_env_key_hashes(kids: set[str]) -> None:
+    if not kids or not _use_postgres():
+        return
+    raw_rem = _pg.get_system_config("removed_env_key_hashes", [])
+    rem_set = {str(x).strip() for x in (raw_rem if isinstance(raw_rem, list) else []) if str(x).strip()}
+    if rem_set & kids:
+        rem_set -= kids
+        _pg.set_system_config("removed_env_key_hashes", sorted(rem_set))
+
+
 def _admin_collect_api_entries(provider_filter: str = "", *, include_raw: bool = False) -> list[dict]:
     prov_f = (provider_filter or "").strip().lower()
     st_pool = _load_api_pool_state(force=True)
     db_rows = st_pool.get("rows") or []
     disabled_env = st_pool.get("disabled_env") or set()
+    removed_env = st_pool.get("removed_env") or set()
 
     entries: list[dict] = []
     seen_hashes: set[tuple[str, str]] = set()
@@ -6441,7 +6501,7 @@ def _admin_collect_api_entries(provider_filter: str = "", *, include_raw: bool =
         )
         for idx, raw in enumerate(env_groq, start=1):
             kid = _ai._key_id(raw)
-            if ("groq", kid) in seen_hashes:
+            if kid in removed_env or ("groq", kid) in seen_hashes:
                 continue
             seen_hashes.add(("groq", kid))
             item = {
@@ -6468,7 +6528,7 @@ def _admin_collect_api_entries(provider_filter: str = "", *, include_raw: bool =
         env_resend = (os.environ.get("RESEND_API_KEY") or "").strip()
         if env_resend:
             kid = _ai._key_id(env_resend)
-            if ("resend", kid) not in seen_hashes:
+            if kid not in removed_env and ("resend", kid) not in seen_hashes:
                 seen_hashes.add(("resend", kid))
                 item = {
                     "id": None,
@@ -6544,16 +6604,19 @@ def api_admin_add_apis():
         actor = _admin_actor()
         added_cnt = 0
         skipped_cnt = 0
+        re_enabled_kids: set[str] = set()
         for idx, k in enumerate(parsed[:50], start=1):
             if len(k) < 10:
                 skipped_cnt += 1
                 continue
+            re_enabled_kids.add(_ai._key_id(k))
             item_label = label if (label and len(parsed) == 1) else (f"{label} #{idx}" if label else "")
             _row, created = _pg.add_managed_api_key(prov, k, label=item_label, added_by=actor)
             if created:
                 added_cnt += 1
             else:
                 skipped_cnt += 1
+        _admin_unremove_env_key_hashes(re_enabled_kids)
         _invalidate_api_cache()
         if added_cnt > 0:
             _audit_log("ADMIN", "admin", f"Added {added_cnt} {prov} API key(s) (skipped={skipped_cnt})", actor=actor)
@@ -6618,7 +6681,18 @@ def api_admin_delete_api():
     if not _use_postgres():
         return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
     data = request.get_json(silent=True) or {}
+    source = str(data.get("source") or "db").strip().lower()
+    actor = _admin_actor()
     try:
+        if source == "env":
+            kid = str(data.get("key_id") or "").strip()
+            if not kid:
+                return jsonify({"ok": False, "error": _t("Key not found.")}), 400
+            _admin_remove_env_key_hash(kid)
+            _invalidate_api_cache()
+            _audit_log("ADMIN", "admin", f"Removed env API key ({kid})", actor=actor)
+            return jsonify({"ok": True})
+
         key_db_id = int(data.get("id") or 0)
         deleted = _pg.delete_managed_api_key(key_db_id)
         if not deleted:
@@ -6628,7 +6702,7 @@ def api_admin_delete_api():
             "ADMIN",
             "admin",
             f"Deleted {deleted['provider']} API key {_mask_api_key(deleted['api_key'])}",
-            actor=_admin_actor(),
+            actor=actor,
         )
         return jsonify({"ok": True})
     except Exception as e:
