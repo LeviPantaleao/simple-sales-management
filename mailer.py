@@ -11,14 +11,73 @@ import json
 import os
 import smtplib
 import ssl
+import time
 import urllib.error
 import urllib.request
 from email.message import EmailMessage
 from typing import Callable
 
+_RESEND_KEY_RESOLVER: Callable[[], str] | None = None
+
+
+def set_resend_key_resolver(fn: Callable[[], str] | None) -> None:
+    global _RESEND_KEY_RESOLVER
+    _RESEND_KEY_RESOLVER = fn
+
 
 def _resend_api_key() -> str:
+    if _RESEND_KEY_RESOLVER is not None:
+        try:
+            resolved = (_RESEND_KEY_RESOLVER() or "").strip()
+            if resolved:
+                return resolved
+        except Exception:
+            pass
     return (os.environ.get("RESEND_API_KEY") or "").strip()
+
+
+def active_email_provider() -> str:
+    if _resend_api_key():
+        return "resend"
+    s = _smtp_config()
+    if s["host"] and s["user"] and s["pass"]:
+        return "smtp"
+    return "none"
+
+
+def test_resend_api_key(api_key: str, timeout: float = 6.0) -> dict:
+    """Verify a Resend API key via read-only GET /domains (sends zero emails)."""
+    key = (api_key or "").strip()
+    if not key:
+        return {"ok": False, "status": 0, "latency_ms": 0, "error": "Empty API key"}
+    t0 = time.perf_counter()
+    req = urllib.request.Request(
+        "https://api.resend.com/domains",
+        method="GET",
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "User-Agent": "SSM-Mailer/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ms = int((time.perf_counter() - t0) * 1000)
+            return {"ok": 200 <= resp.status < 300, "status": int(resp.status), "latency_ms": ms, "error": ""}
+    except urllib.error.HTTPError as e:
+        ms = int((time.perf_counter() - t0) * 1000)
+        detail = ""
+        try:
+            raw = e.read().decode("utf-8", errors="ignore")
+            obj = json.loads(raw)
+            detail = str(obj.get("message") or raw)[:180]
+        except Exception:
+            detail = str(e.reason or "")[:180]
+        # Note: Resend "sending-only" restricted keys return 401/403 on /domains with a specific message; report clearly
+        return {"ok": False, "status": int(e.code), "latency_ms": ms, "error": f"HTTP {e.code}: {detail}".strip()}
+    except Exception as e:
+        ms = int((time.perf_counter() - t0) * 1000)
+        return {"ok": False, "status": 0, "latency_ms": ms, "error": str(e)[:180]}
 
 
 def _smtp_config() -> dict:

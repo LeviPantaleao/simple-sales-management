@@ -565,6 +565,82 @@ body.main-chrome .app{
 .adm-toast.show{ opacity:1; transform:translateY(0); }
 .adm-toast.err{ border-color:color-mix(in srgb, #e56b6f 60%, var(--border)); color:#fca5a5; }
 
+/* APIs tab compact controls */
+.api-summary-bar{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  background:color-mix(in srgb, var(--bg) 35%, var(--card));
+}
+.api-summary-pills{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.api-model-wrap{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:.8rem;
+  color:var(--muted);
+}
+.api-select{
+  height:32px;
+  padding:0 10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:.82rem;
+  outline:none;
+}
+.api-select:focus{ border-color:var(--accent); }
+.api-add-bar{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.api-textarea{
+  flex:1 1 280px;
+  min-width:0;
+  min-height:34px;
+  max-height:110px;
+  padding:7px 10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.8rem;
+  line-height:1.35;
+  resize:vertical;
+  outline:none;
+}
+.api-textarea:focus{ border-color:var(--accent); }
+.api-key-code{
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.82rem;
+  color:var(--text);
+}
+.adm-badge.warn{
+  color:#e3b341;
+  border-color:color-mix(in srgb, #e3b341 45%, var(--border));
+  background:color-mix(in srgb, #e3b341 12%, transparent);
+}
+.adm-badge.info{
+  color:#58a6ff;
+  border-color:color-mix(in srgb, #58a6ff 45%, var(--border));
+  background:color-mix(in srgb, #58a6ff 12%, transparent);
+}
+
 /* Mobile layout */
 @media (max-width: 768px){
   body.main-chrome .app{
@@ -593,6 +669,10 @@ body.main-chrome .app{
       <button type="button" class="adm-tab active" data-tab="accounts" role="tab" aria-selected="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         <span>{{ _('Accounts') }}</span>
+      </button>
+      <button type="button" class="adm-tab" data-tab="apis" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+        <span>{{ _('APIs') }}</span>
       </button>
       <button type="button" class="adm-tab" data-tab="terminal" role="tab" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
@@ -641,7 +721,47 @@ body.main-chrome .app{
     </div>
   </section>
 
-  <!-- TAB 2: TERMINAL & LOGS -->
+  <!-- TAB 2: APIs -->
+  <section class="adm-panel" id="panelApis" hidden>
+    <div class="api-summary-bar">
+      <div class="api-summary-pills">
+        <span class="adm-chip"><span>Groq Cloud</span><span class="adm-chip-tag" id="apiGroqCount">-</span></span>
+        <span class="adm-chip"><span>{{ _('Email') }}</span><span class="adm-chip-tag" id="apiEmailState">-</span></span>
+      </div>
+      <div class="api-model-wrap">
+        <label for="selectDefaultModel">{{ _('Default AI model') }}</label>
+        <select class="api-select" id="selectDefaultModel"></select>
+      </div>
+    </div>
+
+    <form class="api-add-bar" id="formAddApi">
+      <select class="api-select" id="selectApiProvider" style="height:34px">
+        <option value="groq">Groq Cloud (IA)</option>
+        <option value="resend">Resend ({{ _('Email') }})</option>
+      </select>
+      <input type="text" class="adm-input" id="inputApiLabel" placeholder="{{ _('Label (optional)') }}" style="flex:0 1 160px" autocomplete="off"/>
+      <textarea class="api-textarea" id="inputApiKeys" rows="1" placeholder="{{ _('Paste one or more API keys (one per line or comma-separated)...') }}" required></textarea>
+      <button type="submit" class="adm-btn primary">{{ _('Add') }}</button>
+    </form>
+
+    <div class="adm-toolbar">
+      <div class="adm-filters" id="apiFilters">
+        <button type="button" class="adm-pill active" data-apiprov="">{{ _('All') }}</button>
+        <button type="button" class="adm-pill" data-apiprov="groq">Groq Cloud</button>
+        <button type="button" class="adm-pill" data-apiprov="resend">Resend</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <button type="button" class="adm-btn sm" id="btnTestAllApis">{{ _('Test all') }}</button>
+        <button type="button" class="adm-btn sm" id="btnClearCooldowns">{{ _('Reset cooldowns') }}</button>
+      </div>
+    </div>
+
+    <div class="adm-list" id="apisList">
+      <div class="adm-empty">{{ _('Loading API keys...') }}</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TERMINAL & LOGS -->
   <section class="adm-panel" id="panelTerminal" hidden>
     <div class="term-toolbar">
       <div class="adm-filters" id="logFilters">
@@ -667,6 +787,7 @@ body.main-chrome .app{
       <button type="button" class="term-qbtn" data-cmd="status">status</button>
       <button type="button" class="term-qbtn" data-cmd="users">users</button>
       <button type="button" class="term-qbtn" data-cmd="admins">admins</button>
+      <button type="button" class="term-qbtn" data-cmd="apis">apis</button>
       <button type="button" class="term-qbtn" data-cmd="logs 30">logs 30</button>
       <button type="button" class="term-qbtn" data-cmd="pending">pending</button>
       <button type="button" class="term-qbtn" data-cmd="help">help</button>
@@ -760,7 +881,23 @@ body.main-chrome .app{
     "adminRemoved": _("Admin removed."),
     "blockedOk": _("Account suspended."),
     "unblockedOk": _("Account reactivated."),
-    "welcomeLine": _("SSM Admin Terminal connected. Type 'help' to list commands.")
+    "welcomeLine": _("SSM Admin Terminal connected. Type 'help' to list commands."),
+    "noApis": _("No API keys configured."),
+    "dbSource": _("DB"),
+    "envSource": _("Env"),
+    "paused": _("Paused"),
+    "pause": _("Pause"),
+    "enable": _("Enable"),
+    "test": _("Test"),
+    "testing": _("Testing..."),
+    "apiAdded": _("API key(s) added."),
+    "apiExists": _("All pasted keys were already registered."),
+    "apiDeleted": _("API key removed."),
+    "apiPaused": _("API key paused."),
+    "apiEnabled": _("API key enabled."),
+    "cooldownCleared": _("Cooldowns cleared."),
+    "modelSaved": _("Default model updated."),
+    "deleteApiConfirm": _("Remove API key {masked}?")
   }|tojson }};
 
   var state = {
@@ -770,6 +907,9 @@ body.main-chrome .app{
     users: [],
     admins: [],
     pending: { registrations: [], logins: [] },
+    apiProvider: "",
+    apis: [],
+    apiSummary: null,
     logCat: "all",
     logSearch: "",
     lastLogId: 0,
@@ -781,7 +921,7 @@ body.main-chrome .app{
     cmdIdx: -1
   };
 
-  var KNOWN_CMDS = ["help", "status", "health", "users", "user ", "admins", "admin add ", "admin remove ", "block ", "unblock ", "passwd ", "delete ", "logs ", "logs clear", "pending", "ratelimits clear", "clear"];
+  var KNOWN_CMDS = ["help", "status", "health", "users", "user ", "admins", "admin add ", "admin remove ", "block ", "unblock ", "passwd ", "delete ", "apis", "apis add groq ", "apis add resend ", "apis test", "apis cooldown clear", "logs ", "logs clear", "pending", "ratelimits clear", "clear"];
 
   function qs(sel, root){ return (root || document).querySelector(sel); }
   function qsa(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -1028,11 +1168,17 @@ body.main-chrome .app{
       return;
     }
 
+    var echoMsg = clean;
+    if(clean.toLowerCase().startsWith("passwd ")){
+      echoMsg = clean.split(/\s+/).slice(0, 2).join(" ") + " ***";
+    }else if(/^apis\s+add\s+\S+\s+\S+/i.test(clean)){
+      echoMsg = clean.split(/\s+/).slice(0, 3).join(" ") + " ***";
+    }
     appendTermLine({
       ts: fmtTime(new Date().toISOString()),
       badge: "$",
       lvl: "CMD",
-      msg: clean.toLowerCase().startsWith("passwd ") ? (clean.split(/\s+/).slice(0, 2).join(" ") + " ***") : clean,
+      msg: echoMsg,
       isCmd: true,
       forceScroll: true
     });
@@ -1056,6 +1202,86 @@ body.main-chrome .app{
     if(data && data.refresh_users){
       loadAccounts();
     }
+    if(data && data.refresh_apis){
+      loadApis();
+    }
+  }
+
+  /* ===== APIs Management ===== */
+  function renderApis(){
+    var sum = state.apiSummary;
+    if(sum){
+      qs("#apiGroqCount").textContent = sum.groq_active + "/" + sum.groq_total;
+      qs("#apiEmailState").textContent = String(sum.email_provider || "none").toUpperCase();
+      var sel = qs("#selectDefaultModel");
+      if(sel && Array.isArray(sum.allowed_models)){
+        var cur = sum.default_groq_model || "";
+        sel.innerHTML = sum.allowed_models.map(function(m){
+          return '<option value="' + esc(m.id) + '"' + (m.id === cur ? ' selected' : '') + '>' + esc(m.label) + '</option>';
+        }).join("");
+      }
+    }
+
+    var list = qs("#apisList");
+    if(!list) return;
+    var rows = state.apis || [];
+    if(!rows.length){
+      list.innerHTML = '<div class="adm-empty">' + esc(I18N.noApis) + '</div>';
+      return;
+    }
+
+    list.innerHTML = rows.map(function(k){
+      var provBadge = '<span class="adm-badge ' + (k.provider === "groq" ? "admin" : "info") + '">' + esc(k.provider.toUpperCase()) + '</span>';
+      var srcBadge = '<span class="adm-badge">' + esc(k.source === "env" ? I18N.envSource : I18N.dbSource) + '</span>';
+      var stBadge = k.enabled
+        ? '<span class="adm-badge admin">' + esc(I18N.active) + '</span>'
+        : '<span class="adm-badge blocked">' + esc(I18N.paused) + '</span>';
+      var cdBadge = k.cooldown_sec > 0
+        ? '<span class="adm-badge warn">Cooldown ' + k.cooldown_sec + 's</span>'
+        : '';
+
+      var metaParts = [];
+      if(k.last_status){
+        metaParts.push('<span style="color:' + (k.last_status === "ok" ? "var(--accent)" : "#e56b6f") + '">' + esc(k.last_status.toUpperCase()) + (k.last_error ? " · " + esc(k.last_error) : "") + '</span>');
+      }
+      if(k.last_tested_at) metaParts.push('<span>' + esc(fmtDate(k.last_tested_at)) + '</span>');
+      if(k.added_by && k.source === "db") metaParts.push('<span>' + esc(k.added_by) + '</span>');
+
+      var dataAttrs = k.source === "db"
+        ? 'data-src="db" data-dbid="' + k.id + '" data-kid="' + esc(k.key_id) + '"'
+        : 'data-src="env" data-kid="' + esc(k.key_id) + '"';
+
+      var actions = ''
+        + '<button type="button" class="adm-btn sm" data-api-act="test" ' + dataAttrs + '>' + esc(I18N.test) + '</button>'
+        + '<button type="button" class="adm-btn sm" data-api-act="toggle" ' + dataAttrs + '>' + esc(k.enabled ? I18N.pause : I18N.enable) + '</button>';
+      if(k.source === "db"){
+        actions += '<button type="button" class="adm-btn sm danger" data-api-act="delete" ' + dataAttrs + ' data-masked="' + esc(k.masked) + '">' + esc(I18N.delete) + '</button>';
+      }
+
+      return '<div class="adm-row' + (!k.enabled ? ' blocked' : '') + '">'
+        + '<div class="adm-user-main">'
+        +   '<div class="adm-user-top">'
+        +     provBadge + srcBadge + stBadge + cdBadge
+        +     '<span class="adm-user-name">' + esc(k.label || k.masked) + '</span>'
+        +   '</div>'
+        +   '<div class="adm-user-sub"><span class="api-key-code">' + esc(k.masked) + '</span></div>'
+        +   (metaParts.length ? '<div class="adm-user-meta">' + metaParts.join("") + '</div>' : '')
+        + '</div>'
+        + '<div class="adm-actions">' + actions + '</div>'
+        + '</div>';
+    }).join("");
+  }
+
+  async function loadApis(){
+    var url = "/api/admin/apis" + (state.apiProvider ? ("?provider=" + encodeURIComponent(state.apiProvider)) : "");
+    var data = await api(url);
+    if(!data.ok){
+      showToast(data.error || "Error", true);
+      return;
+    }
+    state.apis = data.keys || [];
+    state.apiSummary = data.summary || null;
+    renderApis();
   }
 
   /* ===== Tab switching ===== */
@@ -1067,8 +1293,12 @@ body.main-chrome .app{
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
     qs("#panelAccounts").hidden = (tab !== "accounts");
+    qs("#panelApis").hidden = (tab !== "apis");
     qs("#panelTerminal").hidden = (tab !== "terminal");
-    if(tab === "terminal"){
+    if(tab === "apis"){
+      stopLogPolling();
+      loadApis();
+    }else if(tab === "terminal"){
       if(!qs("#termScreen").children.length) fetchLogs(true);
       startLogPolling();
       setTimeout(function(){ var ti = qs("#termInput"); if(ti) ti.focus(); }, 40);
@@ -1083,7 +1313,111 @@ body.main-chrome .app{
 
   qs("#btnRefreshAll").addEventListener("click", function(){
     loadAccounts();
+    if(state.tab === "apis") loadApis();
     if(state.tab === "terminal") fetchLogs(true);
+  });
+
+  /* APIs tab events */
+  qs("#formAddApi").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var prov = qs("#selectApiProvider").value;
+    var label = (qs("#inputApiLabel").value || "").trim();
+    var keys = (qs("#inputApiKeys").value || "").trim();
+    if(!keys) return;
+    var data = await api("/api/admin/apis", {
+      method: "POST",
+      body: JSON.stringify({ provider: prov, label: label, keys: keys })
+    });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    qs("#inputApiKeys").value = "";
+    qs("#inputApiLabel").value = "";
+    showToast(data.added > 0 ? (I18N.apiAdded + " (" + data.added + ")") : I18N.apiExists, data.added === 0);
+    loadApis();
+  });
+
+  qs("#apiFilters").addEventListener("click", function(e){
+    var pill = e.target.closest("[data-apiprov]");
+    if(!pill) return;
+    state.apiProvider = pill.getAttribute("data-apiprov");
+    qsa("#apiFilters .adm-pill").forEach(function(p){ p.classList.toggle("active", p === pill); });
+    loadApis();
+  });
+
+  qs("#selectDefaultModel").addEventListener("change", async function(){
+    var m = this.value;
+    var data = await api("/api/admin/apis/config", {
+      method: "POST",
+      body: JSON.stringify({ default_groq_model: m })
+    });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    showToast(I18N.modelSaved);
+  });
+
+  qs("#btnTestAllApis").addEventListener("click", async function(){
+    var btn = this;
+    var orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = I18N.testing;
+    try{
+      var data = await api("/api/admin/apis/test", {
+        method: "POST",
+        body: JSON.stringify({ all: true, provider: state.apiProvider || "groq" })
+      });
+      if(!data.ok){ showToast(data.error || "Error", true); return; }
+      showToast(data.ok_count + "/" + data.total + " OK", data.ok_count < data.total);
+      loadApis();
+    }finally{
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
+  qs("#btnClearCooldowns").addEventListener("click", async function(){
+    var data = await api("/api/admin/apis/cooldown/clear", { method: "POST" });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    showToast(I18N.cooldownCleared);
+    loadApis();
+  });
+
+  qs("#apisList").addEventListener("click", async function(e){
+    var btn = e.target.closest("[data-api-act]");
+    if(!btn) return;
+    var act = btn.getAttribute("data-api-act");
+    var src = btn.getAttribute("data-src");
+    var dbid = btn.getAttribute("data-dbid");
+    var kid = btn.getAttribute("data-kid");
+
+    if(act === "toggle"){
+      var payload = src === "env" ? { source: "env", key_id: kid } : { source: "db", id: Number(dbid) };
+      var r = await api("/api/admin/apis/toggle", { method: "POST", body: JSON.stringify(payload) });
+      if(!r.ok){ showToast(r.error || "Error", true); return; }
+      showToast(r.enabled ? I18N.apiEnabled : I18N.apiPaused);
+      loadApis();
+    }else if(act === "delete"){
+      var masked = btn.getAttribute("data-masked") || "";
+      if(!window.confirm(I18N.deleteApiConfirm.replace("{masked}", masked))) return;
+      var rd = await api("/api/admin/apis/delete", { method: "POST", body: JSON.stringify({ id: Number(dbid) }) });
+      if(!rd.ok){ showToast(rd.error || "Error", true); return; }
+      showToast(I18N.apiDeleted);
+      loadApis();
+    }else if(act === "test"){
+      var orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = I18N.testing;
+      try{
+        var tp = src === "db" ? { id: Number(dbid) } : { key_id: kid };
+        var rt = await api("/api/admin/apis/test", { method: "POST", body: JSON.stringify(tp) });
+        if(!rt.ok){ showToast(rt.error || "Error", true); return; }
+        var first = (rt.results && rt.results[0]) || null;
+        if(first){
+          showToast((first.ok ? "OK · " : "FAIL · ") + first.detail, !first.ok);
+        }
+        loadApis();
+      }finally{
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
   });
 
   /* Add / Remove Admin */

@@ -169,3 +169,27 @@ CREATE INDEX IF NOT EXISTS idx_app_logs_created
 
 CREATE INDEX IF NOT EXISTS idx_app_logs_level_cat
     ON app_logs (level, category, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS managed_api_keys (
+    id             SERIAL PRIMARY KEY,
+    provider       TEXT NOT NULL DEFAULT 'groq',
+    label          TEXT NOT NULL DEFAULT '',
+    api_key        TEXT NOT NULL,
+    enabled        BOOLEAN NOT NULL DEFAULT TRUE,
+    priority       INTEGER NOT NULL DEFAULT 100,
+    last_status    TEXT NOT NULL DEFAULT '',
+    last_error     TEXT NOT NULL DEFAULT '',
+    last_tested_at TIMESTAMPTZ,
+    added_by       TEXT NOT NULL DEFAULT '',
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (provider, api_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_managed_api_keys_provider
+    ON managed_api_keys (provider, enabled, priority, id);
+
+CREATE TABLE IF NOT EXISTS system_config (
+    key        TEXT PRIMARY KEY,
+    value      JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

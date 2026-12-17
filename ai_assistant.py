@@ -1470,3 +1470,99 @@ def stream_speech_edge_tts(*, text: str, lang_tag: str = "en") -> Generator[byte
 def synthesize_speech_edge_tts(*, text: str, lang_tag: str = "en") -> bytes:
     """Return full MP3 bytes via open-source `edge-tts`."""
     return b"".join(stream_speech_edge_tts(text=text, lang_tag=lang_tag))
+
+
+def clear_cooldowns() -> dict:
+    """Clear all in-memory Groq key/model/org cooldowns and model discovery cache."""
+    global _LAST_GOOD_KEY_ID
+    with _STATE_LOCK:
+        cleared = {
+            "models": len(_MODEL_COOLDOWN_UNTIL),
+            "keys": len(_KEY_COOLDOWN_UNTIL),
+            "key_models": len(_KEY_MODEL_COOLDOWN_UNTIL),
+            "orgs": len(_ORG_MODEL_COOLDOWN_UNTIL),
+            "stt_keys": len(_STT_KEY_COOLDOWN_UNTIL),
+        }
+        _MODEL_COOLDOWN_UNTIL.clear()
+        _KEY_COOLDOWN_UNTIL.clear()
+        _KEY_MODEL_COOLDOWN_UNTIL.clear()
+        _ORG_MODEL_COOLDOWN_UNTIL.clear()
+        _STT_KEY_COOLDOWN_UNTIL.clear()
+        _DISCOVERED_CACHE.clear()
+        _LAST_GOOD_KEY_ID = ""
+    return cleared
+
+
+def get_key_cooldown_seconds(api_key: str) -> int:
+    """Return max remaining cooldown (seconds) currently recorded for a Groq key in this worker."""
+    kid = _key_id(api_key)
+    now = time.time()
+    rem = 0.0
+    with _STATE_LOCK:
+        ku = _KEY_COOLDOWN_UNTIL.get(kid, 0.0)
+        if ku > now:
+            rem = max(rem, ku - now)
+        for (k, _m), until in _KEY_MODEL_COOLDOWN_UNTIL.items():
+            if k == kid and until > now:
+                rem = max(rem, until - now)
+        org = _KEY_TO_ORG.get(kid, "")
+        if org:
+            for (o, _m), until in _ORG_MODEL_COOLDOWN_UNTIL.items():
+                if o == org and until > now:
+                    rem = max(rem, until - now)
+    return int(rem + 0.99) if rem > 0 else 0
+
+
+def test_groq_api_key(api_key: str, timeout: float = 6.0) -> dict:
+    """Verify a Groq Cloud API key against /openai/v1/models without consuming chat tokens."""
+    key = (api_key or "").strip()
+    if not key:
+        return {"ok": False, "status": 0, "latency_ms": 0, "models_count": 0, "error": "Empty API key"}
+    t0 = time.perf_counter()
+    req = urllib.request.Request(
+        GROQ_MODELS_URL,
+        method="GET",
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "User-Agent": "SSM/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ms = int((time.perf_counter() - t0) * 1000)
+            body = json.loads(resp.read().decode("utf-8", errors="replace"))
+            data = body.get("data") if isinstance(body, dict) else []
+            chat_cnt = sum(1 for item in (data or []) if isinstance(item, dict) and _is_chat_model_id(item.get("id") or ""))
+            return {
+                "ok": True,
+                "status": int(resp.status),
+                "latency_ms": ms,
+                "models_count": chat_cnt,
+                "error": "",
+            }
+    except urllib.error.HTTPError as e:
+        ms = int((time.perf_counter() - t0) * 1000)
+        detail = ""
+        try:
+            raw = e.read().decode("utf-8", errors="ignore")
+            obj = json.loads(raw)
+            detail = str((obj.get("error") or {}).get("message") or raw)[:180]
+        except Exception:
+            detail = str(e.reason or "")[:180]
+        return {
+            "ok": False,
+            "status": int(e.code),
+            "latency_ms": ms,
+            "models_count": 0,
+            "error": f"HTTP {e.code}: {detail}".strip(),
+        }
+    except Exception as e:
+        ms = int((time.perf_counter() - t0) * 1000)
+        return {
+            "ok": False,
+            "status": 0,
+            "latency_ms": ms,
+            "models_count": 0,
+            "error": str(e)[:180],
+        }

@@ -4601,19 +4601,95 @@ def receipt_batch():
 # --------------------------------------------------------------------------------------
 # AI Assistant (Desktop-first — Groq Cloud + Prompt Caching + Read/Write Data Tools + Whisper STT)
 # --------------------------------------------------------------------------------------
+_API_POOL_CACHE: dict[str, Any] = {"ts": 0.0, "rows": [], "disabled_env": set(), "default_model": ""}
+_API_POOL_CACHE_TTL = 15.0
+
+
+def _invalidate_api_cache() -> None:
+    _API_POOL_CACHE["ts"] = 0.0
+
+
+def _mask_api_key(raw: str) -> str:
+    k = str(raw or "").strip()
+    if not k:
+        return ""
+    if len(k) <= 10:
+        return "••••••"
+    return f"{k[:7]}••••{k[-4:]}"
+
+
+def _load_api_pool_state(force: bool = False) -> dict[str, Any]:
+    now = _time.time()
+    if (not force) and (now - float(_API_POOL_CACHE.get("ts") or 0.0) < _API_POOL_CACHE_TTL):
+        return _API_POOL_CACHE
+    rows: list[dict] = []
+    disabled_env: set[str] = set()
+    default_model = ""
+    if _use_postgres():
+        try:
+            rows = _pg.list_managed_api_keys()
+        except Exception:
+            rows = []
+        try:
+            raw_dis = _pg.get_system_config("disabled_env_key_hashes", [])
+            if isinstance(raw_dis, list):
+                disabled_env = {str(x).strip() for x in raw_dis if str(x).strip()}
+        except Exception:
+            disabled_env = set()
+        try:
+            raw_mod = _pg.get_system_config("default_groq_model", "")
+            if isinstance(raw_mod, dict):
+                default_model = str(raw_mod.get("model") or "").strip()
+            elif isinstance(raw_mod, str):
+                default_model = raw_mod.strip()
+        except Exception:
+            default_model = ""
+    _API_POOL_CACHE["ts"] = now
+    _API_POOL_CACHE["rows"] = rows
+    _API_POOL_CACHE["disabled_env"] = disabled_env
+    _API_POOL_CACHE["default_model"] = default_model
+    return _API_POOL_CACHE
+
+
+def _get_default_groq_model() -> str:
+    st_pool = _load_api_pool_state()
+    override = str(st_pool.get("default_model") or "").strip()
+    return override or _ai.DEFAULT_GROQ_MODEL
+
+
+def _resolve_effective_resend_key() -> str:
+    st_pool = _load_api_pool_state()
+    for r in st_pool.get("rows") or []:
+        if r.get("provider") == "resend" and r.get("enabled") and r.get("api_key"):
+            return str(r["api_key"]).strip()
+    env_key = (os.environ.get("RESEND_API_KEY") or "").strip()
+    if env_key and _ai._key_id(env_key) in (st_pool.get("disabled_env") or set()):
+        return ""
+    return env_key
+
+
+_mailer.set_resend_key_resolver(_resolve_effective_resend_key)
+
+
 def _get_effective_groq_keys() -> tuple[list[str], bool, str]:
     """Return (api_keys_pool, from_server_env, masked_user_key)."""
     st = _load_settings() or {}
     user_key = str(st.get("groq_api_key") or "").strip()
-    masked = ""
-    if user_key:
-        masked = f"{user_key[:4]}••••{user_key[-4:]}" if len(user_key) > 10 else "••••••"
-    env_keys = _ai.parse_groq_api_keys(
+    masked = _mask_api_key(user_key) if user_key else ""
+    st_pool = _load_api_pool_state()
+    db_keys = [
+        str(r["api_key"]).strip()
+        for r in (st_pool.get("rows") or [])
+        if r.get("provider") == "groq" and r.get("enabled") and r.get("api_key")
+    ]
+    disabled_env = st_pool.get("disabled_env") or set()
+    raw_env_keys = _ai.parse_groq_api_keys(
         os.environ.get("GROQ_API_KEY") or "",
         os.environ.get("GROQ_API_KEYS") or "",
     )
-    pool = _ai.parse_groq_api_keys(user_key, env_keys)
-    return pool, bool(env_keys and not user_key), masked
+    env_keys = [k for k in raw_env_keys if _ai._key_id(k) not in disabled_env]
+    pool = _ai.parse_groq_api_keys(user_key, db_keys, env_keys)
+    return pool, bool((db_keys or env_keys) and not user_key), masked
 
 
 def _get_effective_groq_key() -> tuple[str, bool, str]:
@@ -5333,7 +5409,7 @@ def api_ai_chat():
 
     history = data.get("history") if isinstance(data.get("history"), list) else []
     st = _load_settings() or {}
-    req_model = str(data.get("model") or st.get("groq_model") or _ai.DEFAULT_GROQ_MODEL).strip()
+    req_model = str(data.get("model") or st.get("groq_model") or _get_default_groq_model()).strip()
     lang_tag = str(get_locale() or _select_locale() or "en")
 
     def _on_model_selected(chosen_model: str) -> None:
@@ -6029,8 +6105,13 @@ def _execute_admin_command(raw_cmd: str) -> dict:
     args = parts[1:]
     actor = _admin_actor()
 
-    # Mask passwords before auditing command
-    safe_cmd_for_log = f"passwd {args[0]} ***" if (op == "passwd" and len(args) >= 2) else cmd_str
+    # Mask passwords and API keys before auditing command
+    if op == "passwd" and len(args) >= 2:
+        safe_cmd_for_log = f"passwd {args[0]} ***"
+    elif op == "apis" and len(args) >= 3 and args[0].lower() == "add":
+        safe_cmd_for_log = f"apis add {args[1]} {_mask_api_key(args[2])}"
+    else:
+        safe_cmd_for_log = cmd_str
 
     if op in ("help", "?"):
         return {
@@ -6048,6 +6129,10 @@ def _execute_admin_command(raw_cmd: str) -> dict:
                 "  unblock <email|id>                Reactivate a suspended account",
                 "  passwd <email|id> <new_password>  Reset an account password (min 6 chars)",
                 "  delete <email|id> --confirm       Permanently delete a non-root account",
+                "  apis                              List Groq & Resend API keys and status",
+                "  apis add <groq|resend> <key>      Add a managed API key",
+                "  apis test                         Test all active Groq API keys live",
+                "  apis cooldown clear               Reset Groq in-memory cooldowns",
                 "  logs [limit] [level|category]     Print recent system logs",
                 "  logs clear                        Clear stored logs",
                 "  pending                           List pending signups & login codes",
@@ -6096,6 +6181,56 @@ def _execute_admin_command(raw_cmd: str) -> dict:
             f"#{r['id']} [{_fmt_short_ts(r['created_at'])}] [{r['level']}/{r['category']}] {r['actor'] or '-'}: {r['message']}"
             for r in rows
         ]
+        return {"ok": True, "lines": lines, "refresh_users": False}
+
+    if op == "apis":
+        sub = args[0].lower() if args else "list"
+        if sub == "cooldown" and len(args) >= 2 and args[1].lower() == "clear":
+            cleared = _ai.clear_cooldowns()
+            _audit_log("ADMIN", "admin", f"Cleared Groq cooldowns via terminal ({cleared})", actor=actor)
+            return {"ok": True, "lines": [f"Cleared Groq cooldowns: {cleared}"], "refresh_users": False, "refresh_apis": True}
+        if sub == "add":
+            if not _use_postgres():
+                return {"ok": False, "lines": ["Command requires PostgreSQL cloud database."], "refresh_users": False}
+            if len(args) < 3 or args[1].lower() not in ("groq", "resend"):
+                return {"ok": False, "lines": ["usage: apis add <groq|resend> <api_key> [label]"], "refresh_users": False}
+            prov = args[1].lower()
+            raw_k = args[2].strip()
+            lbl = " ".join(args[3:]).strip()
+            row, created = _pg.add_managed_api_key(prov, raw_k, label=lbl, added_by=actor)
+            _invalidate_api_cache()
+            if not created:
+                return {"ok": False, "lines": [f"Key already exists for {prov}: {_mask_api_key(raw_k)}"], "refresh_users": False}
+            _audit_log("ADMIN", "admin", f"Added {prov} API key {_mask_api_key(raw_k)} via terminal", actor=actor)
+            return {"ok": True, "lines": [f"Added {prov} key #{row['id']}: {_mask_api_key(raw_k)}"], "refresh_users": False, "refresh_apis": True}
+        if sub == "test":
+            entries = [e for e in _admin_collect_api_entries("groq", include_raw=True) if e["enabled"]]
+            if not entries:
+                return {"ok": True, "lines": ["(no active Groq API keys to test)"], "refresh_users": False}
+            lines = [f"Testing {len(entries)} active Groq key(s):"]
+            for e in entries:
+                res_t = _ai.test_groq_api_key(e["_raw"])
+                if e["source"] == "db" and _use_postgres():
+                    with contextlib.suppress(Exception):
+                        _pg.update_managed_api_key(
+                            int(e["id"]),
+                            last_status="ok" if res_t["ok"] else "error",
+                            last_error=res_t.get("error") or f"{res_t.get('latency_ms', 0)}ms · {res_t.get('models_count', 0)} models",
+                            tested=True,
+                        )
+                st_str = f"OK ({res_t['latency_ms']}ms, {res_t['models_count']} models)" if res_t["ok"] else f"FAIL ({res_t['error']})"
+                lines.append(f"  [{e['source'].upper()}] {e['masked']:<18} {st_str}")
+            _invalidate_api_cache()
+            return {"ok": True, "lines": lines, "refresh_users": False, "refresh_apis": True}
+        entries = _admin_collect_api_entries()
+        lines = [f"Managed & Env API Keys ({len(entries)}) | default_model={_get_default_groq_model()} | email={_mailer.active_email_provider()}:"]
+        if not entries:
+            lines.append("  (none configured)")
+        for e in entries:
+            st_tag = "ON" if e["enabled"] else "OFF"
+            cd = f" cooldown={e['cooldown_sec']}s" if e.get("cooldown_sec") else ""
+            lt = f" last={e['last_status']}" if e.get("last_status") else ""
+            lines.append(f"  [{e['provider'].upper():<6}] [{e['source'].upper():<3}] [{st_tag:<3}] {e['masked']:<18} {e['label'] or '-'}{cd}{lt}")
         return {"ok": True, "lines": lines, "refresh_users": False}
 
     if not _use_postgres():
@@ -6253,3 +6388,344 @@ def api_admin_terminal():
     except Exception as e:
         app.logger.exception("api_admin_terminal failed")
         return jsonify({"ok": False, "lines": [f"error: {e}"]}), 500
+
+
+# --------------------------------------------------------------------------------------
+# Admin API Key Management (/api/admin/apis/*)
+# --------------------------------------------------------------------------------------
+_SUPPORTED_API_PROVIDERS = ("groq", "resend")
+
+
+def _admin_collect_api_entries(provider_filter: str = "", *, include_raw: bool = False) -> list[dict]:
+    prov_f = (provider_filter or "").strip().lower()
+    st_pool = _load_api_pool_state(force=True)
+    db_rows = st_pool.get("rows") or []
+    disabled_env = st_pool.get("disabled_env") or set()
+
+    entries: list[dict] = []
+    seen_hashes: set[tuple[str, str]] = set()
+
+    for r in db_rows:
+        prov = str(r.get("provider") or "groq").strip().lower()
+        if prov_f and prov != prov_f:
+            continue
+        raw = str(r.get("api_key") or "").strip()
+        if not raw:
+            continue
+        kid = _ai._key_id(raw)
+        seen_hashes.add((prov, kid))
+        item = {
+            "id": int(r["id"]),
+            "key_id": kid,
+            "provider": prov,
+            "source": "db",
+            "label": str(r.get("label") or ""),
+            "masked": _mask_api_key(raw),
+            "enabled": bool(r.get("enabled")),
+            "priority": int(r.get("priority") or 100),
+            "last_status": str(r.get("last_status") or ""),
+            "last_error": str(r.get("last_error") or ""),
+            "last_tested_at": str(r.get("last_tested_at") or ""),
+            "added_by": str(r.get("added_by") or ""),
+            "created_at": str(r.get("created_at") or ""),
+            "cooldown_sec": _ai.get_key_cooldown_seconds(raw) if prov == "groq" else 0,
+        }
+        if include_raw:
+            item["_raw"] = raw
+        entries.append(item)
+
+    if not prov_f or prov_f == "groq":
+        env_groq = _ai.parse_groq_api_keys(
+            os.environ.get("GROQ_API_KEY") or "",
+            os.environ.get("GROQ_API_KEYS") or "",
+        )
+        for idx, raw in enumerate(env_groq, start=1):
+            kid = _ai._key_id(raw)
+            if ("groq", kid) in seen_hashes:
+                continue
+            seen_hashes.add(("groq", kid))
+            item = {
+                "id": None,
+                "key_id": kid,
+                "provider": "groq",
+                "source": "env",
+                "label": f"Env #{idx}",
+                "masked": _mask_api_key(raw),
+                "enabled": kid not in disabled_env,
+                "priority": 500 + idx,
+                "last_status": "",
+                "last_error": "",
+                "last_tested_at": "",
+                "added_by": "env",
+                "created_at": "",
+                "cooldown_sec": _ai.get_key_cooldown_seconds(raw),
+            }
+            if include_raw:
+                item["_raw"] = raw
+            entries.append(item)
+
+    if not prov_f or prov_f == "resend":
+        env_resend = (os.environ.get("RESEND_API_KEY") or "").strip()
+        if env_resend:
+            kid = _ai._key_id(env_resend)
+            if ("resend", kid) not in seen_hashes:
+                seen_hashes.add(("resend", kid))
+                item = {
+                    "id": None,
+                    "key_id": kid,
+                    "provider": "resend",
+                    "source": "env",
+                    "label": "Env Resend",
+                    "masked": _mask_api_key(env_resend),
+                    "enabled": kid not in disabled_env,
+                    "priority": 500,
+                    "last_status": "",
+                    "last_error": "",
+                    "last_tested_at": "",
+                    "added_by": "env",
+                    "created_at": "",
+                    "cooldown_sec": 0,
+                }
+                if include_raw:
+                    item["_raw"] = env_resend
+                entries.append(item)
+
+    return entries
+
+
+@app.get("/api/admin/apis", endpoint="api_admin_list_apis")
+def api_admin_list_apis():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    try:
+        prov = (request.args.get("provider") or "").strip().lower()
+        entries = _admin_collect_api_entries(prov)
+        all_entries = entries if not prov else _admin_collect_api_entries()
+        groq_all = [e for e in all_entries if e["provider"] == "groq"]
+        groq_on = [e for e in groq_all if e["enabled"]]
+        resend_all = [e for e in all_entries if e["provider"] == "resend"]
+        resend_on = [e for e in resend_all if e["enabled"]]
+        return jsonify({
+            "ok": True,
+            "keys": entries,
+            "summary": {
+                "groq_total": len(groq_all),
+                "groq_active": len(groq_on),
+                "resend_total": len(resend_all),
+                "resend_active": len(resend_on),
+                "email_provider": _mailer.active_email_provider(),
+                "default_groq_model": _get_default_groq_model(),
+                "allowed_models": [{"id": m[0], "label": m[1]} for m in _ai.ALLOWED_MODELS],
+            },
+        })
+    except Exception as e:
+        app.logger.exception("api_admin_list_apis failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/apis", endpoint="api_admin_add_apis")
+def api_admin_add_apis():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    prov = str(data.get("provider") or "groq").strip().lower()
+    if prov not in _SUPPORTED_API_PROVIDERS:
+        return jsonify({"ok": False, "error": _t("Unsupported API provider.")}), 400
+    raw_blob = str(data.get("keys") or data.get("api_key") or "").strip()
+    label = str(data.get("label") or "").strip()[:80]
+    parsed = _ai.parse_groq_api_keys(raw_blob)
+    if not parsed:
+        return jsonify({"ok": False, "error": _t("Please paste at least one valid API key.")}), 400
+    try:
+        actor = _admin_actor()
+        added_cnt = 0
+        skipped_cnt = 0
+        for idx, k in enumerate(parsed[:50], start=1):
+            if len(k) < 10:
+                skipped_cnt += 1
+                continue
+            item_label = label if (label and len(parsed) == 1) else (f"{label} #{idx}" if label else "")
+            _row, created = _pg.add_managed_api_key(prov, k, label=item_label, added_by=actor)
+            if created:
+                added_cnt += 1
+            else:
+                skipped_cnt += 1
+        _invalidate_api_cache()
+        if added_cnt > 0:
+            _audit_log("ADMIN", "admin", f"Added {added_cnt} {prov} API key(s) (skipped={skipped_cnt})", actor=actor)
+        return jsonify({"ok": True, "added": added_cnt, "skipped": skipped_cnt})
+    except Exception as e:
+        app.logger.exception("api_admin_add_apis failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/apis/toggle", endpoint="api_admin_toggle_api")
+def api_admin_toggle_api():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    source = str(data.get("source") or "db").strip().lower()
+    actor = _admin_actor()
+    try:
+        if source == "env":
+            kid = str(data.get("key_id") or "").strip()
+            if not kid:
+                return jsonify({"ok": False, "error": _t("Key not found.")}), 400
+            raw_dis = _pg.get_system_config("disabled_env_key_hashes", [])
+            dis_set = {str(x).strip() for x in (raw_dis if isinstance(raw_dis, list) else []) if str(x).strip()}
+            if kid in dis_set:
+                dis_set.remove(kid)
+                new_enabled = True
+            else:
+                dis_set.add(kid)
+                new_enabled = False
+            _pg.set_system_config("disabled_env_key_hashes", sorted(dis_set))
+            _invalidate_api_cache()
+            _audit_log("ADMIN", "admin", f"{'Enabled' if new_enabled else 'Paused'} env API key ({kid})", actor=actor)
+            return jsonify({"ok": True, "enabled": new_enabled})
+
+        key_db_id = int(data.get("id") or 0)
+        row = _pg.get_managed_api_key(key_db_id)
+        if not row:
+            return jsonify({"ok": False, "error": _t("Key not found.")}), 404
+        new_enabled = not bool(row.get("enabled"))
+        _pg.update_managed_api_key(key_db_id, enabled=new_enabled)
+        _invalidate_api_cache()
+        _audit_log(
+            "ADMIN",
+            "admin",
+            f"{'Enabled' if new_enabled else 'Paused'} {row['provider']} API key {_mask_api_key(row['api_key'])}",
+            actor=actor,
+        )
+        return jsonify({"ok": True, "enabled": new_enabled})
+    except Exception as e:
+        app.logger.exception("api_admin_toggle_api failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/apis/delete", endpoint="api_admin_delete_api")
+def api_admin_delete_api():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    try:
+        key_db_id = int(data.get("id") or 0)
+        deleted = _pg.delete_managed_api_key(key_db_id)
+        if not deleted:
+            return jsonify({"ok": False, "error": _t("Key not found.")}), 404
+        _invalidate_api_cache()
+        _audit_log(
+            "ADMIN",
+            "admin",
+            f"Deleted {deleted['provider']} API key {_mask_api_key(deleted['api_key'])}",
+            actor=_admin_actor(),
+        )
+        return jsonify({"ok": True})
+    except Exception as e:
+        app.logger.exception("api_admin_delete_api failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/apis/test", endpoint="api_admin_test_api")
+def api_admin_test_api():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    data = request.get_json(silent=True) or {}
+    test_all = bool(data.get("all"))
+    prov_filter = str(data.get("provider") or "").strip().lower()
+    target_id = data.get("id")
+    target_kid = str(data.get("key_id") or "").strip()
+
+    entries = _admin_collect_api_entries(prov_filter, include_raw=True)
+    targets: list[dict] = []
+    if test_all:
+        targets = [e for e in entries if e["enabled"]]
+    else:
+        for e in entries:
+            if target_id is not None and e["id"] is not None and int(e["id"]) == int(target_id):
+                targets = [e]
+                break
+            if target_kid and e["key_id"] == target_kid:
+                targets = [e]
+                break
+
+    if not targets:
+        return jsonify({"ok": False, "error": _t("Key not found.")}), 404
+
+    results = []
+    for e in targets[:25]:
+        if e["provider"] == "resend":
+            res_t = _mailer.test_resend_api_key(e["_raw"])
+            summary = f"{res_t.get('latency_ms', 0)}ms" if res_t["ok"] else str(res_t.get("error") or "Error")
+        else:
+            res_t = _ai.test_groq_api_key(e["_raw"])
+            summary = (
+                f"{res_t.get('latency_ms', 0)}ms · {res_t.get('models_count', 0)} models"
+                if res_t["ok"]
+                else str(res_t.get("error") or "Error")
+            )
+        if e["source"] == "db" and _use_postgres() and e["id"] is not None:
+            with contextlib.suppress(Exception):
+                _pg.update_managed_api_key(
+                    int(e["id"]),
+                    last_status="ok" if res_t["ok"] else "error",
+                    last_error=summary[:240],
+                    tested=True,
+                )
+        results.append({
+            "id": e["id"],
+            "key_id": e["key_id"],
+            "provider": e["provider"],
+            "masked": e["masked"],
+            "ok": bool(res_t["ok"]),
+            "latency_ms": int(res_t.get("latency_ms") or 0),
+            "detail": summary,
+        })
+
+    _invalidate_api_cache()
+    ok_cnt = sum(1 for r in results if r["ok"])
+    _audit_log("ADMIN", "admin", f"Tested {len(results)} API key(s): {ok_cnt} ok, {len(results) - ok_cnt} failed", actor=_admin_actor())
+    return jsonify({"ok": True, "results": results, "ok_count": ok_cnt, "total": len(results)})
+
+
+@app.post("/api/admin/apis/cooldown/clear", endpoint="api_admin_clear_cooldowns")
+def api_admin_clear_cooldowns():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    cleared = _ai.clear_cooldowns()
+    _audit_log("ADMIN", "admin", f"Cleared Groq cooldowns ({cleared})", actor=_admin_actor())
+    return jsonify({"ok": True, "cleared": cleared})
+
+
+@app.post("/api/admin/apis/config", endpoint="api_admin_api_config")
+def api_admin_api_config():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    model = str(data.get("default_groq_model") or "").strip()[:120]
+    allowed_ids = {m[0] for m in _ai.ALLOWED_MODELS}
+    if model and model not in allowed_ids:
+        return jsonify({"ok": False, "error": _t("Invalid model.")}), 400
+    try:
+        _pg.set_system_config("default_groq_model", {"model": model})
+        _invalidate_api_cache()
+        _audit_log("ADMIN", "admin", f"Updated default Groq model: {model or _ai.DEFAULT_GROQ_MODEL}", actor=_admin_actor())
+        return jsonify({"ok": True, "default_groq_model": _get_default_groq_model()})
+    except Exception as e:
+        app.logger.exception("api_admin_api_config failed")
+        return jsonify({"ok": False, "error": str(e)}), 500

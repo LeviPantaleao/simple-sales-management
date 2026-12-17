@@ -1838,6 +1838,88 @@ msgstr "Sie können Ihre eigene aktive Sitzung nicht löschen."
 msgid "Invalid email."
 msgstr "Ungültige E-Mail."
 
+msgid "APIs"
+msgstr "APIs"
+
+msgid "Default AI model"
+msgstr "Standard-KI-Modell"
+
+msgid "Label (optional)"
+msgstr "Bezeichnung (optional)"
+
+msgid "Paste one or more API keys (one per line or comma-separated)..."
+msgstr "Einen oder mehrere API-Schlüssel einfügen (einer pro Zeile oder kommagetrennt)..."
+
+msgid "Test all"
+msgstr "Alle testen"
+
+msgid "Reset cooldowns"
+msgstr "Cooldowns zurücksetzen"
+
+msgid "Loading API keys..."
+msgstr "API-Schlüssel werden geladen..."
+
+msgid "No API keys configured."
+msgstr "Keine API-Schlüssel konfiguriert."
+
+msgid "DB"
+msgstr "DB"
+
+msgid "Env"
+msgstr "Env"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "Enable"
+msgstr "Aktivieren"
+
+msgid "Test"
+msgstr "Testen"
+
+msgid "Testing..."
+msgstr "Wird getestet..."
+
+msgid "API key(s) added."
+msgstr "API-Schlüssel hinzugefügt."
+
+msgid "All pasted keys were already registered."
+msgstr "Alle eingefügten Schlüssel waren bereits registriert."
+
+msgid "API key removed."
+msgstr "API-Schlüssel entfernt."
+
+msgid "API key paused."
+msgstr "API-Schlüssel pausiert."
+
+msgid "API key enabled."
+msgstr "API-Schlüssel aktiviert."
+
+msgid "Cooldowns cleared."
+msgstr "Cooldowns zurückgesetzt."
+
+msgid "Default model updated."
+msgstr "Standardmodell aktualisiert."
+
+#, python-brace-format
+msgid "Remove API key {masked}?"
+msgstr "API-Schlüssel {masked} entfernen?"
+
+msgid "Unsupported API provider."
+msgstr "Nicht unterstützter API-Anbieter."
+
+msgid "Please paste at least one valid API key."
+msgstr "Bitte mindestens einen gültigen API-Schlüssel einfügen."
+
+msgid "Key not found."
+msgstr "Schlüssel nicht gefunden."
+
+msgid "Invalid model."
+msgstr "Ungültiges Modell."
+
 #~ msgid "Clients & Sales"
 #~ msgstr "Kunden & Verkäufe"
 

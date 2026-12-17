@@ -1836,6 +1836,88 @@ msgstr "Impossible de supprimer votre propre session active."
 msgid "Invalid email."
 msgstr "E-mail invalide."
 
+msgid "APIs"
+msgstr "APIs"
+
+msgid "Default AI model"
+msgstr "Modèle IA par défaut"
+
+msgid "Label (optional)"
+msgstr "Libellé (facultatif)"
+
+msgid "Paste one or more API keys (one per line or comma-separated)..."
+msgstr "Collez une ou plusieurs clés API (une par ligne ou séparées par des virgules)..."
+
+msgid "Test all"
+msgstr "Tout tester"
+
+msgid "Reset cooldowns"
+msgstr "Réinitialiser les délais"
+
+msgid "Loading API keys..."
+msgstr "Chargement des clés API..."
+
+msgid "No API keys configured."
+msgstr "Aucune clé API configurée."
+
+msgid "DB"
+msgstr "BDD"
+
+msgid "Env"
+msgstr "Env"
+
+msgid "Paused"
+msgstr "En pause"
+
+msgid "Pause"
+msgstr "Mettre en pause"
+
+msgid "Enable"
+msgstr "Activer"
+
+msgid "Test"
+msgstr "Tester"
+
+msgid "Testing..."
+msgstr "Test en cours..."
+
+msgid "API key(s) added."
+msgstr "Clé(s) API ajoutée(s)."
+
+msgid "All pasted keys were already registered."
+msgstr "Toutes les clés collées étaient déjà enregistrées."
+
+msgid "API key removed."
+msgstr "Clé API supprimée."
+
+msgid "API key paused."
+msgstr "Clé API mise en pause."
+
+msgid "API key enabled."
+msgstr "Clé API activée."
+
+msgid "Cooldowns cleared."
+msgstr "Délais réinitialisés."
+
+msgid "Default model updated."
+msgstr "Modèle par défaut mis à jour."
+
+#, python-brace-format
+msgid "Remove API key {masked}?"
+msgstr "Supprimer la clé API {masked} ?"
+
+msgid "Unsupported API provider."
+msgstr "Fournisseur API non pris en charge."
+
+msgid "Please paste at least one valid API key."
+msgstr "Veuillez coller au moins une clé API valide."
+
+msgid "Key not found."
+msgstr "Clé introuvable."
+
+msgid "Invalid model."
+msgstr "Modèle invalide."
+
 #~ msgid "Clients & Sales"
 #~ msgstr "Clients et Ventes"
 

@@ -163,6 +163,26 @@ CREATE TABLE IF NOT EXISTS app_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_app_logs_created ON app_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_app_logs_level_cat ON app_logs (level, category, created_at DESC);
+CREATE TABLE IF NOT EXISTS managed_api_keys (
+    id             SERIAL PRIMARY KEY,
+    provider       TEXT NOT NULL DEFAULT 'groq',
+    label          TEXT NOT NULL DEFAULT '',
+    api_key        TEXT NOT NULL,
+    enabled        BOOLEAN NOT NULL DEFAULT TRUE,
+    priority       INTEGER NOT NULL DEFAULT 100,
+    last_status    TEXT NOT NULL DEFAULT '',
+    last_error     TEXT NOT NULL DEFAULT '',
+    last_tested_at TIMESTAMPTZ,
+    added_by       TEXT NOT NULL DEFAULT '',
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (provider, api_key)
+);
+CREATE INDEX IF NOT EXISTS idx_managed_api_keys_provider ON managed_api_keys (provider, enabled, priority, id);
+CREATE TABLE IF NOT EXISTS system_config (
+    key        TEXT PRIMARY KEY,
+    value      JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 """
 
 ROOT_ADMIN_EMAIL = "contatolevipantaleao@gmail.com"
@@ -1520,3 +1540,199 @@ def clear_app_logs() -> int:
             n = cur.rowcount
         conn.commit()
     return int(n or 0)
+
+
+# --------------------------------------------------------------------------------------
+# Managed External API Keys & System Config
+# --------------------------------------------------------------------------------------
+def list_managed_api_keys(provider: str = "") -> list[dict]:
+    ensure_schema()
+    prov = (provider or "").strip().lower()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            if prov:
+                cur.execute(
+                    """
+                    SELECT id, provider, label, api_key, enabled, priority,
+                           last_status, last_error, last_tested_at, added_by, created_at
+                    FROM managed_api_keys
+                    WHERE provider = %s
+                    ORDER BY priority ASC, id ASC
+                    """,
+                    (prov,),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT id, provider, label, api_key, enabled, priority,
+                           last_status, last_error, last_tested_at, added_by, created_at
+                    FROM managed_api_keys
+                    ORDER BY provider ASC, priority ASC, id ASC
+                    """
+                )
+            rows = cur.fetchall() or []
+    out = []
+    for r in rows:
+        out.append({
+            "id": int(r["id"]),
+            "provider": str(r.get("provider") or "groq").strip().lower(),
+            "label": str(r.get("label") or ""),
+            "api_key": str(r.get("api_key") or ""),
+            "enabled": bool(r.get("enabled")),
+            "priority": int(r.get("priority") or 100),
+            "last_status": str(r.get("last_status") or ""),
+            "last_error": str(r.get("last_error") or ""),
+            "last_tested_at": _iso(r.get("last_tested_at")),
+            "added_by": str(r.get("added_by") or ""),
+            "created_at": _iso(r.get("created_at")),
+        })
+    return out
+
+
+def get_managed_api_key(key_id: int) -> dict | None:
+    ensure_schema()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, provider, label, api_key, enabled, priority,
+                       last_status, last_error, last_tested_at, added_by, created_at
+                FROM managed_api_keys
+                WHERE id = %s
+                """,
+                (int(key_id),),
+            )
+            r = cur.fetchone()
+    if not r:
+        return None
+    return {
+        "id": int(r["id"]),
+        "provider": str(r.get("provider") or "groq").strip().lower(),
+        "label": str(r.get("label") or ""),
+        "api_key": str(r.get("api_key") or ""),
+        "enabled": bool(r.get("enabled")),
+        "priority": int(r.get("priority") or 100),
+        "last_status": str(r.get("last_status") or ""),
+        "last_error": str(r.get("last_error") or ""),
+        "last_tested_at": _iso(r.get("last_tested_at")),
+        "added_by": str(r.get("added_by") or ""),
+        "created_at": _iso(r.get("created_at")),
+    }
+
+
+def add_managed_api_key(
+    provider: str,
+    api_key: str,
+    label: str = "",
+    added_by: str = "",
+    priority: int = 100,
+) -> tuple[dict | None, bool]:
+    ensure_schema()
+    prov = (provider or "groq").strip().lower()
+    raw = (api_key or "").strip()
+    lbl = (label or "").strip()[:80]
+    by = (added_by or "").strip().lower()[:160]
+    if not raw:
+        return None, False
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO managed_api_keys (provider, label, api_key, enabled, priority, added_by)
+                VALUES (%s, %s, %s, TRUE, %s, %s)
+                ON CONFLICT (provider, api_key) DO NOTHING
+                RETURNING id
+                """,
+                (prov, lbl, raw, int(priority), by),
+            )
+            row = cur.fetchone()
+        conn.commit()
+    if not row:
+        return None, False
+    return get_managed_api_key(int(row["id"])), True
+
+
+def update_managed_api_key(
+    key_id: int,
+    *,
+    enabled: bool | None = None,
+    label: str | None = None,
+    priority: int | None = None,
+    last_status: str | None = None,
+    last_error: str | None = None,
+    tested: bool = False,
+) -> dict | None:
+    ensure_schema()
+    sets = []
+    params: list[Any] = []
+    if enabled is not None:
+        sets.append("enabled = %s")
+        params.append(bool(enabled))
+    if label is not None:
+        sets.append("label = %s")
+        params.append(str(label).strip()[:80])
+    if priority is not None:
+        sets.append("priority = %s")
+        params.append(int(priority))
+    if last_status is not None:
+        sets.append("last_status = %s")
+        params.append(str(last_status).strip()[:32])
+    if last_error is not None:
+        sets.append("last_error = %s")
+        params.append(str(last_error).strip()[:240])
+    if tested:
+        sets.append("last_tested_at = NOW()")
+    if not sets:
+        return get_managed_api_key(key_id)
+    params.append(int(key_id))
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"UPDATE managed_api_keys SET {', '.join(sets)} WHERE id = %s", params)
+        conn.commit()
+    return get_managed_api_key(key_id)
+
+
+def delete_managed_api_key(key_id: int) -> dict | None:
+    ensure_schema()
+    row = get_managed_api_key(key_id)
+    if not row:
+        return None
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM managed_api_keys WHERE id = %s", (int(key_id),))
+        conn.commit()
+    return row
+
+
+def get_system_config(key: str, default: Any = None) -> Any:
+    ensure_schema()
+    k = str(key or "").strip()
+    if not k:
+        return default
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT value FROM system_config WHERE key = %s", (k,))
+            row = cur.fetchone()
+    if not row:
+        return default
+    return row.get("value")
+
+
+def set_system_config(key: str, value: Any) -> None:
+    ensure_schema()
+    k = str(key or "").strip()[:80]
+    if not k:
+        return
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO system_config (key, value, updated_at)
+                VALUES (%s, %s, NOW())
+                ON CONFLICT (key) DO UPDATE SET
+                    value = EXCLUDED.value,
+                    updated_at = NOW()
+                """,
+                (k, Jsonb(value)),
+            )
+        conn.commit()
