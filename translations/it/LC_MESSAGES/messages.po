@@ -1422,3 +1422,198 @@ msgstr "Visualizza classifiche ed elenchi come fogli di calcolo pronti da scaric
 
 msgid "Create, edit, or delete sales and clients directly from the chat"
 msgstr "Crea, modifica o elimina vendite e clienti direttamente dalla chat"
+
+msgid "January"
+msgstr "Gennaio"
+
+msgid "February"
+msgstr "Febbraio"
+
+msgid "March"
+msgstr "Marzo"
+
+msgid "April"
+msgstr "Aprile"
+
+msgid "May"
+msgstr "Maggio"
+
+msgid "June"
+msgstr "Giugno"
+
+msgid "July"
+msgstr "Luglio"
+
+msgid "August"
+msgstr "Agosto"
+
+msgid "September"
+msgstr "Settembre"
+
+msgid "October"
+msgstr "Ottobre"
+
+msgid "November"
+msgstr "Novembre"
+
+msgid "December"
+msgstr "Dicembre"
+
+msgid "COLUMNS"
+msgstr "COLONNE"
+
+msgid "Done"
+msgstr "Fatto"
+
+msgid "sales_spreadsheet"
+msgstr "foglio_vendite"
+
+msgid "4 rows · 8 columns"
+msgstr "4 righe · 8 colonne"
+
+msgid "4 rows · 7 columns"
+msgstr "4 righe · 7 colonne"
+
+msgid "3 rows · 8 columns"
+msgstr "3 righe · 8 colonne"
+
+msgid "3 rows · 7 columns"
+msgstr "3 righe · 7 colonne"
+
+msgid "3 rows · 4 columns"
+msgstr "3 righe · 4 colonne"
+
+msgid "3 rows · 3 cols"
+msgstr "3 righe · 3 col."
+
+msgid "Total ($)"
+msgstr "Totale (€)"
+
+msgid "Ceramic Pour-Over Set"
+msgstr "Set Caffè Filtro Ceramica"
+
+msgid "Pour-Over Set"
+msgstr "Set Ceramica"
+
+msgid "Matte white dripper + 600ml server"
+msgstr "Filtro bianco opaco + caraffa 600ml"
+
+msgid "Matte white dripper"
+msgstr "Filtro bianco opaco"
+
+msgid "Matte white"
+msgstr "Bianco opaco"
+
+msgid "House Espresso Blend 1lb"
+msgstr "Caffè Espresso 500g"
+
+msgid "Espresso 1lb"
+msgstr "Espresso 500g"
+
+msgid "Whole bean, medium roast"
+msgstr "In grani, tostatura media"
+
+msgid "Whole bean, medium"
+msgstr "In grani, media"
+
+msgid "Whole bean"
+msgstr "In grani"
+
+msgid "Linen Kitchen Towels (2-Pack)"
+msgstr "Strofinacci di Lino (Set 2)"
+
+msgid "Full-Grain Leather Wallet"
+msgstr "Portafoglio in Pelle"
+
+msgid "Leather Wallet"
+msgstr "Portafoglio Pelle"
+
+msgid "Chestnut brown, RFID lined"
+msgstr "Marrone castagna, blocco RFID"
+
+msgid "Chestnut RFID lined"
+msgstr "Castagna con RFID"
+
+msgid "Chestnut brown"
+msgstr "Marrone castagna"
+
+msgid "Chestnut"
+msgstr "Castagna"
+
+msgid "Brass Key Organizer"
+msgstr "Portachiavi in Ottone"
+
+msgid "Waxed Canvas Tote Bag"
+msgstr "Borsa in Tela Cerata"
+
+msgid "Forest olive with bridle leather straps"
+msgstr "Verde oliva con manici in pelle"
+
+msgid "Forest olive straps"
+msgstr "Verde oliva, pelle"
+
+msgid "Insulated Travel Tumbler"
+msgstr "Tazza Termica da Viaggio"
+
+msgid "Prefers gift wrapping; regular weekend customer"
+msgstr "Preferisce confezione regalo; cliente abituale del weekend"
+
+msgid "Artisan Coffee Mug"
+msgstr "Tazza Caffè Artigianale"
+
+msgid "Hand-thrown stoneware, speckle glaze"
+msgstr "Ceramica fatta a mano, smalto puntinato"
+
+msgid "Show my top 3 clients by sales."
+msgstr "Mostra i miei 3 migliori clienti per vendite."
+
+msgid "Here are your top 3 clients by sales:"
+msgstr "Ecco i tuoi 3 migliori clienti per vendite:"
+
+msgid "Update Emma Carter's contact to (503) 555-0148."
+msgstr "Aggiorna il contatto di Emma Carter a (503) 555-0148."
+
+msgid "Updated"
+msgstr "Aggiornato:"
+
+msgid "contact changed to"
+msgstr "contatto aggiornato a"
+
+msgid "Talk by text or microphone. Reads live totals, searches records, and edits sales or clients."
+msgstr "Parla con testo o microfono. Legge i totali, cerca e modifica vendite o clienti."
+
+msgid "Give me a summary of my sales."
+msgstr "Dammi un riepilogo delle mie vendite."
+
+msgid "Who are my top clients?"
+msgstr "Chi sono i miei migliori clienti?"
+
+msgid "Top 3 clients by sales"
+msgstr "Top 3 clienti per vendite"
+
+msgid "Here are your top 3 clients:"
+msgstr "Ecco i tuoi 3 migliori clienti:"
+
+msgid "Update Emma's phone"
+msgstr "Aggiorna telefono di Emma"
+
+msgid "contact."
+msgstr "contatto aggiornato."
+
+msgid "Ask about your sales, edit a client, or click the mic to speak..."
+msgstr "Chiedi delle tue vendite, modifica un cliente o clicca sul microfono per parlare..."
+
+msgid "Give me a summary of my sales and top products."
+msgstr "Dammi un riepilogo delle mie vendite e dei prodotti più venduti."
+
+msgid "List my 5 most recent sales."
+msgstr "Elenca le mie 5 vendite più recenti."
+
+msgid "Show my business details."
+msgstr "Mostra i dati della mia attività."
+
+msgid "Talk by text or microphone. The assistant reads live totals, searches sales and clients, and can create, update, or delete records."
+msgstr "Parla tramite testo o microfono. L'assistente legge i totali in tempo reale, cerca vendite e clienti e può creare, modificare o eliminare record."
+
+msgid "Who are my clients with the most sales?"
+msgstr "Quali clienti hanno più vendite?"

@@ -1454,3 +1454,180 @@ msgstr "Consulta rankings y listas en hojas de cálculo listas para descargar"
 
 msgid "Create, edit, or delete sales and clients directly from the chat"
 msgstr "Crea, edita o elimina ventas y clientes directamente desde el chat"
+
+msgid "January"
+msgstr "Enero"
+
+msgid "February"
+msgstr "Febrero"
+
+msgid "March"
+msgstr "Marzo"
+
+msgid "April"
+msgstr "Abril"
+
+msgid "May"
+msgstr "Mayo"
+
+msgid "June"
+msgstr "Junio"
+
+msgid "July"
+msgstr "Julio"
+
+msgid "August"
+msgstr "Agosto"
+
+msgid "September"
+msgstr "Septiembre"
+
+msgid "October"
+msgstr "Octubre"
+
+msgid "November"
+msgstr "Noviembre"
+
+msgid "December"
+msgstr "Diciembre"
+
+msgid "COLUMNS"
+msgstr "COLUMNAS"
+
+msgid "Done"
+msgstr "Listo"
+
+msgid "sales_spreadsheet"
+msgstr "hoja_ventas"
+
+msgid "4 rows · 8 columns"
+msgstr "4 filas · 8 columnas"
+
+msgid "4 rows · 7 columns"
+msgstr "4 filas · 7 columnas"
+
+msgid "3 rows · 8 columns"
+msgstr "3 filas · 8 columnas"
+
+msgid "3 rows · 7 columns"
+msgstr "3 filas · 7 columnas"
+
+msgid "3 rows · 4 columns"
+msgstr "3 filas · 4 columnas"
+
+msgid "3 rows · 3 cols"
+msgstr "3 filas · 3 col."
+
+msgid "Total ($)"
+msgstr "Total (€)"
+
+msgid "Ceramic Pour-Over Set"
+msgstr "Juego de Café Cerámica"
+
+msgid "Pour-Over Set"
+msgstr "Café Cerámica"
+
+msgid "Matte white dripper + 600ml server"
+msgstr "Filtro blanco mate + jarra 600ml"
+
+msgid "Matte white dripper"
+msgstr "Filtro blanco mate"
+
+msgid "Matte white"
+msgstr "Blanco mate"
+
+msgid "House Espresso Blend 1lb"
+msgstr "Café Espresso 500g"
+
+msgid "Espresso 1lb"
+msgstr "Espresso 500g"
+
+msgid "Whole bean, medium roast"
+msgstr "En grano, tueste medio"
+
+msgid "Whole bean, medium"
+msgstr "En grano, medio"
+
+msgid "Whole bean"
+msgstr "En grano"
+
+msgid "Linen Kitchen Towels (2-Pack)"
+msgstr "Paños de Lino (Pack 2)"
+
+msgid "Full-Grain Leather Wallet"
+msgstr "Cartera de Cuero"
+
+msgid "Leather Wallet"
+msgstr "Cartera Cuero"
+
+msgid "Chestnut brown, RFID lined"
+msgstr "Marrón castaño, protección RFID"
+
+msgid "Chestnut RFID lined"
+msgstr "Castaño con RFID"
+
+msgid "Chestnut brown"
+msgstr "Marrón castaño"
+
+msgid "Chestnut"
+msgstr "Castaño"
+
+msgid "Brass Key Organizer"
+msgstr "Organizador de Llaves Latón"
+
+msgid "Waxed Canvas Tote Bag"
+msgstr "Bolso de Lona Encerada"
+
+msgid "Forest olive with bridle leather straps"
+msgstr "Verde oliva con asas de cuero"
+
+msgid "Forest olive straps"
+msgstr "Verde oliva, cuero"
+
+msgid "Insulated Travel Tumbler"
+msgstr "Vaso Térmico de Viaje"
+
+msgid "Prefers gift wrapping; regular weekend customer"
+msgstr "Prefiere envoltorio de regalo; cliente habitual de fin de semana"
+
+msgid "Artisan Coffee Mug"
+msgstr "Taza Artesanal Café"
+
+msgid "Hand-thrown stoneware, speckle glaze"
+msgstr "Cerámica artesanal, esmalte moteado"
+
+msgid "Show my top 3 clients by sales."
+msgstr "Muestra mis 3 mejores clientes por ventas."
+
+msgid "Here are your top 3 clients by sales:"
+msgstr "Aquí tienes tus 3 mejores clientes por ventas:"
+
+msgid "Update Emma Carter's contact to (503) 555-0148."
+msgstr "Actualiza el contacto de Emma Carter a (503) 555-0148."
+
+msgid "Updated"
+msgstr "Actualizado:"
+
+msgid "contact changed to"
+msgstr "contacto cambiado a"
+
+msgid "Talk by text or microphone. Reads live totals, searches records, and edits sales or clients."
+msgstr "Habla por texto o micrófono. Consulta totales, busca registros y edita ventas o clientes."
+
+msgid "Give me a summary of my sales."
+msgstr "Dame un resumen de mis ventas."
+
+msgid "Who are my top clients?"
+msgstr "¿Quiénes son mis mejores clientes?"
+
+msgid "Top 3 clients by sales"
+msgstr "Top 3 clientes por ventas"
+
+msgid "Here are your top 3 clients:"
+msgstr "Aquí tienes tus 3 mejores clientes:"
+
+msgid "Update Emma's phone"
+msgstr "Actualizar teléfono de Emma"
+
+msgid "contact."
+msgstr "contacto actualizado."

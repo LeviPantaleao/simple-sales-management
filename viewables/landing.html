@@ -1943,23 +1943,23 @@ html:not(.dark) .m-fab{
   </div>
   <div class="d-nav-item {% if active_key == 'all' %}active{% endif %}">
     <span class="d-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
-    <span>All</span>
+    <span>{{ _('All') }}</span>
   </div>
   <div class="d-nav-item {% if active_key == 'sales' %}active{% endif %}">
     <span class="d-nav-ico"><svg viewBox="0 0 24 24" style="overflow:visible" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-2.5 0)"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></g></svg></span>
-    <span>Sales</span>
+    <span>{{ _('Sales') }}</span>
   </div>
   <div class="d-nav-item {% if active_key == 'clients' %}active{% endif %}">
     <span class="d-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-    <span>Clients</span>
+    <span>{{ _('Clients') }}</span>
   </div>
   <div class="d-nav-item {% if active_key == 'new_sale' %}active{% endif %}">
     <span class="d-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
-    <span>New Sale</span>
+    <span>{{ _('New Sale') }}</span>
   </div>
   <div class="d-nav-item {% if active_key == 'ai' %}active{% endif %}">
     <span class="d-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/><path d="M1 13h2"/><path d="M21 13h2"/></svg></span>
-    <span>AI Assistant</span>
+    <span>{{ _('AI Assistant') }}</span>
   </div>
   <div class="d-side-bottom">
     <span class="d-side-bottom-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-4h16l1 4"></path><path d="M4 9h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><path d="M8 21V13h8v8"></path></svg></span>
@@ -1983,28 +1983,28 @@ html:not(.dark) .m-fab{
 <div class="m-tabs">
   <div class="m-tab {% if active_key == 'all' %}active{% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-    <span>All</span>
+    <span>{{ _('All') }}</span>
   </div>
   <div class="m-tab {% if active_key == 'sales' %}active{% endif %}">
     <svg viewBox="0 0 24 24" style="overflow:visible" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-2.5 0)"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></g></svg>
-    <span>Sales</span>
+    <span>{{ _('Sales') }}</span>
   </div>
   <div class="m-tab {% if active_key == 'clients' %}active{% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    <span>Clients</span>
+    <span>{{ _('Clients') }}</span>
   </div>
   <div class="m-tab {% if active_key == 'new_sale' %}active{% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-    <span>New Sale</span>
+    <span>{{ _('New Sale') }}</span>
   </div>
   <div class="m-tab {% if active_key == 'ai' %}active{% endif %}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/><path d="M1 13h2"/><path d="M21 13h2"/></svg>
-    <span>AI</span>
+    <span>{{ _('AI') }}</span>
   </div>
 </div>
 {%- endmacro %}
 
-{% macro mobile_vkb(enter_label='Search') -%}
+{% macro mobile_vkb(enter_label, space_label='English') -%}
 <div class="m-vkb m-vkb-qwerty">
   <div class="m-vkb-row">
     <span class="m-key" data-mk="q">q</span><span class="m-key" data-mk="w">w</span><span class="m-key" data-mk="e">e</span><span class="m-key" data-mk="r">r</span><span class="m-key" data-mk="t">t</span><span class="m-key" data-mk="y">y</span><span class="m-key" data-mk="u">u</span><span class="m-key" data-mk="i">i</span><span class="m-key" data-mk="o">o</span><span class="m-key" data-mk="p">p</span>
@@ -2016,12 +2016,12 @@ html:not(.dark) .m-fab{
     <span class="m-key wide">⇧</span><span class="m-key" data-mk="z">z</span><span class="m-key" data-mk="x">x</span><span class="m-key" data-mk="c">c</span><span class="m-key" data-mk="v">v</span><span class="m-key" data-mk="b">b</span><span class="m-key" data-mk="n">n</span><span class="m-key" data-mk="m">m</span><span class="m-key wide">⌫</span>
   </div>
   <div class="m-vkb-row">
-    <span class="m-key wide">123</span><span class="m-key space">English</span><span class="m-key enter">{{ enter_label }}</span>
+    <span class="m-key wide">123</span><span class="m-key space">{{ space_label }}</span><span class="m-key enter">{{ enter_label }}</span>
   </div>
 </div>
 {%- endmacro %}
 
-{% macro mobile_numpad() -%}
+{% macro mobile_numpad(dec_sep='.') -%}
 <div class="m-vkb m-vkb-num">
   <div class="m-vkb-row">
     <span class="m-key" data-mnk="1">1</span><span class="m-key" data-mnk="2">2</span><span class="m-key" data-mnk="3">3</span>
@@ -2033,7 +2033,7 @@ html:not(.dark) .m-fab{
     <span class="m-key" data-mnk="7">7</span><span class="m-key" data-mnk="8">8</span><span class="m-key" data-mnk="9">9</span>
   </div>
   <div class="m-vkb-row">
-    <span class="m-key num-aux">.</span><span class="m-key" data-mnk="0">0</span><span class="m-key num-aux">⌫</span>
+    <span class="m-key num-aux">{{ dec_sep }}</span><span class="m-key" data-mnk="0">0</span><span class="m-key num-aux">⌫</span>
   </div>
 </div>
 {%- endmacro %}
@@ -2041,6 +2041,13 @@ html:not(.dark) .m-fab{
 {% block content %}
 {% set _cur_lang = (current_lang_tag() if current_lang_tag is defined else 'en')|replace('-','_') %}
 {% set _cur_lang_label = dict(LANGUAGE_CHOICES).get(_cur_lang, 'English') %}
+{% set _dec = '.' if _cur_lang.startswith('en') else ',' %}
+{% set _kb_lang = {'pt_BR': 'Português', 'es': 'Español', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano'}.get(_cur_lang, 'English') %}
+{% set _dt1 = '4/12/26, 10:15 AM' if _cur_lang.startswith('en') else '12/04/26, 10:15' %}
+{% set _dt2 = '4/12/26, 10:02 AM' if _cur_lang.startswith('en') else '12/04/26, 10:02' %}
+{% set _dt3 = '4/12/26, 9:45 AM'  if _cur_lang.startswith('en') else '12/04/26, 09:45' %}
+{% set _dt4 = '4/11/26, 3:40 PM'  if _cur_lang.startswith('en') else '11/04/26, 15:40' %}
+{% set _dt5 = '4/10/26, 11:22 AM' if _cur_lang.startswith('en') else '10/04/26, 11:22' %}
 
 <header id="top" class="lp-topbar">
   <div class="lp-topbar-inner">
@@ -2121,38 +2128,38 @@ html:not(.dark) .m-fab{
             <div class="d-search-row">
               <div class="d-search-inner" data-o-sbox>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <span class="d-search-text ph" data-o-q>Search</span>
+                <span class="d-search-text ph" data-o-q>{{ _('Search') }}</span>
               </div>
               <div class="d-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
             </div>
 
             <div class="d-container">
               <div class="d-subtotals">
-                <div><strong>Clients:</strong> <span data-o-tc>8</span></div>
-                <div><strong>Sales:</strong> <span data-o-ts>13</span></div>
-                <div><strong>Gross:</strong> <span data-o-tg>749.00</span></div>
-                <div><strong>Final:</strong> <span data-o-tf>724.00</span></div>
+                <div><strong>{{ _('Clients') }}:</strong> <span data-o-tc>8</span></div>
+                <div><strong>{{ _('Sales') }}:</strong> <span data-o-ts>13</span></div>
+                <div><strong>{{ _('Gross') }}:</strong> <span data-o-tg>749{{ _dec }}00</span></div>
+                <div><strong>{{ _('Final') }}:</strong> <span data-o-tf>724{{ _dec }}00</span></div>
               </div>
 
               <div class="d-controls">
                 <div>
-                  <div class="d-legend">Order</div>
+                  <div class="d-legend">{{ _('Order') }}</div>
                   <div class="d-chiprow">
-                    <span class="d-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>Ascending</span>
-                    <span class="d-chip active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>Descending</span>
+                    <span class="d-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>{{ _('Ascending') }}</span>
+                    <span class="d-chip active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>{{ _('Descending') }}</span>
                   </div>
                 </div>
                 <div>
-                  <div class="d-legend">Month</div>
+                  <div class="d-legend">{{ _('Month') }}</div>
                   <div class="d-chiprow">
-                    <span class="d-chip active">All</span>
-                    <span class="d-chip">January</span><span class="d-chip">February</span><span class="d-chip">March</span><span class="d-chip">April</span><span class="d-chip">May</span><span class="d-chip">June</span><span class="d-chip">July</span><span class="d-chip">August</span><span class="d-chip">September</span><span class="d-chip">October</span><span class="d-chip">November</span><span class="d-chip">December</span>
+                    <span class="d-chip active">{{ _('All') }}</span>
+                    <span class="d-chip">{{ _('January') }}</span><span class="d-chip">{{ _('February') }}</span><span class="d-chip">{{ _('March') }}</span><span class="d-chip">{{ _('April') }}</span><span class="d-chip">{{ _('May') }}</span><span class="d-chip">{{ _('June') }}</span><span class="d-chip">{{ _('July') }}</span><span class="d-chip">{{ _('August') }}</span><span class="d-chip">{{ _('September') }}</span><span class="d-chip">{{ _('October') }}</span><span class="d-chip">{{ _('November') }}</span><span class="d-chip">{{ _('December') }}</span>
                   </div>
                 </div>
                 <div>
-                  <div class="d-legend">Year</div>
+                  <div class="d-legend">{{ _('Year') }}</div>
                   <div class="d-chiprow">
-                    <span class="d-chip active">All</span>
+                    <span class="d-chip active">{{ _('All') }}</span>
                     <span class="d-chip">2026</span>
                   </div>
                 </div>
@@ -2161,21 +2168,21 @@ html:not(.dark) .m-fab{
               <div class="d-list">
                 <div class="d-card" data-o-card="emma">
                   <div class="d-who"><span>Emma Carter</span><span class="d-code-pill">#104821</span></div>
-                  <div class="d-when">4/12/26, 10:15 AM</div>
-                  <div class="d-desc">3 Sales · Ceramic Pour-Over Set, House Espresso Blend 1lb, Linen Kitchen Towels (2-Pack) · (503) 555-0142</div>
-                  <div class="d-val">114.00</div>
+                  <div class="d-when">{{ _dt1 }}</div>
+                  <div class="d-desc">3 {{ _('Sales') }} · {{ _('Ceramic Pour-Over Set') }}, {{ _('House Espresso Blend 1lb') }}, {{ _('Linen Kitchen Towels (2-Pack)') }} · (503) 555-0142</div>
+                  <div class="d-val">114{{ _dec }}00</div>
                 </div>
                 <div class="d-card" data-o-card="liam">
                   <div class="d-who"><span>Liam Brooks</span><span class="d-code-pill">#104822</span></div>
-                  <div class="d-when">4/11/26, 3:40 PM</div>
-                  <div class="d-desc">2 Sales · Full-Grain Leather Wallet, Brass Key Organizer · (503) 555-0188</div>
-                  <div class="d-val">114.00</div>
+                  <div class="d-when">{{ _dt4 }}</div>
+                  <div class="d-desc">2 {{ _('Sales') }} · {{ _('Full-Grain Leather Wallet') }}, {{ _('Brass Key Organizer') }} · (503) 555-0188</div>
+                  <div class="d-val">114{{ _dec }}00</div>
                 </div>
                 <div class="d-card" data-o-card="sophia">
                   <div class="d-who"><span>Sophia Bennett</span><span class="d-code-pill">#104823</span></div>
-                  <div class="d-when">4/10/26, 11:22 AM</div>
-                  <div class="d-desc">2 Sales · Waxed Canvas Tote Bag, Insulated Travel Tumbler · (503) 555-0167</div>
-                  <div class="d-val">127.00</div>
+                  <div class="d-when">{{ _dt5 }}</div>
+                  <div class="d-desc">2 {{ _('Sales') }} · {{ _('Waxed Canvas Tote Bag') }}, {{ _('Insulated Travel Tumbler') }} · (503) 555-0167</div>
+                  <div class="d-val">127{{ _dec }}00</div>
                 </div>
               </div>
             </div>
@@ -2185,37 +2192,37 @@ html:not(.dark) .m-fab{
           <div class="d-backdrop" data-o-view>
             <div class="d-sheet">
               <div class="d-sheet-head">
-                <h3 class="d-sheet-title">All</h3>
+                <h3 class="d-sheet-title">{{ _('All') }}</h3>
                 <span class="d-sheet-x">×</span>
               </div>
               <div class="d-sheet-body">
-                <div class="d-sec-title">Client</div>
+                <div class="d-sec-title">{{ _('Client') }}</div>
                 <div class="d-kvgrid">
-                  <div class="d-kv"><div class="lab">Name</div><div class="val">Emma Carter</div></div>
-                  <div class="d-kv"><div class="lab">Contact</div><div class="val">(503) 555-0142</div></div>
-                  <div class="d-kv wide"><div class="lab">Address</div><div class="val">418 Alder St, Portland</div></div>
-                  <div class="d-kv wide"><div class="lab">Client notes</div><div class="val">Prefers gift wrapping; regular weekend customer</div></div>
-                  <div class="d-kv"><div class="lab">Sales</div><div class="val">3</div></div>
-                  <div class="d-kv"><div class="lab">Amount</div><div class="val">114.00 <span class="d-old">(<s>124.00</s>)</span></div></div>
+                  <div class="d-kv"><div class="lab">{{ _('Name') }}</div><div class="val">Emma Carter</div></div>
+                  <div class="d-kv"><div class="lab">{{ _('Contact') }}</div><div class="val">(503) 555-0142</div></div>
+                  <div class="d-kv wide"><div class="lab">{{ _('Address') }}</div><div class="val">418 Alder St, Portland</div></div>
+                  <div class="d-kv wide"><div class="lab">{{ _('Client notes') }}</div><div class="val">{{ _('Prefers gift wrapping; regular weekend customer') }}</div></div>
+                  <div class="d-kv"><div class="lab">{{ _('Sales') }}</div><div class="val">3</div></div>
+                  <div class="d-kv"><div class="lab">{{ _('Amount') }}</div><div class="val">114{{ _dec }}00 <span class="d-old">(<s>124{{ _dec }}00</s>)</span></div></div>
                 </div>
 
-                <div class="d-sec-title">Sales</div>
+                <div class="d-sec-title">{{ _('Sales') }}</div>
                 <div class="d-comb-item">
-                  <div class="d-comb-head"><span>Ceramic Pour-Over Set</span><span>58.00 <span class="d-old">(<s>68.00</s>)</span></span></div>
-                  <div class="d-comb-meta">4/12/26, 10:15 AM</div>
+                  <div class="d-comb-head"><span>{{ _('Ceramic Pour-Over Set') }}</span><span>58{{ _dec }}00 <span class="d-old">(<s>68{{ _dec }}00</s>)</span></span></div>
+                  <div class="d-comb-meta">{{ _dt1 }}</div>
                 </div>
                 <div class="d-comb-item">
-                  <div class="d-comb-head"><span>House Espresso Blend 1lb</span><span>22.00</span></div>
-                  <div class="d-comb-meta">4/12/26, 10:02 AM</div>
+                  <div class="d-comb-head"><span>{{ _('House Espresso Blend 1lb') }}</span><span>22{{ _dec }}00</span></div>
+                  <div class="d-comb-meta">{{ _dt2 }}</div>
                 </div>
                 <div class="d-comb-item">
-                  <div class="d-comb-head"><span>Linen Kitchen Towels (2-Pack)</span><span>34.00</span></div>
-                  <div class="d-comb-meta">4/12/26, 9:45 AM</div>
+                  <div class="d-comb-head"><span>{{ _('Linen Kitchen Towels (2-Pack)') }}</span><span>34{{ _dec }}00</span></div>
+                  <div class="d-comb-meta">{{ _dt3 }}</div>
                 </div>
 
                 <div class="d-view-meta">
-                  <span><span class="lab">Code:</span> 104821</span>
-                  <span><span class="lab">Date/Time:</span> 4/12/26, 10:15 AM</span>
+                  <span><span class="lab">{{ _('Code') }}:</span> 104821</span>
+                  <span><span class="lab">{{ _('Date/Time') }}:</span> {{ _dt1 }}</span>
                 </div>
               </div>
             </div>
@@ -2231,37 +2238,37 @@ html:not(.dark) .m-fab{
             <div class="m-container">
               <div class="m-subtotals">
                 <div class="m-sub-row">
-                  <div><strong>Clients:</strong> <span data-mo-tc>8</span></div>
-                  <div><strong>Sales:</strong> <span data-mo-ts>13</span></div>
+                  <div><strong>{{ _('Clients') }}:</strong> <span data-mo-tc>8</span></div>
+                  <div><strong>{{ _('Sales') }}:</strong> <span data-mo-ts>13</span></div>
                 </div>
                 <div class="m-sub-row">
-                  <div><strong>Gross:</strong> <span data-mo-tg>749.00</span></div>
-                  <div><strong>Final:</strong> <span data-mo-tf>724.00</span></div>
+                  <div><strong>{{ _('Gross') }}:</strong> <span data-mo-tg>749{{ _dec }}00</span></div>
+                  <div><strong>{{ _('Final') }}:</strong> <span data-mo-tf>724{{ _dec }}00</span></div>
                 </div>
               </div>
               <div class="m-filter-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-                <span>Filters</span>
+                <span>{{ _('Filters') }}</span>
                 <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
               </div>
               <div class="m-list">
                 <div class="m-card" data-mo-card="emma">
                   <div class="m-who"><span>Emma</span><span class="d-code-pill">#104821</span></div>
-                  <div class="m-when">4/12/26, 10:15 AM</div>
-                  <div class="m-desc">3 Sales · Ceramic Pour-Over Set, House Es...</div>
-                  <div class="m-val">114.00</div>
+                  <div class="m-when">{{ _dt1 }}</div>
+                  <div class="m-desc">3 {{ _('Sales') }} · {{ _('Ceramic Pour-Over Set') }}, {{ _('House Espresso Blend 1lb') }}</div>
+                  <div class="m-val">114{{ _dec }}00</div>
                 </div>
                 <div class="m-card" data-mo-card="liam">
                   <div class="m-who"><span>Liam Brooks</span><span class="d-code-pill">#104822</span></div>
-                  <div class="m-when">4/11/26, 3:40 PM</div>
-                  <div class="m-desc">2 Sales · Full-Grain Leather Wallet, Brass Ke...</div>
-                  <div class="m-val">114.00</div>
+                  <div class="m-when">{{ _dt4 }}</div>
+                  <div class="m-desc">2 {{ _('Sales') }} · {{ _('Full-Grain Leather Wallet') }}, {{ _('Brass Key Organizer') }}</div>
+                  <div class="m-val">114{{ _dec }}00</div>
                 </div>
                 <div class="m-card" data-mo-card="sophia">
                   <div class="m-who"><span>Sophia</span><span class="d-code-pill">#104823</span></div>
-                  <div class="m-when">4/10/26, 11:22 AM</div>
-                  <div class="m-desc">2 Sales · Waxed Canvas Tote Bag, Insulated...</div>
-                  <div class="m-val">127.00</div>
+                  <div class="m-when">{{ _dt5 }}</div>
+                  <div class="m-desc">2 {{ _('Sales') }} · {{ _('Waxed Canvas Tote Bag') }}, {{ _('Insulated Travel Tumbler') }}</div>
+                  <div class="m-val">127{{ _dec }}00</div>
                 </div>
               </div>
             </div>
@@ -2271,7 +2278,7 @@ html:not(.dark) .m-fab{
             <div class="m-dock-search">
               <div class="m-search-input" data-mo-sbox>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <span class="m-search-txt ph" data-mo-q>Search</span>
+                <span class="m-search-txt ph" data-mo-q>{{ _('Search') }}</span>
               </div>
               <div class="m-fab-wrap"><div class="m-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div></div>
               <div class="m-search-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></div>
@@ -2279,35 +2286,35 @@ html:not(.dark) .m-fab{
             {{ mobile_tabs('all') }}
           </div>
 
-          {{ mobile_vkb('Search') }}
+          {{ mobile_vkb(_('Search'), _kb_lang) }}
 
           <!-- Full-page Mobile View -->
           <div class="m-page" data-mo-view>
             <div class="m-page-head">
               <span class="m-page-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg></span>
-              <h3 class="m-page-title">All</h3>
+              <h3 class="m-page-title">{{ _('All') }}</h3>
             </div>
             <div class="m-page-body">
-              <div class="d-sec-title">Client</div>
+              <div class="d-sec-title">{{ _('Client') }}</div>
               <div class="d-kvgrid" style="grid-template-columns:1fr;gap:10px">
-                <div class="d-kv"><div class="lab">Name</div><div class="val">Emma Carter</div></div>
-                <div class="d-kv"><div class="lab">Contact</div><div class="val">(503) 555-0142</div></div>
-                <div class="d-kv"><div class="lab">Address</div><div class="val">418 Alder St, Portland</div></div>
-                <div class="d-kv"><div class="lab">Sales</div><div class="val">3</div></div>
-                <div class="d-kv"><div class="lab">Amount</div><div class="val">114.00 <span class="d-old">(<s>124.00</s>)</span></div></div>
+                <div class="d-kv"><div class="lab">{{ _('Name') }}</div><div class="val">Emma Carter</div></div>
+                <div class="d-kv"><div class="lab">{{ _('Contact') }}</div><div class="val">(503) 555-0142</div></div>
+                <div class="d-kv"><div class="lab">{{ _('Address') }}</div><div class="val">418 Alder St, Portland</div></div>
+                <div class="d-kv"><div class="lab">{{ _('Sales') }}</div><div class="val">3</div></div>
+                <div class="d-kv"><div class="lab">{{ _('Amount') }}</div><div class="val">114{{ _dec }}00 <span class="d-old">(<s>124{{ _dec }}00</s>)</span></div></div>
               </div>
-              <div class="d-sec-title">Sales</div>
+              <div class="d-sec-title">{{ _('Sales') }}</div>
               <div class="d-comb-item">
-                <div class="d-comb-head"><span>Ceramic Pour-Over Set</span><span>58.00 <span class="d-old">(<s>68.00</s>)</span></span></div>
-                <div class="d-comb-meta">4/12/26, 10:15 AM</div>
+                <div class="d-comb-head"><span>{{ _('Ceramic Pour-Over Set') }}</span><span>58{{ _dec }}00 <span class="d-old">(<s>68{{ _dec }}00</s>)</span></span></div>
+                <div class="d-comb-meta">{{ _dt1 }}</div>
               </div>
               <div class="d-comb-item">
-                <div class="d-comb-head"><span>House Espresso Blend 1lb</span><span>22.00</span></div>
-                <div class="d-comb-meta">4/12/26, 10:02 AM</div>
+                <div class="d-comb-head"><span>{{ _('House Espresso Blend 1lb') }}</span><span>22{{ _dec }}00</span></div>
+                <div class="d-comb-meta">{{ _dt2 }}</div>
               </div>
               <div class="d-view-meta">
-                <span><span class="lab">Code:</span> 104821</span>
-                <span><span class="lab">Date/Time:</span> 4/12/26, 10:15 AM</span>
+                <span><span class="lab">{{ _('Code') }}:</span> 104821</span>
+                <span><span class="lab">{{ _('Date/Time') }}:</span> {{ _dt1 }}</span>
               </div>
             </div>
           </div>
@@ -2401,34 +2408,34 @@ html:not(.dark) .m-fab{
                 <div class="d-topbar-dots"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></div>
 
                 <div class="d-container sale-page">
-                  <div class="d-form-legend">Sale</div>
+                  <div class="d-form-legend">{{ _('Sale') }}</div>
                   <div class="d-form-grid">
                     <div class="d-field">
-                      <label>Product</label>
-                      <div class="d-input ph" data-n-prod>Product or service</div>
+                      <label>{{ _('Product') }}</label>
+                      <div class="d-input ph" data-n-prod>{{ _('Product or service') }}</div>
                     </div>
                     <div class="d-field">
-                      <label>Amount</label>
+                      <label>{{ _('Amount') }}</label>
                       <div class="d-input ph" data-n-amt-box>
-                        <span data-n-amt>0.00</span>
+                        <span data-n-amt>0{{ _dec }}00</span>
                         <span class="d-disc-actions" data-n-disc-btn style="display:none">
-                          <span class="d-mini-btn">Discount</span>
+                          <span class="d-mini-btn">{{ _('Discount') }}</span>
                         </span>
                         <span class="d-disc-actions" data-n-disc-pair style="display:none">
-                          <span class="d-mini-btn">Change</span>
-                          <span class="d-mini-btn danger">Remove</span>
+                          <span class="d-mini-btn">{{ _('Change') }}</span>
+                          <span class="d-mini-btn danger">{{ _('Remove') }}</span>
                         </span>
                       </div>
                     </div>
                     <div class="d-field full">
-                      <label>Description</label>
-                      <div class="d-input textarea ph" data-n-desc>Details</div>
+                      <label>{{ _('Description') }}</label>
+                      <div class="d-input textarea ph" data-n-desc>{{ _('Details') }}</div>
                     </div>
                   </div>
                   <div class="d-form-actions">
                     <div class="d-primary-btn">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                      <span>Sell</span>
+                      <span>{{ _('Sell') }}</span>
                     </div>
                   </div>
                 </div>
@@ -2438,17 +2445,17 @@ html:not(.dark) .m-fab{
               <div class="d-backdrop" data-n-disc-mod>
                 <div class="d-sheet disc">
                   <div class="d-sheet-head">
-                    <h3 class="d-sheet-title">Discount</h3>
+                    <h3 class="d-sheet-title">{{ _('Discount') }}</h3>
                     <span class="d-sheet-x">×</span>
                   </div>
                   <div class="d-sheet-body">
                     <div class="d-field">
-                      <label>Final Value</label>
-                      <div class="d-input" data-n-disc-in>40.00</div>
+                      <label>{{ _('Final Value') }}</label>
+                      <div class="d-input" data-n-disc-in>40{{ _dec }}00</div>
                     </div>
                   </div>
                   <div class="d-sheet-foot" style="justify-content:flex-end">
-                    <div class="d-primary-btn">Change</div>
+                    <div class="d-primary-btn">{{ _('Change') }}</div>
                   </div>
                 </div>
               </div>
@@ -2457,19 +2464,19 @@ html:not(.dark) .m-fab{
               <div class="d-backdrop" data-n-cli-mod>
                 <div class="d-sheet">
                   <div class="d-sheet-head">
-                    <h3 class="d-sheet-title">Client</h3>
+                    <h3 class="d-sheet-title">{{ _('Client') }}</h3>
                     <span class="d-sheet-x">×</span>
                   </div>
                   <div class="d-picker-search">
                     <div class="d-picker-search-row">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      <span data-n-cq style="color:var(--muted)">Search</span>
+                      <span data-n-cq style="color:var(--muted)">{{ _('Search') }}</span>
                     </div>
                   </div>
                   <div class="d-sheet-body">
                     <div class="d-client-item add-new">
-                      <div class="name">New client</div>
-                      <div class="sub">Tap to add</div>
+                      <div class="name">{{ _('New client') }}</div>
+                      <div class="sub">{{ _('Tap to add') }}</div>
                     </div>
                     <div class="d-client-item" data-n-c="emma">
                       <div class="name">Emma Carter</div>
@@ -2493,34 +2500,34 @@ html:not(.dark) .m-fab{
               {{ mobile_topbar() }}
               <div class="m-body" style="padding-bottom:96px">
                 <div class="m-container" style="padding:16px">
-                  <div class="d-form-legend">Sale</div>
+                  <div class="d-form-legend">{{ _('Sale') }}</div>
                   <div class="d-form-grid" style="grid-template-columns:1fr;gap:14px">
                     <div class="d-field">
-                      <label>Product</label>
-                      <div class="d-input ph" data-mn-prod>Product or service</div>
+                      <label>{{ _('Product') }}</label>
+                      <div class="d-input ph" data-mn-prod>{{ _('Product or service') }}</div>
                     </div>
                     <div class="d-field">
-                      <label>Amount</label>
+                      <label>{{ _('Amount') }}</label>
                       <div class="d-input ph" data-mn-amt-box>
-                        <span data-mn-amt>0.00</span>
+                        <span data-mn-amt>0{{ _dec }}00</span>
                         <span class="d-disc-actions" data-mn-disc-btn style="display:none">
-                          <span class="d-mini-btn">Discount</span>
+                          <span class="d-mini-btn">{{ _('Discount') }}</span>
                         </span>
                         <span class="d-disc-actions" data-mn-disc-pair style="display:none">
-                          <span class="d-mini-btn">Change</span>
-                          <span class="d-mini-btn danger">Remove</span>
+                          <span class="d-mini-btn">{{ _('Change') }}</span>
+                          <span class="d-mini-btn danger">{{ _('Remove') }}</span>
                         </span>
                       </div>
                     </div>
                     <div class="d-field">
-                      <label>Description</label>
-                      <div class="d-input textarea ph" data-mn-desc>Details</div>
+                      <label>{{ _('Description') }}</label>
+                      <div class="d-input textarea ph" data-mn-desc>{{ _('Details') }}</div>
                     </div>
                   </div>
                   <div class="d-form-actions">
                     <div class="d-primary-btn" style="width:100%;justify-content:center">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                      <span>Sell</span>
+                      <span>{{ _('Sell') }}</span>
                     </div>
                   </div>
                 </div>
@@ -2534,16 +2541,16 @@ html:not(.dark) .m-fab{
               <div class="m-page" data-mn-disc-mod>
                 <div class="m-page-head">
                   <span class="m-page-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg></span>
-                  <h3 class="m-page-title">Discount</h3>
+                  <h3 class="m-page-title">{{ _('Discount') }}</h3>
                 </div>
                 <div class="m-page-body">
                   <div class="d-field">
-                    <label>Final Value</label>
-                    <div class="d-input ph" data-mn-disc-val>0.00</div>
+                    <label>{{ _('Final Value') }}</label>
+                    <div class="d-input ph" data-mn-disc-val>0{{ _dec }}00</div>
                   </div>
                 </div>
                 <div class="m-page-foot">
-                  <div class="d-primary-btn">Change</div>
+                  <div class="d-primary-btn">{{ _('Change') }}</div>
                 </div>
               </div>
 
@@ -2551,18 +2558,18 @@ html:not(.dark) .m-fab{
               <div class="m-page" data-mn-cli-mod>
                 <div class="m-page-head">
                   <span class="m-page-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg></span>
-                  <h3 class="m-page-title">Client</h3>
+                  <h3 class="m-page-title">{{ _('Client') }}</h3>
                 </div>
                 <div class="d-picker-search">
                   <div class="d-picker-search-row">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span data-mn-cq style="color:var(--muted)">Search</span>
+                    <span data-mn-cq style="color:var(--muted)">{{ _('Search') }}</span>
                   </div>
                 </div>
                 <div class="m-page-body">
                   <div class="d-client-item add-new">
-                    <div class="name">New client</div>
-                    <div class="sub">Tap to add</div>
+                    <div class="name">{{ _('New client') }}</div>
+                    <div class="sub">{{ _('Tap to add') }}</div>
                   </div>
                   <div class="d-client-item" data-mn-c="emma">
                     <div class="name">Emma Carter</div>
@@ -2577,8 +2584,8 @@ html:not(.dark) .m-fab{
                 </div>
               </div>
 
-              {{ mobile_vkb('Done') }}
-              {{ mobile_numpad() }}
+              {{ mobile_vkb(_('Done'), _kb_lang) }}
+              {{ mobile_numpad(_dec) }}
             </div>
           </div>
         </div>
@@ -2617,26 +2624,26 @@ html:not(.dark) .m-fab{
                 <div class="d-search-row">
                   <div class="d-search-inner">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span class="d-search-text ph">Search</span>
+                    <span class="d-search-text ph">{{ _('Search') }}</span>
                   </div>
                   <div class="d-fab-wrap">
                     <div class="d-fab" data-e-fab><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
                     <div class="d-dial" data-e-dial>
                       <div class="d-actmini" data-e-act="csv">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                        <span>Export</span>
+                        <span>{{ _('Export') }}</span>
                       </div>
                       <div class="d-actmini" data-e-act="print">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-                        <span>Print</span>
+                        <span>{{ _('Print') }}</span>
                       </div>
                       <div class="d-actmini">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                        <span>Delete</span>
+                        <span>{{ _('Delete') }}</span>
                       </div>
                       <div class="d-actmini">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                        <span>Edit</span>
+                        <span>{{ _('Edit') }}</span>
                       </div>
                     </div>
                   </div>
@@ -2644,48 +2651,48 @@ html:not(.dark) .m-fab{
 
                 <div class="d-container">
                   <div class="d-subtotals">
-                    <div><strong>Gross:</strong> <span>749.00</span></div>
-                    <div><strong>Final:</strong> <span>724.00</span></div>
+                    <div><strong>{{ _('Gross') }}:</strong> <span>749{{ _dec }}00</span></div>
+                    <div><strong>{{ _('Final') }}:</strong> <span>724{{ _dec }}00</span></div>
                   </div>
                   <div class="d-controls">
                     <div>
-                      <div class="d-legend">Order</div>
+                      <div class="d-legend">{{ _('Order') }}</div>
                       <div class="d-chiprow">
-                        <span class="d-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>Ascending</span>
-                        <span class="d-chip active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>Descending</span>
+                        <span class="d-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>{{ _('Ascending') }}</span>
+                        <span class="d-chip active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>{{ _('Descending') }}</span>
                       </div>
                     </div>
                     <div>
-                      <div class="d-legend">Month</div>
+                      <div class="d-legend">{{ _('Month') }}</div>
                       <div class="d-chiprow">
-                        <span class="d-chip active">All</span><span class="d-chip">January</span><span class="d-chip">February</span><span class="d-chip">March</span><span class="d-chip">April</span><span class="d-chip">May</span><span class="d-chip">June</span><span class="d-chip">July</span><span class="d-chip">August</span><span class="d-chip">September</span><span class="d-chip">October</span><span class="d-chip">November</span><span class="d-chip">December</span>
+                        <span class="d-chip active">{{ _('All') }}</span><span class="d-chip">{{ _('January') }}</span><span class="d-chip">{{ _('February') }}</span><span class="d-chip">{{ _('March') }}</span><span class="d-chip">{{ _('April') }}</span><span class="d-chip">{{ _('May') }}</span><span class="d-chip">{{ _('June') }}</span><span class="d-chip">{{ _('July') }}</span><span class="d-chip">{{ _('August') }}</span><span class="d-chip">{{ _('September') }}</span><span class="d-chip">{{ _('October') }}</span><span class="d-chip">{{ _('November') }}</span><span class="d-chip">{{ _('December') }}</span>
                       </div>
                     </div>
                   </div>
                   <div class="d-list">
                     <div class="d-card" data-e-card="1">
                       <div class="d-who"><span>Emma Carter</span></div>
-                      <div class="d-when">4/12/26, 10:15 AM</div>
-                      <div class="d-desc">Ceramic Pour-Over Set — Matte white dripper + 600ml server</div>
-                      <div class="d-val">58.00</div>
+                      <div class="d-when">{{ _dt1 }}</div>
+                      <div class="d-desc">{{ _('Ceramic Pour-Over Set') }} — {{ _('Matte white dripper + 600ml server') }}</div>
+                      <div class="d-val">58{{ _dec }}00</div>
                     </div>
                     <div class="d-card" data-e-card="2">
                       <div class="d-who"><span>Emma Carter</span></div>
-                      <div class="d-when">4/12/26, 10:02 AM</div>
-                      <div class="d-desc">House Espresso Blend 1lb — Whole bean, medium roast</div>
-                      <div class="d-val">22.00</div>
+                      <div class="d-when">{{ _dt2 }}</div>
+                      <div class="d-desc">{{ _('House Espresso Blend 1lb') }} — {{ _('Whole bean, medium roast') }}</div>
+                      <div class="d-val">22{{ _dec }}00</div>
                     </div>
                     <div class="d-card" data-e-card="3">
                       <div class="d-who"><span>Liam Brooks</span></div>
-                      <div class="d-when">4/11/26, 3:40 PM</div>
-                      <div class="d-desc">Full-Grain Leather Wallet — Chestnut brown, RFID lined</div>
-                      <div class="d-val">85.00</div>
+                      <div class="d-when">{{ _dt4 }}</div>
+                      <div class="d-desc">{{ _('Full-Grain Leather Wallet') }} — {{ _('Chestnut brown, RFID lined') }}</div>
+                      <div class="d-val">85{{ _dec }}00</div>
                     </div>
                     <div class="d-card" data-e-card="4">
                       <div class="d-who"><span>Sophia Bennett</span></div>
-                      <div class="d-when">4/10/26, 11:22 AM</div>
-                      <div class="d-desc">Waxed Canvas Tote Bag — Forest olive with bridle leather straps</div>
-                      <div class="d-val">95.00</div>
+                      <div class="d-when">{{ _dt5 }}</div>
+                      <div class="d-desc">{{ _('Waxed Canvas Tote Bag') }} — {{ _('Forest olive with bridle leather straps') }}</div>
+                      <div class="d-val">95{{ _dec }}00</div>
                     </div>
                   </div>
                 </div>
@@ -2694,14 +2701,14 @@ html:not(.dark) .m-fab{
               <!-- Exact #printHint -->
               <div class="d-hint" data-e-phint>
                 <svg class="h-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-                <div class="d-hint-body"><div class="d-hint-title">Print</div><p class="d-hint-sub">Select a sale to print.</p></div>
+                <div class="d-hint-body"><div class="d-hint-title">{{ _('Print') }}</div><p class="d-hint-sub">{{ _('Select a sale to print.') }}</p></div>
                 <div class="d-hint-acts"><div class="d-hint-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></div></div>
               </div>
 
               <!-- Exact #csvHint (1:1 stacked count/checkbox + cancel + confirm) -->
               <div class="d-hint" data-e-chint>
                 <svg class="h-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                <div class="d-hint-body"><div class="d-hint-title">Export</div><p class="d-hint-sub">Select items to export.</p></div>
+                <div class="d-hint-body"><div class="d-hint-title">{{ _('Export') }}</div><p class="d-hint-sub">{{ _('Select items to export.') }}</p></div>
                 <div class="d-hint-acts">
                   <div class="d-hint-select-all">
                     <span class="d-hint-cnt" data-e-cnt>0</span>
@@ -2716,7 +2723,7 @@ html:not(.dark) .m-fab{
               <div class="d-backdrop" data-e-receipt>
                 <div class="d-sheet receipt">
                   <div class="d-sheet-head">
-                    <h3 class="d-sheet-title">Receipt</h3>
+                    <h3 class="d-sheet-title">{{ _('Receipt') }}</h3>
                     <span class="d-sheet-x">×</span>
                   </div>
                   <div class="d-sheet-body">
@@ -2726,19 +2733,19 @@ html:not(.dark) .m-fab{
                           <div class="d-ticket-logo">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="11" r="6"/><line x1="12" y1="5" x2="12" y2="20"/><line x1="12" y1="11" x2="8.5" y2="9"/><line x1="12" y1="13" x2="15.5" y2="11"/></svg>
                           </div>
-                          <span class="d-img-ctl">× Remove</span>
+                          <span class="d-img-ctl">× {{ _('Remove') }}</span>
                         </div>
                         <strong>Oak &amp; Grain Goods</strong>
                         <div>(503) 555-0194</div>
                         <div>742 Hawthorne Blvd, Portland, OR</div>
-                        <div>TAX ID: 84-2910482</div>
-                        <div class="d-ticket-sec">CLIENT:</div>
-                        <div>CODE: 104821</div>
-                        <div>NAME: Emma Carter</div>
-                        <div class="d-ticket-sec">SALE:</div>
-                        <div>PRODUCT: Ceramic Pour-Over Set</div>
-                        <div>DESCRIPTION: Matte white dripper + 600ml server</div>
-                        <div>PRICE: 58.00 (<s>68.00</s>)</div>
+                        <div>{{ _('TAX ID') }}: 84-2910482</div>
+                        <div class="d-ticket-sec">{{ _('CLIENT') }}:</div>
+                        <div>{{ _('CODE') }}: 104821</div>
+                        <div>{{ _('NAME') }}: Emma Carter</div>
+                        <div class="d-ticket-sec">{{ _('SALE') }}:</div>
+                        <div>{{ _('PRODUCT') }}: {{ _('Ceramic Pour-Over Set') }}</div>
+                        <div>{{ _('DESCRIPTION') }}: {{ _('Matte white dripper + 600ml server') }}</div>
+                        <div>{{ _('PRICE') }}: 58{{ _dec }}00 (<s>68{{ _dec }}00</s>)</div>
                       </div>
                       <div class="d-psb-track">
                         <div class="d-psb-up"></div>
@@ -2750,7 +2757,7 @@ html:not(.dark) .m-fab{
                   <div class="d-sheet-foot">
                     <div class="d-primary-btn">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                      <span>Generate PDF</span>
+                      <span>{{ _('Generate PDF') }}</span>
                     </div>
                   </div>
                 </div>
@@ -2760,46 +2767,46 @@ html:not(.dark) .m-fab{
               <div class="d-backdrop" data-e-csv>
                 <div class="d-sheet csv">
                   <div class="d-sheet-head">
-                    <h3 class="d-sheet-title">Spreadsheet</h3>
+                    <h3 class="d-sheet-title">{{ _('Spreadsheet') }}</h3>
                     <span class="d-sheet-x">×</span>
                   </div>
                   <div class="d-sheet-body">
                     <div class="d-csv-toolbar">
                       <div class="d-csv-file">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                        <span>sales_spreadsheet_2026-04-10_2026-04-12</span>
+                        <span>{{ _('sales_spreadsheet') }}_2026-04-10_2026-04-12</span>
                         <span class="d-csv-ext">.csv</span>
                       </div>
-                      <div class="d-csv-stats" data-e-stats>4 rows · 8 columns</div>
+                      <div class="d-csv-stats" data-e-stats>{{ _('4 rows · 8 columns') }}</div>
                     </div>
 
                     <div class="d-csv-colbar">
-                      <span class="lab">COLUMNS</span>
-                      <span class="d-csv-chip">Identification</span>
-                      <span class="d-csv-chip">Date/Hour</span>
-                      <span class="d-csv-chip">Name</span>
-                      <span class="d-csv-chip">Product</span>
-                      <span class="d-csv-chip" data-e-chip-desc>Description</span>
-                      <span class="d-csv-chip">Value</span>
-                      <span class="d-csv-chip">Discount</span>
-                      <span class="d-csv-chip">Final Value</span>
+                      <span class="lab">{{ _('COLUMNS') }}</span>
+                      <span class="d-csv-chip">{{ _('Identification') }}</span>
+                      <span class="d-csv-chip">{{ _('Date/Hour') }}</span>
+                      <span class="d-csv-chip">{{ _('Name') }}</span>
+                      <span class="d-csv-chip">{{ _('Product') }}</span>
+                      <span class="d-csv-chip" data-e-chip-desc>{{ _('Description') }}</span>
+                      <span class="d-csv-chip">{{ _('Value') }}</span>
+                      <span class="d-csv-chip">{{ _('Discount') }}</span>
+                      <span class="d-csv-chip">{{ _('Final Value') }}</span>
                     </div>
 
                     <div class="d-csv-wrap">
                       <table class="d-csv-tbl">
                         <thead>
                           <tr>
-                            <th class="idx">#</th><th>Identification</th><th>Date/Hour</th><th>Name</th><th>Product</th><th class="col-desc" data-e-col-desc>Description</th><th class="num">Value</th><th class="num">Discount</th><th class="num">Final Value</th>
+                            <th class="idx">#</th><th>{{ _('Identification') }}</th><th>{{ _('Date/Hour') }}</th><th>{{ _('Name') }}</th><th>{{ _('Product') }}</th><th class="col-desc" data-e-col-desc>{{ _('Description') }}</th><th class="num">{{ _('Value') }}</th><th class="num">{{ _('Discount') }}</th><th class="num">{{ _('Final Value') }}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          <tr><td class="idx">1</td><td class="code">104823</td><td>2026-04-10 11:22</td><td>Sophia Bennett</td><td>Waxed Canvas Tote Bag</td><td class="col-desc" data-e-col-desc>Forest olive straps</td><td class="num">110.00</td><td class="num">15.00</td><td class="num">95.00</td></tr>
-                          <tr><td class="idx">2</td><td class="code">104822</td><td>2026-04-11 15:40</td><td>Liam Brooks</td><td>Full-Grain Leather Wallet</td><td class="col-desc" data-e-col-desc>Chestnut RFID lined</td><td class="num">85.00</td><td class="num">0.00</td><td class="num">85.00</td></tr>
-                          <tr><td class="idx">3</td><td class="code">104821</td><td>2026-04-12 10:02</td><td>Emma Carter</td><td>House Espresso Blend 1lb</td><td class="col-desc" data-e-col-desc>Whole bean, medium</td><td class="num">22.00</td><td class="num">0.00</td><td class="num">22.00</td></tr>
-                          <tr><td class="idx">4</td><td class="code">104821</td><td>2026-04-12 10:15</td><td>Emma Carter</td><td>Ceramic Pour-Over Set</td><td class="col-desc" data-e-col-desc>Matte white dripper</td><td class="num">68.00</td><td class="num">10.00</td><td class="num">58.00</td></tr>
+                          <tr><td class="idx">1</td><td class="code">104823</td><td>2026-04-10 11:22</td><td>Sophia Bennett</td><td>{{ _('Waxed Canvas Tote Bag') }}</td><td class="col-desc" data-e-col-desc>{{ _('Forest olive straps') }}</td><td class="num">110{{ _dec }}00</td><td class="num">15{{ _dec }}00</td><td class="num">95{{ _dec }}00</td></tr>
+                          <tr><td class="idx">2</td><td class="code">104822</td><td>2026-04-11 15:40</td><td>Liam Brooks</td><td>{{ _('Full-Grain Leather Wallet') }}</td><td class="col-desc" data-e-col-desc>{{ _('Chestnut RFID lined') }}</td><td class="num">85{{ _dec }}00</td><td class="num">0{{ _dec }}00</td><td class="num">85{{ _dec }}00</td></tr>
+                          <tr><td class="idx">3</td><td class="code">104821</td><td>2026-04-12 10:02</td><td>Emma Carter</td><td>{{ _('House Espresso Blend 1lb') }}</td><td class="col-desc" data-e-col-desc>{{ _('Whole bean, medium') }}</td><td class="num">22{{ _dec }}00</td><td class="num">0{{ _dec }}00</td><td class="num">22{{ _dec }}00</td></tr>
+                          <tr><td class="idx">4</td><td class="code">104821</td><td>2026-04-12 10:15</td><td>Emma Carter</td><td>{{ _('Ceramic Pour-Over Set') }}</td><td class="col-desc" data-e-col-desc>{{ _('Matte white dripper') }}</td><td class="num">68{{ _dec }}00</td><td class="num">10{{ _dec }}00</td><td class="num">58{{ _dec }}00</td></tr>
                         </tbody>
                         <tfoot>
-                          <tr><td class="idx">Σ</td><td>Total</td><td></td><td></td><td></td><td class="col-desc" data-e-col-desc></td><td class="num">285.00</td><td class="num">25.00</td><td class="num">260.00</td></tr>
+                          <tr><td class="idx">Σ</td><td>{{ _('Total') }}</td><td></td><td></td><td></td><td class="col-desc" data-e-col-desc></td><td class="num">285{{ _dec }}00</td><td class="num">25{{ _dec }}00</td><td class="num">260{{ _dec }}00</td></tr>
                         </tfoot>
                       </table>
                     </div>
@@ -2807,7 +2814,7 @@ html:not(.dark) .m-fab{
                   <div class="d-sheet-foot">
                     <div class="d-primary-btn">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                      <span>Export CSV</span>
+                      <span>{{ _('Export CSV') }}</span>
                     </div>
                   </div>
                 </div>
@@ -2823,33 +2830,33 @@ html:not(.dark) .m-fab{
                 <div class="m-container">
                   <div class="m-subtotals">
                     <div class="m-sub-row">
-                      <div><strong>Gross:</strong> <span>749.00</span></div>
-                      <div><strong>Final:</strong> <span>724.00</span></div>
+                      <div><strong>{{ _('Gross') }}:</strong> <span>749{{ _dec }}00</span></div>
+                      <div><strong>{{ _('Final') }}:</strong> <span>724{{ _dec }}00</span></div>
                     </div>
                   </div>
                   <div class="m-filter-btn">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-                    <span>Filters</span>
+                    <span>{{ _('Filters') }}</span>
                     <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                   </div>
                   <div class="m-list">
                     <div class="m-card" data-me-card="1">
                       <div class="m-who"><span>Emma Carter</span></div>
-                      <div class="m-when">4/12/26, 10:15 AM</div>
-                      <div class="m-desc">Ceramic Pour-Over Set — Matte white dripper</div>
-                      <div class="m-val">58.00</div>
+                      <div class="m-when">{{ _dt1 }}</div>
+                      <div class="m-desc">{{ _('Ceramic Pour-Over Set') }} — {{ _('Matte white dripper') }}</div>
+                      <div class="m-val">58{{ _dec }}00</div>
                     </div>
                     <div class="m-card" data-me-card="2">
                       <div class="m-who"><span>Emma Carter</span></div>
-                      <div class="m-when">4/12/26, 10:02 AM</div>
-                      <div class="m-desc">House Espresso Blend 1lb — Whole bean</div>
-                      <div class="m-val">22.00</div>
+                      <div class="m-when">{{ _dt2 }}</div>
+                      <div class="m-desc">{{ _('House Espresso Blend 1lb') }} — {{ _('Whole bean') }}</div>
+                      <div class="m-val">22{{ _dec }}00</div>
                     </div>
                     <div class="m-card" data-me-card="3">
                       <div class="m-who"><span>Liam Brooks</span></div>
-                      <div class="m-when">4/11/26, 3:40 PM</div>
-                      <div class="m-desc">Full-Grain Leather Wallet — Chestnut brown</div>
-                      <div class="m-val">85.00</div>
+                      <div class="m-when">{{ _dt4 }}</div>
+                      <div class="m-desc">{{ _('Full-Grain Leather Wallet') }} — {{ _('Chestnut brown') }}</div>
+                      <div class="m-val">85{{ _dec }}00</div>
                     </div>
                   </div>
                 </div>
@@ -2858,14 +2865,14 @@ html:not(.dark) .m-fab{
               <!-- Mobile Hint: Print (1:1 .fab-hint) -->
               <div class="m-hint" data-me-phint>
                 <svg class="h-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-                <div class="d-hint-body"><div class="d-hint-title">Print</div><p class="d-hint-sub">Select a sale to print.</p></div>
+                <div class="d-hint-body"><div class="d-hint-title">{{ _('Print') }}</div><p class="d-hint-sub">{{ _('Select a sale to print.') }}</p></div>
                 <div class="d-hint-acts"><div class="d-hint-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></div></div>
               </div>
 
               <!-- Mobile Hint: Export (1:1 stacked count/checkbox + cancel + confirm) -->
               <div class="m-hint" data-me-chint>
                 <svg class="h-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                <div class="d-hint-body"><div class="d-hint-title">Export</div><p class="d-hint-sub">Select items to export.</p></div>
+                <div class="d-hint-body"><div class="d-hint-title">{{ _('Export') }}</div><p class="d-hint-sub">{{ _('Select items to export.') }}</p></div>
                 <div class="d-hint-acts">
                   <div class="d-hint-select-all">
                     <span class="d-hint-cnt" data-me-cnt>0</span>
@@ -2880,15 +2887,15 @@ html:not(.dark) .m-fab{
                 <div class="m-dock-search">
                   <div class="m-search-input">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <span class="m-search-txt ph">Search</span>
+                    <span class="m-search-txt ph">{{ _('Search') }}</span>
                   </div>
                   <div class="m-fab-wrap">
                     <div class="m-fab" data-me-fab><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
                     <div class="m-dial" data-me-dial>
-                      <div class="m-actmini" data-me-act="csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Export</span></div>
-                      <div class="m-actmini" data-me-act="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg><span>Print</span></div>
-                      <div class="m-actmini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg><span>Delete</span></div>
-                      <div class="m-actmini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit</span></div>
+                      <div class="m-actmini" data-me-act="csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>{{ _('Export') }}</span></div>
+                      <div class="m-actmini" data-me-act="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg><span>{{ _('Print') }}</span></div>
+                      <div class="m-actmini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg><span>{{ _('Delete') }}</span></div>
+                      <div class="m-actmini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>{{ _('Edit') }}</span></div>
                     </div>
                   </div>
                 </div>
@@ -2899,7 +2906,7 @@ html:not(.dark) .m-fab{
               <div class="m-page" data-me-receipt>
                 <div class="m-page-head">
                   <span class="m-page-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg></span>
-                  <h3 class="m-page-title">Receipt</h3>
+                  <h3 class="m-page-title">{{ _('Receipt') }}</h3>
                 </div>
                 <div class="m-page-body">
                   <div class="d-print-wrap">
@@ -2908,19 +2915,19 @@ html:not(.dark) .m-fab{
                         <div class="d-ticket-logo">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="11" r="6"/><line x1="12" y1="5" x2="12" y2="20"/><line x1="12" y1="11" x2="8.5" y2="9"/><line x1="12" y1="13" x2="15.5" y2="11"/></svg>
                         </div>
-                        <span class="d-img-ctl">× Remove</span>
+                        <span class="d-img-ctl">× {{ _('Remove') }}</span>
                       </div>
                       <strong>Oak &amp; Grain Goods</strong>
                       <div>(503) 555-0194</div>
                       <div>742 Hawthorne Blvd, Portland, OR</div>
-                      <div>TAX ID: 84-2910482</div>
-                      <div class="d-ticket-sec">CLIENT:</div>
-                      <div>CODE: 104821</div>
-                      <div>NAME: Emma Carter</div>
-                      <div class="d-ticket-sec">SALE:</div>
-                      <div>PRODUCT: Ceramic Pour-Over Set</div>
-                      <div>DESCRIPTION: Matte white dripper + 600ml server</div>
-                      <div>PRICE: 58.00 (<s>68.00</s>)</div>
+                      <div>{{ _('TAX ID') }}: 84-2910482</div>
+                      <div class="d-ticket-sec">{{ _('CLIENT') }}:</div>
+                      <div>{{ _('CODE') }}: 104821</div>
+                      <div>{{ _('NAME') }}: Emma Carter</div>
+                      <div class="d-ticket-sec">{{ _('SALE') }}:</div>
+                      <div>{{ _('PRODUCT') }}: {{ _('Ceramic Pour-Over Set') }}</div>
+                      <div>{{ _('DESCRIPTION') }}: {{ _('Matte white dripper + 600ml server') }}</div>
+                      <div>{{ _('PRICE') }}: 58{{ _dec }}00 (<s>68{{ _dec }}00</s>)</div>
                     </div>
                     <div class="d-psb-track">
                       <div class="d-psb-up"></div>
@@ -2932,7 +2939,7 @@ html:not(.dark) .m-fab{
                 <div class="m-page-foot">
                   <div class="d-primary-btn">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    <span>Generate PDF</span>
+                    <span>{{ _('Generate PDF') }}</span>
                   </div>
                 </div>
               </div>
@@ -2941,36 +2948,36 @@ html:not(.dark) .m-fab{
               <div class="m-page" data-me-csv>
                 <div class="m-page-head">
                   <span class="m-page-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg></span>
-                  <h3 class="m-page-title">Spreadsheet</h3>
+                  <h3 class="m-page-title">{{ _('Spreadsheet') }}</h3>
                 </div>
                 <div class="m-page-body" style="padding:12px;gap:10px">
                   <div class="d-csv-file" style="width:100%;height:42px;justify-content:space-between">
                     <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 auto"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">sales_spreadsheet_2026-04-11</span>
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ _('sales_spreadsheet') }}_2026-04-11</span>
                     </span>
                     <span class="d-csv-ext">.csv</span>
                   </div>
-                  <div class="d-csv-stats" data-me-stats>3 rows · 8 columns</div>
+                  <div class="d-csv-stats" data-me-stats>{{ _('3 rows · 8 columns') }}</div>
                   <div class="d-csv-colbar" style="flex-wrap:nowrap;overflow:hidden">
-                    <span class="lab">COLUMNS</span>
-                    <span class="d-csv-chip">Name</span>
-                    <span class="d-csv-chip">Product</span>
-                    <span class="d-csv-chip" data-me-chip-desc>Description</span>
-                    <span class="d-csv-chip">Final</span>
+                    <span class="lab">{{ _('COLUMNS') }}</span>
+                    <span class="d-csv-chip">{{ _('Name') }}</span>
+                    <span class="d-csv-chip">{{ _('Product') }}</span>
+                    <span class="d-csv-chip" data-me-chip-desc>{{ _('Description') }}</span>
+                    <span class="d-csv-chip">{{ _('Final') }}</span>
                   </div>
                   <div class="d-csv-wrap" style="flex:1 1 auto">
                     <table class="d-csv-tbl">
                       <thead>
-                        <tr><th class="idx">#</th><th>Name</th><th>Product</th><th class="col-desc" data-me-col-desc>Description</th><th class="num">Final</th></tr>
+                        <tr><th class="idx">#</th><th>{{ _('Name') }}</th><th>{{ _('Product') }}</th><th class="col-desc" data-me-col-desc>{{ _('Description') }}</th><th class="num">{{ _('Final') }}</th></tr>
                       </thead>
                       <tbody>
-                        <tr><td class="idx">1</td><td>Liam</td><td>Leather Wallet</td><td class="col-desc" data-me-col-desc>Chestnut</td><td class="num">85.00</td></tr>
-                        <tr><td class="idx">2</td><td>Emma</td><td>Espresso 1lb</td><td class="col-desc" data-me-col-desc>Whole bean</td><td class="num">22.00</td></tr>
-                        <tr><td class="idx">3</td><td>Emma</td><td>Pour-Over Set</td><td class="col-desc" data-me-col-desc>Matte white</td><td class="num">58.00</td></tr>
+                        <tr><td class="idx">1</td><td>Liam</td><td>{{ _('Leather Wallet') }}</td><td class="col-desc" data-me-col-desc>{{ _('Chestnut') }}</td><td class="num">85{{ _dec }}00</td></tr>
+                        <tr><td class="idx">2</td><td>Emma</td><td>{{ _('Espresso 1lb') }}</td><td class="col-desc" data-me-col-desc>{{ _('Whole bean') }}</td><td class="num">22{{ _dec }}00</td></tr>
+                        <tr><td class="idx">3</td><td>Emma</td><td>{{ _('Pour-Over Set') }}</td><td class="col-desc" data-me-col-desc>{{ _('Matte white') }}</td><td class="num">58{{ _dec }}00</td></tr>
                       </tbody>
                       <tfoot>
-                        <tr><td class="idx">Σ</td><td>Total</td><td></td><td class="col-desc" data-me-col-desc></td><td class="num">165.00</td></tr>
+                        <tr><td class="idx">Σ</td><td>{{ _('Total') }}</td><td></td><td class="col-desc" data-me-col-desc></td><td class="num">165{{ _dec }}00</td></tr>
                       </tfoot>
                     </table>
                   </div>
@@ -2978,7 +2985,7 @@ html:not(.dark) .m-fab{
                 <div class="m-page-foot">
                   <div class="d-primary-btn">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Export CSV</span>
+                    <span>{{ _('Export CSV') }}</span>
                   </div>
                 </div>
               </div>
@@ -3026,25 +3033,25 @@ html:not(.dark) .m-fab{
                     <div class="d-ai-head">
                       <div class="d-ai-conv">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                        <span data-da-title>New Chat</span>
+                        <span data-da-title>{{ _('New Chat') }}</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                       </div>
                     </div>
 
                     <div class="d-ai-feed" data-da-feed>
                       <div class="d-ai-empty" data-da-empty>
-                        <h4>Ask or edit your SSM data</h4>
-                        <p>Talk by text or microphone. The assistant reads live totals, searches sales and clients, and can create, update, or delete records.</p>
+                        <h4>{{ _('Ask or edit your SSM data') }}</h4>
+                        <p>{{ _('Talk by text or microphone. The assistant reads live totals, searches sales and clients, and can create, update, or delete records.') }}</p>
                         <div class="d-ai-chips">
-                          <div class="d-ai-chip">Give me a summary of my sales and top products.</div>
-                          <div class="d-ai-chip">List my 5 most recent sales.</div>
-                          <div class="d-ai-chip">Show my business details.</div>
-                          <div class="d-ai-chip">Who are my clients with the most sales?</div>
+                          <div class="d-ai-chip">{{ _('Give me a summary of my sales and top products.') }}</div>
+                          <div class="d-ai-chip">{{ _('List my 5 most recent sales.') }}</div>
+                          <div class="d-ai-chip">{{ _('Show my business details.') }}</div>
+                          <div class="d-ai-chip">{{ _('Who are my clients with the most sales?') }}</div>
                         </div>
                       </div>
 
                       <div class="d-ai-msg user hidden" data-da-m="1">
-                        <div class="d-ai-bubble">Show my top 3 clients by sales.</div>
+                        <div class="d-ai-bubble">{{ _('Show my top 3 clients by sales.') }}</div>
                         <div class="d-ai-acts">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                         </div>
@@ -3052,12 +3059,12 @@ html:not(.dark) .m-fab{
 
                       <div class="d-ai-msg assistant has-sheet hidden" data-da-m="2">
                         <div class="d-ai-bubble">
-                          <div>Here are your top 3 clients by sales:</div>
+                          <div>{{ _('Here are your top 3 clients by sales:') }}</div>
                           <div class="d-ai-sheet">
                             <div class="d-ai-sheet-bar">
                               <div class="d-ai-sheet-meta">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                                <span>3 rows · 4 columns</span>
+                                <span>{{ _('3 rows · 4 columns') }}</span>
                               </div>
                               <div class="d-ai-sheet-acts">
                                 <div class="d-ai-fmt"><span class="active">.xlsx</span><span>.csv</span></div>
@@ -3067,15 +3074,15 @@ html:not(.dark) .m-fab{
                             <div class="d-ai-sheet-wrap">
                               <table class="d-csv-tbl">
                                 <thead>
-                                  <tr><th class="idx">#</th><th>Code</th><th>Client</th><th class="num">Sales</th><th class="num">Total ($)</th></tr>
+                                  <tr><th class="idx">#</th><th>{{ _('Code') }}</th><th>{{ _('Client') }}</th><th class="num">{{ _('Sales') }}</th><th class="num">{{ _('Total ($)') }}</th></tr>
                                 </thead>
                                 <tbody>
-                                  <tr><td class="idx">1</td><td class="code">104821</td><td>Emma Carter</td><td class="num">3</td><td class="num">114.00</td></tr>
-                                  <tr><td class="idx">2</td><td class="code">104822</td><td>Liam Brooks</td><td class="num">2</td><td class="num">165.00</td></tr>
-                                  <tr><td class="idx">3</td><td class="code">104823</td><td>Sophia Bennett</td><td class="num">2</td><td class="num">142.00</td></tr>
+                                  <tr><td class="idx">1</td><td class="code">104821</td><td>Emma Carter</td><td class="num">3</td><td class="num">114{{ _dec }}00</td></tr>
+                                  <tr><td class="idx">2</td><td class="code">104822</td><td>Liam Brooks</td><td class="num">2</td><td class="num">165{{ _dec }}00</td></tr>
+                                  <tr><td class="idx">3</td><td class="code">104823</td><td>Sophia Bennett</td><td class="num">2</td><td class="num">142{{ _dec }}00</td></tr>
                                 </tbody>
                                 <tfoot>
-                                  <tr><td class="idx">Σ</td><td>Total</td><td></td><td class="num">7</td><td class="num">421.00</td></tr>
+                                  <tr><td class="idx">Σ</td><td>{{ _('Total') }}</td><td></td><td class="num">7</td><td class="num">421{{ _dec }}00</td></tr>
                                 </tfoot>
                               </table>
                             </div>
@@ -3088,14 +3095,14 @@ html:not(.dark) .m-fab{
                       </div>
 
                       <div class="d-ai-msg user hidden" data-da-m="3">
-                        <div class="d-ai-bubble">Update Emma Carter's contact to (503) 555-0148.</div>
+                        <div class="d-ai-bubble">{{ _("Update Emma Carter's contact to (503) 555-0148.") }}</div>
                         <div class="d-ai-acts">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                         </div>
                       </div>
 
                       <div class="d-ai-msg assistant hidden" data-da-m="4">
-                        <div class="d-ai-bubble">Updated <strong>Emma Carter</strong> (code 104821): contact changed to <strong>(503) 555-0148</strong>.</div>
+                        <div class="d-ai-bubble">{{ _('Updated') }} <strong>Emma Carter</strong> ({{ _('code') }} 104821): {{ _('contact changed to') }} <strong>(503) 555-0148</strong>.</div>
                         <div class="d-ai-acts">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -3105,10 +3112,10 @@ html:not(.dark) .m-fab{
 
                     <div class="d-ai-composer">
                       <div class="d-ai-input-row" data-da-row>
-                        <div class="d-ai-inp-txt ph" data-da-inp>Ask about your sales, edit a client, or click the mic to speak...</div>
+                        <div class="d-ai-inp-txt ph" data-da-inp>{{ _('Ask about your sales, edit a client, or click the mic to speak...') }}</div>
                         <div class="d-ai-wave">
                           <div class="d-ai-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                          <span class="d-ai-wstat" data-da-wstat>Listening...</span>
+                          <span class="d-ai-wstat" data-da-wstat>{{ _('Listening...') }}</span>
                         </div>
                         <div class="d-ai-mic">
                           <svg class="ico-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
@@ -3130,7 +3137,7 @@ html:not(.dark) .m-fab{
                 <div class="d-ai-conv">
                   <span style="display:inline-flex;align-items:center;gap:7px">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    <span data-ma-title>New Chat</span>
+                    <span data-ma-title>{{ _('New Chat') }}</span>
                   </span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
                 </div>
@@ -3138,17 +3145,17 @@ html:not(.dark) .m-fab{
 
               <div class="m-ai-feed">
                 <div class="d-ai-empty" data-ma-empty>
-                  <h4>Ask or edit your SSM data</h4>
-                  <p>Talk by text or microphone. Reads live totals, searches records, and edits sales or clients.</p>
+                  <h4>{{ _('Ask or edit your SSM data') }}</h4>
+                  <p>{{ _('Talk by text or microphone. Reads live totals, searches records, and edits sales or clients.') }}</p>
                   <div class="d-ai-chips">
-                    <div class="d-ai-chip">Give me a summary of my sales.</div>
-                    <div class="d-ai-chip">Who are my top clients?</div>
-                    <div class="d-ai-chip">Show my business details.</div>
+                    <div class="d-ai-chip">{{ _('Give me a summary of my sales.') }}</div>
+                    <div class="d-ai-chip">{{ _('Who are my top clients?') }}</div>
+                    <div class="d-ai-chip">{{ _('Show my business details.') }}</div>
                   </div>
                 </div>
 
                 <div class="d-ai-msg user hidden" data-ma-m="1">
-                  <div class="d-ai-bubble">Top 3 clients by sales</div>
+                  <div class="d-ai-bubble">{{ _('Top 3 clients by sales') }}</div>
                   <div class="d-ai-acts">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   </div>
@@ -3156,12 +3163,12 @@ html:not(.dark) .m-fab{
 
                 <div class="d-ai-msg assistant has-sheet hidden" data-ma-m="2">
                   <div class="d-ai-bubble">
-                    <div>Here are your top 3 clients:</div>
+                    <div>{{ _('Here are your top 3 clients:') }}</div>
                     <div class="d-ai-sheet">
                       <div class="d-ai-sheet-bar">
                         <div class="d-ai-sheet-meta">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                          <span>3 rows · 3 cols</span>
+                          <span>{{ _('3 rows · 3 cols') }}</span>
                         </div>
                         <div class="d-ai-sheet-acts">
                           <div class="d-ai-fmt"><span class="active">.xlsx</span><span>.csv</span></div>
@@ -3170,15 +3177,15 @@ html:not(.dark) .m-fab{
                       </div>
                       <table class="d-csv-tbl">
                         <thead>
-                          <tr><th class="idx">#</th><th>Client</th><th class="num">Sales</th><th class="num">Total</th></tr>
+                          <tr><th class="idx">#</th><th>{{ _('Client') }}</th><th class="num">{{ _('Sales') }}</th><th class="num">{{ _('Total') }}</th></tr>
                         </thead>
                         <tbody>
-                          <tr><td class="idx">1</td><td>Emma Carter</td><td class="num">3</td><td class="num">114.00</td></tr>
-                          <tr><td class="idx">2</td><td>Liam Brooks</td><td class="num">2</td><td class="num">165.00</td></tr>
-                          <tr><td class="idx">3</td><td>Sophia Bennett</td><td class="num">2</td><td class="num">142.00</td></tr>
+                          <tr><td class="idx">1</td><td>Emma Carter</td><td class="num">3</td><td class="num">114{{ _dec }}00</td></tr>
+                          <tr><td class="idx">2</td><td>Liam Brooks</td><td class="num">2</td><td class="num">165{{ _dec }}00</td></tr>
+                          <tr><td class="idx">3</td><td>Sophia Bennett</td><td class="num">2</td><td class="num">142{{ _dec }}00</td></tr>
                         </tbody>
                         <tfoot>
-                          <tr><td class="idx">Σ</td><td>Total</td><td class="num">7</td><td class="num">421.00</td></tr>
+                          <tr><td class="idx">Σ</td><td>{{ _('Total') }}</td><td class="num">7</td><td class="num">421{{ _dec }}00</td></tr>
                         </tfoot>
                       </table>
                     </div>
@@ -3190,14 +3197,14 @@ html:not(.dark) .m-fab{
                 </div>
 
                 <div class="d-ai-msg user hidden" data-ma-m="3">
-                  <div class="d-ai-bubble">Update Emma's phone</div>
+                  <div class="d-ai-bubble">{{ _("Update Emma's phone") }}</div>
                   <div class="d-ai-acts">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   </div>
                 </div>
 
                 <div class="d-ai-msg assistant hidden" data-ma-m="4">
-                  <div class="d-ai-bubble">Updated <strong>Emma Carter</strong> (#104821) contact.</div>
+                  <div class="d-ai-bubble">{{ _('Updated') }} <strong>Emma Carter</strong> (#104821) {{ _('contact.') }}</div>
                   <div class="d-ai-acts">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -3208,10 +3215,10 @@ html:not(.dark) .m-fab{
               <div class="m-dock" data-ma-dock>
                 <div class="m-dock-search">
                   <div class="m-ai-pill" data-ma-pill>
-                    <div class="d-ai-inp-txt ph" data-ma-inp>Ask or speak...</div>
+                    <div class="d-ai-inp-txt ph" data-ma-inp>{{ _('Ask or speak...') }}</div>
                     <div class="d-ai-wave">
                       <div class="d-ai-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                      <span class="d-ai-wstat" data-ma-wstat>Listening...</span>
+                      <span class="d-ai-wstat" data-ma-wstat>{{ _('Listening...') }}</span>
                     </div>
                   </div>
                   <div class="m-ai-micbtn" data-ma-mic>
@@ -3223,7 +3230,7 @@ html:not(.dark) .m-fab{
                 </div>
                 {{ mobile_tabs('ai') }}
               </div>
-              {{ mobile_vkb('Send') }}
+              {{ mobile_vkb(_('Send'), _kb_lang) }}
             </div>
           </div>
         </div>
@@ -3367,6 +3374,35 @@ function switchLandingLang(tag){
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(reduce) return;
 
+  var SIM = {{ {
+    "dec": _dec,
+    "search": _("Search"),
+    "prodPh": _("Product or service"),
+    "descPh": _("Details"),
+    "prodFull": _("Artisan Coffee Mug"),
+    "descFull": _("Hand-thrown stoneware, speckle glaze"),
+    "stats4_8": _("4 rows · 8 columns"),
+    "stats4_7": _("4 rows · 7 columns"),
+    "stats3_8": _("3 rows · 8 columns"),
+    "stats3_7": _("3 rows · 7 columns"),
+    "newChat": _("New Chat"),
+    "listening": _("Listening..."),
+    "transcribing": _("Transcribing..."),
+    "aiPhDesk": _("Ask about your sales, edit a client, or click the mic to speak..."),
+    "aiPhMob": _("Ask or speak..."),
+    "aiQ1Desk": _("Show my top 3 clients by sales."),
+    "aiQ2Desk": _("Update Emma Carter's contact to (503) 555-0148."),
+    "aiQ1Mob": _("Top 3 clients by sales"),
+    "aiQ2Mob": _("Update Emma's phone")
+  }|tojson }};
+
+  function fmtVal(s){ return SIM.dec === ',' ? String(s).replace('.', ',') : String(s); }
+  function sliceWords(str, ratio){
+    var words = String(str || '').split(' ');
+    var n = Math.max(1, Math.round(words.length * ratio));
+    return words.slice(0, n).join(' ');
+  }
+
   function makeRunner(rootEl, stepsFn){
     if(!rootEl) return;
     var vp = rootEl.closest('.ssm-viewport') || rootEl;
@@ -3416,7 +3452,7 @@ function switchLandingLang(tag){
     var view = el.querySelector('[data-o-view]');
 
     function setQ(txt, focused){
-      qEl.textContent = txt || 'Search';
+      qEl.textContent = txt || SIM.search;
       qEl.classList.toggle('ph', !txt);
       sbox.classList.toggle('focused', !!focused);
     }
@@ -3431,7 +3467,7 @@ function switchLandingLang(tag){
         }
       });
     }
-    function setTotals(c, s, g, f){ tc.textContent=c; ts.textContent=s; tg.textContent=g; tf.textContent=f; }
+    function setTotals(c, s, g, f){ tc.textContent=c; ts.textContent=s; tg.textContent=fmtVal(g); tf.textContent=fmtVal(f); }
 
     return [
       { wait: 1300, fn: function(){ view.classList.remove('open'); emma.classList.remove('tapped'); setQ('', false); setOthersHidden(false); setTotals('8','13','749.00','724.00'); }},
@@ -3462,29 +3498,29 @@ function switchLandingLang(tag){
     return [
       { wait: 800,  fn: function(){
         dMod.classList.remove('open'); cMod.classList.remove('open');
-        prod.textContent='Product or service'; prod.classList.add('ph');
+        prod.textContent=SIM.prodPh; prod.classList.add('ph');
         amtBox.classList.remove('locked'); amtBox.classList.add('ph');
-        amt.innerHTML='0.00';
+        amt.innerHTML=fmtVal('0.00');
         dBtn.style.display='none'; dPair.style.display='none';
-        desc.textContent='Details'; desc.classList.add('ph');
-        cq.textContent='Search'; cq.style.color='var(--muted)';
+        desc.textContent=SIM.descPh; desc.classList.add('ph');
+        cq.textContent=SIM.search; cq.style.color='var(--muted)';
         if(cEmma) cEmma.style.display='';
       }},
-      { wait: 260,  fn: function(){ prod.classList.remove('ph'); prod.textContent='Artisan Coffee'; }},
-      { wait: 300,  fn: function(){ prod.textContent='Artisan Coffee Mug'; }},
-      { wait: 160,  fn: function(){ amtBox.classList.remove('ph'); amt.textContent='0.04'; }},
-      { wait: 160,  fn: function(){ amt.textContent='0.48'; }},
-      { wait: 160,  fn: function(){ amt.textContent='4.80'; }},
-      { wait: 650,  fn: function(){ amt.textContent='48.00'; dBtn.style.display='inline-flex'; }},
+      { wait: 260,  fn: function(){ prod.classList.remove('ph'); prod.textContent=sliceWords(SIM.prodFull, 0.65); }},
+      { wait: 300,  fn: function(){ prod.textContent=SIM.prodFull; }},
+      { wait: 160,  fn: function(){ amtBox.classList.remove('ph'); amt.textContent=fmtVal('0.04'); }},
+      { wait: 160,  fn: function(){ amt.textContent=fmtVal('0.48'); }},
+      { wait: 160,  fn: function(){ amt.textContent=fmtVal('4.80'); }},
+      { wait: 650,  fn: function(){ amt.textContent=fmtVal('48.00'); dBtn.style.display='inline-flex'; }},
       { wait: 1200, fn: function(){ dMod.classList.add('open'); }},
       { wait: 650,  fn: function(){
         dMod.classList.remove('open');
         amtBox.classList.add('locked');
-        amt.innerHTML='<strong>40.00</strong> <span class="d-old">(<s>48.00</s>)</span>';
+        amt.innerHTML='<strong>'+fmtVal('40.00')+'</strong> <span class="d-old">(<s>'+fmtVal('48.00')+'</s>)</span>';
         dBtn.style.display='none';
         dPair.style.display='inline-flex';
       }},
-      { wait: 650,  fn: function(){ desc.classList.remove('ph'); desc.textContent='Hand-thrown stoneware, speckle glaze'; }},
+      { wait: 650,  fn: function(){ desc.classList.remove('ph'); desc.textContent=SIM.descFull; }},
       { wait: 1100, fn: function(){ cMod.classList.add('open'); }},
       { wait: 1300, fn: function(){ cq.style.color='var(--text)'; cq.textContent='Olivia'; if(cEmma) cEmma.style.display='none'; }},
       { wait: 500,  fn: function(){ cMod.classList.remove('open'); }}
@@ -3517,7 +3553,7 @@ function switchLandingLang(tag){
     function setDesc(on){
       chipDesc.classList.toggle('off', !on);
       descCols.forEach(function(c){ c.classList.toggle('col-hidden', !on); });
-      stats.textContent = on ? '4 rows · 8 columns' : '4 rows · 7 columns';
+      stats.textContent = on ? SIM.stats4_8 : SIM.stats4_7;
     }
 
     return [
@@ -3562,7 +3598,7 @@ function switchLandingLang(tag){
     var keys = el.querySelectorAll('.m-key[data-mk]');
 
     function setQ(txt, focused){
-      qEl.textContent = txt || 'Search';
+      qEl.textContent = txt || SIM.search;
       qEl.classList.toggle('ph', !txt);
       sbox.classList.toggle('focused', !!focused);
     }
@@ -3580,7 +3616,7 @@ function switchLandingLang(tag){
         }
       });
     }
-    function setTotals(c, s, g, f){ tc.textContent=c; ts.textContent=s; tg.textContent=g; tf.textContent=f; }
+    function setTotals(c, s, g, f){ tc.textContent=c; ts.textContent=s; tg.textContent=fmtVal(g); tf.textContent=fmtVal(f); }
 
     return [
       { wait: 1300, fn: function(){ el.classList.remove('m-typing'); dock.classList.remove('fading'); view.classList.remove('open'); emma.classList.remove('tapped'); pressKey(''); setQ('', false); setOthersHidden(false); setTotals('8','13','749.00','724.00'); }},
@@ -3638,47 +3674,47 @@ function switchLandingLang(tag){
       { wait: 850,  fn: function(){
         setKb(''); focusField('');
         dMod.classList.remove('open'); cMod.classList.remove('open');
-        prod.textContent='Product or service'; prod.classList.add('ph');
+        prod.textContent=SIM.prodPh; prod.classList.add('ph');
         amtBox.classList.remove('locked'); amtBox.classList.add('ph');
-        amt.innerHTML='0.00';
-        if(dVal){ dVal.textContent='0.00'; dVal.classList.add('ph'); }
+        amt.innerHTML=fmtVal('0.00');
+        if(dVal){ dVal.textContent=fmtVal('0.00'); dVal.classList.add('ph'); }
         dBtn.style.display='none'; dPair.style.display='none';
-        desc.textContent='Details'; desc.classList.add('ph');
-        cq.textContent='Search'; cq.style.color='var(--muted)';
+        desc.textContent=SIM.descPh; desc.classList.add('ph');
+        cq.textContent=SIM.search; cq.style.color='var(--muted)';
         if(cEmma) cEmma.style.display='';
       }},
       /* Type Product with QWERTY keyboard */
       { wait: 260,  fn: function(){ focusField('prod'); setKb('qwerty'); }},
-      { wait: 190,  fn: function(){ pressQ('a'); prod.classList.remove('ph'); prod.textContent='Artisan'; }},
-      { wait: 190,  fn: function(){ pressQ('c'); prod.textContent='Artisan Coffee'; }},
-      { wait: 260,  fn: function(){ pressQ('m'); prod.textContent='Artisan Coffee Mug'; }},
+      { wait: 190,  fn: function(){ pressQ('c'); prod.classList.remove('ph'); prod.textContent=sliceWords(SIM.prodFull, 0.35); }},
+      { wait: 190,  fn: function(){ pressQ('a'); prod.textContent=sliceWords(SIM.prodFull, 0.68); }},
+      { wait: 260,  fn: function(){ pressQ('e'); prod.textContent=SIM.prodFull; }},
       /* Type Amount with Numeric keypad (inputmode="numeric") */
       { wait: 220,  fn: function(){ pressQ(''); focusField('amt'); setKb('num'); }},
-      { wait: 170,  fn: function(){ pressN('4'); amtBox.classList.remove('ph'); amt.textContent='0.04'; }},
-      { wait: 170,  fn: function(){ pressN('8'); amt.textContent='0.48'; }},
-      { wait: 170,  fn: function(){ pressN('0'); amt.textContent='4.80'; }},
-      { wait: 480,  fn: function(){ pressN('0'); amt.textContent='48.00'; dBtn.style.display='inline-flex'; }},
+      { wait: 170,  fn: function(){ pressN('4'); amtBox.classList.remove('ph'); amt.textContent=fmtVal('0.04'); }},
+      { wait: 170,  fn: function(){ pressN('8'); amt.textContent=fmtVal('0.48'); }},
+      { wait: 170,  fn: function(){ pressN('0'); amt.textContent=fmtVal('4.80'); }},
+      { wait: 480,  fn: function(){ pressN('0'); amt.textContent=fmtVal('48.00'); dBtn.style.display='inline-flex'; }},
       { wait: 280,  fn: function(){ pressN(''); focusField(''); setKb(''); }},
       /* Open Full-Page Discount + Numeric keypad for Final Value */
       { wait: 260,  fn: function(){ dMod.classList.add('open'); }},
       { wait: 220,  fn: function(){ focusField('disc'); setKb('num'); }},
-      { wait: 160,  fn: function(){ pressN('4'); if(dVal){ dVal.classList.remove('ph'); dVal.textContent='0.04'; } }},
-      { wait: 160,  fn: function(){ pressN('0'); if(dVal) dVal.textContent='0.40'; }},
-      { wait: 160,  fn: function(){ pressN('0'); if(dVal) dVal.textContent='4.00'; }},
-      { wait: 520,  fn: function(){ pressN('0'); if(dVal) dVal.textContent='40.00'; }},
+      { wait: 160,  fn: function(){ pressN('4'); if(dVal){ dVal.classList.remove('ph'); dVal.textContent=fmtVal('0.04'); } }},
+      { wait: 160,  fn: function(){ pressN('0'); if(dVal) dVal.textContent=fmtVal('0.40'); }},
+      { wait: 160,  fn: function(){ pressN('0'); if(dVal) dVal.textContent=fmtVal('4.00'); }},
+      { wait: 520,  fn: function(){ pressN('0'); if(dVal) dVal.textContent=fmtVal('40.00'); }},
       { wait: 650,  fn: function(){
         pressN(''); focusField(''); setKb('');
         dMod.classList.remove('open');
         amtBox.classList.add('locked');
-        amt.innerHTML='<strong>40.00</strong> <span class="d-old">(<s>48.00</s>)</span>';
+        amt.innerHTML='<strong>'+fmtVal('40.00')+'</strong> <span class="d-old">(<s>'+fmtVal('48.00')+'</s>)</span>';
         dBtn.style.display='none';
         dPair.style.display='inline-flex';
       }},
       /* Type Description with QWERTY keyboard */
       { wait: 240,  fn: function(){ focusField('desc'); setKb('qwerty'); }},
-      { wait: 190,  fn: function(){ pressQ('h'); desc.classList.remove('ph'); desc.textContent='Hand-thrown'; }},
-      { wait: 190,  fn: function(){ pressQ('s'); desc.textContent='Hand-thrown stoneware,'; }},
-      { wait: 360,  fn: function(){ pressQ('g'); desc.textContent='Hand-thrown stoneware, speckle glaze'; }},
+      { wait: 190,  fn: function(){ pressQ('a'); desc.classList.remove('ph'); desc.textContent=sliceWords(SIM.descFull, 0.35); }},
+      { wait: 190,  fn: function(){ pressQ('s'); desc.textContent=sliceWords(SIM.descFull, 0.68); }},
+      { wait: 360,  fn: function(){ pressQ('e'); desc.textContent=SIM.descFull; }},
       { wait: 420,  fn: function(){ pressQ(''); focusField(''); setKb(''); }},
       /* Open Full-Page Client Picker + QWERTY keyboard search */
       { wait: 360,  fn: function(){ cMod.classList.add('open'); }},
@@ -3720,7 +3756,7 @@ function switchLandingLang(tag){
     function setDesc(on){
       chipDesc.classList.toggle('off', !on);
       descCols.forEach(function(c){ c.classList.toggle('col-hidden', !on); });
-      stats.textContent = on ? '3 rows · 8 columns' : '3 rows · 7 columns';
+      stats.textContent = on ? SIM.stats3_8 : SIM.stats3_7;
     }
 
     return [
@@ -3776,33 +3812,33 @@ function switchLandingLang(tag){
       }
     }
     function setInp(txt, focused){
-      inp.textContent = txt || 'Ask about your sales, edit a client, or click the mic to speak...';
+      inp.textContent = txt || SIM.aiPhDesk;
       inp.classList.toggle('ph', !txt);
       row.classList.toggle('focused', !!focused);
     }
 
     return [
       { wait: 1100, fn: function(){
-        title.textContent = 'New Chat';
+        title.textContent = SIM.newChat;
         empty.classList.remove('hidden');
         row.classList.remove('voice','capturing','focused');
         setInp('', false);
         for(var i=0;i<4;i++) showMsg(i, false);
         if(feed) feed.scrollTop = 0;
       }},
-      { wait: 480,  fn: function(){ wstat.textContent = 'Listening...'; row.classList.add('voice'); }},
+      { wait: 480,  fn: function(){ wstat.textContent = SIM.listening; row.classList.add('voice'); }},
       { wait: 750,  fn: function(){ row.classList.add('capturing'); }},
-      { wait: 460,  fn: function(){ row.classList.remove('capturing'); wstat.textContent = 'Transcribing...'; }},
+      { wait: 460,  fn: function(){ row.classList.remove('capturing'); wstat.textContent = SIM.transcribing; }},
       { wait: 520,  fn: function(){
         row.classList.remove('voice','capturing');
         empty.classList.add('hidden');
-        title.textContent = 'Show my top 3 clients by sales.';
+        title.textContent = SIM.aiQ1Desk;
         showMsg(0, true);
       }},
       { wait: 2200, fn: function(){ showMsg(1, true); }},
-      { wait: 240,  fn: function(){ setInp("Update Emma", true); }},
-      { wait: 240,  fn: function(){ setInp("Update Emma Carter's contact", true); }},
-      { wait: 420,  fn: function(){ setInp("Update Emma Carter's contact to (503) 555-0148.", true); }},
+      { wait: 240,  fn: function(){ setInp(sliceWords(SIM.aiQ2Desk, 0.35), true); }},
+      { wait: 240,  fn: function(){ setInp(sliceWords(SIM.aiQ2Desk, 0.65), true); }},
+      { wait: 420,  fn: function(){ setInp(SIM.aiQ2Desk, true); }},
       { wait: 520,  fn: function(){ setInp('', false); showMsg(2, true); }},
       { wait: 2200, fn: function(){ showMsg(3, true); }}
     ];
@@ -3832,7 +3868,7 @@ function switchLandingLang(tag){
       }
     }
     function setInp(txt, focused){
-      inp.textContent = txt || 'Ask or speak...';
+      inp.textContent = txt || SIM.aiPhMob;
       inp.classList.toggle('ph', !txt);
       pill.classList.toggle('focused', !!focused);
     }
@@ -3844,7 +3880,7 @@ function switchLandingLang(tag){
       { wait: 1100, fn: function(){
         el.classList.remove('m-typing');
         dock.classList.remove('fading');
-        title.textContent = 'New Chat';
+        title.textContent = SIM.newChat;
         empty.classList.remove('hidden');
         pill.classList.remove('voice','focused');
         mic.classList.remove('recording');
@@ -3852,21 +3888,21 @@ function switchLandingLang(tag){
         setInp('', false);
         for(var i=0;i<4;i++) showMsg(i, false);
       }},
-      { wait: 1100, fn: function(){ wstat.textContent = 'Listening...'; pill.classList.add('voice'); mic.classList.add('recording'); }},
-      { wait: 460,  fn: function(){ wstat.textContent = 'Transcribing...'; }},
+      { wait: 1100, fn: function(){ wstat.textContent = SIM.listening; pill.classList.add('voice'); mic.classList.add('recording'); }},
+      { wait: 460,  fn: function(){ wstat.textContent = SIM.transcribing; }},
       { wait: 520,  fn: function(){
         pill.classList.remove('voice'); mic.classList.remove('recording');
         empty.classList.add('hidden');
-        title.textContent = 'Top 3 clients by sales';
+        title.textContent = SIM.aiQ1Mob;
         showMsg(0, true);
       }},
       { wait: 2000, fn: function(){ showMsg(1, true); }},
       /* Enter mobile typing mode: hide 5 tabs, swap Mic -> "⌄", slide QWERTY keyboard up */
       { wait: 120,  fn: function(){ dock.classList.add('fading'); }},
       { wait: 280,  fn: function(){ el.classList.add('m-typing'); setInp('', true); dock.classList.remove('fading'); }},
-      { wait: 210,  fn: function(){ pressKey('u'); setInp('Update', true); }},
-      { wait: 210,  fn: function(){ pressKey('e'); setInp("Update Emma's", true); }},
-      { wait: 380,  fn: function(){ pressKey('p'); setInp("Update Emma's phone", true); }},
+      { wait: 210,  fn: function(){ pressKey('a'); setInp(sliceWords(SIM.aiQ2Mob, 0.35), true); }},
+      { wait: 210,  fn: function(){ pressKey('e'); setInp(sliceWords(SIM.aiQ2Mob, 0.68), true); }},
+      { wait: 380,  fn: function(){ pressKey('m'); setInp(SIM.aiQ2Mob, true); }},
       { wait: 280,  fn: function(){ pressKey(''); }},
       { wait: 120,  fn: function(){ dock.classList.add('fading'); }},
       { wait: 480,  fn: function(){ el.classList.remove('m-typing'); setInp('', false); dock.classList.remove('fading'); showMsg(2, true); }},
