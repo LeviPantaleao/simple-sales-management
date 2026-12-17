@@ -719,7 +719,7 @@ def serve_app_icon_png():
         abort(404)
     resp = make_response(data)
     resp.headers["Content-Type"] = "image/png"
-    resp.headers["Cache-Control"] = "public, max-age=86400"
+    resp.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
     return resp
 
 
@@ -727,6 +727,7 @@ def serve_app_icon_png():
 def altcha_widget_js():
     resp = make_response(send_from_directory(TEMPLATES_DIR, "altcha-widget.js"))
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400"
     return resp
 
 
@@ -1164,6 +1165,7 @@ def _bin_gc():
 def app_common_js():
     resp = make_response(send_from_directory(TEMPLATES_DIR, "app-common.js"))
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400"
     return resp
 
 

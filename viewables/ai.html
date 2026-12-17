@@ -1155,11 +1155,15 @@ html:not(.dark) .ai-err-box{ color:#b91c1c; }
     });
   }
 
-  async function refreshConversations(){
+  let lastConvFetchAt = 0;
+
+  async function refreshConversations(force){
+    if(!force && lastConvFetchAt && (Date.now() - lastConvFetchAt) < 15000) return;
     try{
       const r = await fetch('/api/ai/conversations');
       const j = await r.json().catch(()=>null);
       if(j && j.ok && Array.isArray(j.conversations)){
+        lastConvFetchAt = Date.now();
         conversationsList = j.conversations;
         renderConvMenu();
       }
@@ -1183,7 +1187,15 @@ html:not(.dark) .ai-err-box{ color:#b91c1c; }
         currentConvId = j.conversation.id;
         currentConvTitle = j.conversation.title || I18N.newChat;
         convLabel.textContent = currentConvTitle;
-        await refreshConversations();
+        // Update local dropdown list immediately without firing a redundant GET /api/ai/conversations
+        const summary = {
+          id: j.conversation.id,
+          title: currentConvTitle,
+          updated_at: j.conversation.updated_at || new Date().toISOString(),
+        };
+        conversationsList = [summary].concat(conversationsList.filter(c => c.id !== summary.id));
+        lastConvFetchAt = Date.now();
+        renderConvMenu();
       }
     }catch(_e){}
   }
@@ -1293,6 +1305,8 @@ html:not(.dark) .ai-err-box{ color:#b91c1c; }
       s = s.replace(/^#+\s*/gm, '');
       s = s.replace(/^\s*[-*•]\s+/gm, '');
 
+      // Strip zero-width/invisible characters so TTS never receives garbage like "\u200b\u200b ..."
+      s = s.replace(/[\u200B-\u200F\u2060\uFEFF\u00AD]/g, '');
       // Normalize Unicode thin/non-breaking spaces & collapse space-separated thousands
       // (e.g. "R$ 3 215,00" or "3\u202F215,00" -> "R$ 3215,00") so TTS never splits them!
       s = s.replace(/[\u00A0\u202F\u2009\u2007]/g, ' ');

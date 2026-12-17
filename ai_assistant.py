@@ -27,6 +27,7 @@ import json
 import os
 import queue
 import re
+import sys
 import threading
 import time
 import urllib.error
@@ -758,21 +759,31 @@ def _build_payload(
     return payload
 
 
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u2060\ufeff\u00ad]")
+
+
 def _is_degenerate_loop(text: str) -> bool:
-    """Detect LLM repetition/ellipsis degeneration loops (e.g. '… … …' or '...\\n...\\n...')."""
-    if not text or len(text) < 20:
+    """Detect LLM repetition/ellipsis/zero-width degeneration loops (e.g. '… … …', 'Venda \\u200b\\u200b ...')."""
+    if not text:
         return False
     tail = text[-320:]
+    # 0. Invisible zero-width spam (observed on gpt-oss models: 'Venda \u200b\u200b \u200b ...')
+    if len(_ZERO_WIDTH_RE.findall(tail)) >= 4:
+        return True
+    cleaned_tail = _ZERO_WIDTH_RE.sub("", tail)
+    if len(cleaned_tail) < 20:
+        return False
     # 1. Long run of dots / ellipsis / whitespace (e.g. '… ………… …')
-    if re.search(r"[\.…\s]{18,}", tail):
-        dots_only = re.sub(r"\s+", "", re.search(r"[\.…\s]{18,}", tail).group(0))
+    m_dots = re.search(r"[\.…\s]{18,}", cleaned_tail)
+    if m_dots:
+        dots_only = re.sub(r"\s+", "", m_dots.group(0))
         if len(dots_only) >= 10:
             return True
     # 2. Repeated ellipsis tokens ('...' or '…') 5+ times in tail
-    if len(re.findall(r"(?:\.{3,}|…)", tail)) >= 5:
+    if len(re.findall(r"(?:\.{3,}|…)", cleaned_tail)) >= 5:
         return True
     # 3. Repeated short lines (e.g. '...\n\n...\n\n...\n\n...')
-    lines = [ln.strip() for ln in tail.splitlines() if ln.strip()]
+    lines = [ln.strip() for ln in cleaned_tail.splitlines() if ln.strip()]
     if len(lines) >= 5:
         last_ln = lines[-1]
         if last_ln and lines[-5:].count(last_ln) >= 4:
@@ -907,9 +918,8 @@ def stream_chat_with_tools(
         for round_idx in range(max_rounds):
             allow_tools = round_idx < (max_rounds - 1)
 
-            # Build ordered (key, model) queue:
-            # 1) Non-exhausted keys on preferred/active model first (keeps best model across full key pool!)
-            # 2) Then non-exhausted keys on each fallback model
+            # Build ordered (key, model) plan across ALL candidate models (never truncating
+            # fallback models when multiple keys share one Groq org!).
             ordered_models: list[str] = []
             for m in [active_model] + candidates:
                 if m not in ordered_models and m not in failed_models_in_turn:
@@ -920,127 +930,171 @@ def stream_chat_with_tools(
                 if kid not in {_key_id(x) for x in ordered_keys} and kid not in failed_keys_in_turn:
                     ordered_keys.append(k)
 
-            ready_pairs: list[tuple[str, str]] = []
+            # Separate models that have at least one ready key from cooled-down models
+            ready_models: list[tuple[str, list[str]]] = []
             cooldown_pairs: list[tuple[float, str, str]] = []
             for m in ordered_models:
+                m_ready: list[str] = []
                 for k in ordered_keys:
                     kid = _key_id(k)
                     if (kid, m) in failed_pairs_in_turn:
                         continue
                     rem = _pair_cooldown_remaining(k, m)
                     if rem <= 0.0:
-                        ready_pairs.append((k, m))
+                        m_ready.append(k)
                     else:
                         cooldown_pairs.append((rem, k, m))
+                if m_ready:
+                    ready_models.append((m, m_ready))
 
-            if ready_pairs:
-                attempt_queue = ready_pairs[:16]
+            if ready_models:
+                model_plan = ready_models
             else:
                 cooldown_pairs.sort(key=lambda x: x[0])
-                attempt_queue = [(k, m) for _, k, m in cooldown_pairs[:4]]
+                fallback_by_model: dict[str, list[str]] = {}
+                for _, k, m in cooldown_pairs[:6]:
+                    fallback_by_model.setdefault(m, []).append(k)
+                model_plan = list(fallback_by_model.items())
 
             content_parts: list[str] = []
             tool_calls_map: dict[int, dict[str, Any]] = {}
             round_succeeded = False
             last_err: _GroqAPIError | None = None
+            http_attempts = 0
+            max_http_attempts = 18
 
-            for attempt_key, attempt_model in attempt_queue:
-                akid = _key_id(attempt_key)
-                # Re-check cooldown in case a sibling key from the same org just cooled down this model
-                if ready_pairs and _pair_cooldown_remaining(attempt_key, attempt_model) > 0.0:
-                    continue
-                if akid in failed_keys_in_turn or attempt_model in failed_models_in_turn:
-                    continue
-
-                payload = _build_payload(
-                    messages,
-                    attempt_model,
-                    stream=True,
-                    with_tools=allow_tools,
-                    max_tokens=800,
-                    temperature=0.35 if failed_models_in_turn else 0.25,
-                )
-                content_parts = []
-                tool_calls_map = {}
-                emitted_in_attempt = False
-                degenerated = False
-                chars_since_check = 0
-
-                try:
-                    for chunk in _groq_stream_chat(attempt_key, payload):
-                        if isinstance(chunk.get("usage"), dict):
-                            _accumulate_usage(usage_acc, chunk["usage"])
-                        xg = chunk.get("x_groq")
-                        if isinstance(xg, dict) and isinstance(xg.get("usage"), dict):
-                            _accumulate_usage(usage_acc, xg["usage"])
-
-                        choices = chunk.get("choices") or []
-                        if not choices:
-                            continue
-                        delta = choices[0].get("delta") or {}
-
-                        txt = delta.get("content")
-                        if txt:
-                            content_parts.append(txt)
-                            chars_since_check += len(txt)
-                            if chars_since_check >= 24:
-                                chars_since_check = 0
-                                if _is_degenerate_loop("".join(content_parts)):
-                                    degenerated = True
-                                    break
-                            emitted_any_text = True
-                            emitted_in_attempt = True
-                            yield ("delta", {"text": txt})
-
-                        tc_deltas = delta.get("tool_calls") or []
-                        for tcd in tc_deltas:
-                            idx = int(tcd.get("index", 0))
-                            entry = tool_calls_map.setdefault(
-                                idx,
-                                {"id": "", "type": "function", "function": {"name": "", "arguments": ""}},
-                            )
-                            if tcd.get("id"):
-                                entry["id"] = str(tcd["id"])
-                            fn = tcd.get("function") or {}
-                            if fn.get("name"):
-                                entry["function"]["name"] += str(fn["name"])
-                            if fn.get("arguments"):
-                                entry["function"]["arguments"] += str(fn["arguments"])
-
-                    if degenerated:
-                        # Abort degenerate ellipsis/repetition loop and seamlessly retry on next model!
-                        failed_models_in_turn.add(attempt_model)
-                        if emitted_in_attempt:
-                            yield ("replace", {"text": ""})
-                        continue
-
-                    # Stream completed cleanly with this key & model
-                    active_key = attempt_key
-                    active_model = attempt_model
-                    with _STATE_LOCK:
-                        _LAST_GOOD_KEY_ID = akid
-                    round_succeeded = True
-                    if not model_notified and on_model_selected:
-                        model_notified = True
-                        try:
-                            on_model_selected(active_model)
-                        except Exception:
-                            pass
+            for attempt_model, model_keys in model_plan:
+                if round_succeeded or http_attempts >= max_http_attempts:
                     break
-                except _GroqAPIError as ge:
-                    last_err = ge
-                    if ge.should_failover and not emitted_in_attempt:
-                        if ge.failover_scope == "key":
-                            _mark_key_exhausted(attempt_key, ge.retry_after)
-                            failed_keys_in_turn.add(akid)
-                        elif ge.failover_scope == "model":
-                            _mark_model_exhausted(attempt_model, ge.retry_after)
-                            failed_models_in_turn.add(attempt_model)
-                        else:
-                            _mark_key_model_exhausted(attempt_key, attempt_model, ge.retry_after, org_id=ge.org_id)
-                            failed_pairs_in_turn.add((akid, attempt_model))
+                if attempt_model in failed_models_in_turn:
+                    continue
+
+                # Track orgs that already hit 429 on this model during this round;
+                # if 2 keys return the same org_id 429, all remaining unknown-org keys
+                # likely belong to the same org, so jump immediately to the next model!
+                same_org_429_counts: dict[str, int] = {}
+
+                for attempt_key in model_keys:
+                    if round_succeeded or http_attempts >= max_http_attempts:
+                        break
+                    akid = _key_id(attempt_key)
+                    if akid in failed_keys_in_turn or attempt_model in failed_models_in_turn:
                         continue
-                    raise
+                    if (akid, attempt_model) in failed_pairs_in_turn:
+                        continue
+                    # Re-check cooldown in case a sibling key from the same org just cooled down this model
+                    if ready_models and _pair_cooldown_remaining(attempt_key, attempt_model) > 0.0:
+                        continue
+
+                    http_attempts += 1
+                    payload = _build_payload(
+                        messages,
+                        attempt_model,
+                        stream=True,
+                        with_tools=allow_tools,
+                        max_tokens=800,
+                        temperature=0.35 if failed_models_in_turn else 0.25,
+                    )
+                    content_parts = []
+                    raw_content_parts: list[str] = []
+                    tool_calls_map = {}
+                    emitted_in_attempt = False
+                    degenerated = False
+                    chars_since_check = 0
+
+                    try:
+                        for chunk in _groq_stream_chat(attempt_key, payload):
+                            if isinstance(chunk.get("usage"), dict):
+                                _accumulate_usage(usage_acc, chunk["usage"])
+                            xg = chunk.get("x_groq")
+                            if isinstance(xg, dict) and isinstance(xg.get("usage"), dict):
+                                _accumulate_usage(usage_acc, xg["usage"])
+
+                            choices = chunk.get("choices") or []
+                            if not choices:
+                                continue
+                            delta = choices[0].get("delta") or {}
+
+                            txt = delta.get("content")
+                            if txt:
+                                raw_content_parts.append(txt)
+                                chars_since_check += len(txt)
+                                if chars_since_check >= 12 or "\u200b" in txt:
+                                    chars_since_check = 0
+                                    if _is_degenerate_loop("".join(raw_content_parts)):
+                                        degenerated = True
+                                        break
+                                clean_txt = _ZERO_WIDTH_RE.sub("", txt)
+                                if clean_txt:
+                                    content_parts.append(clean_txt)
+                                    emitted_any_text = True
+                                    emitted_in_attempt = True
+                                    yield ("delta", {"text": clean_txt})
+
+                            tc_deltas = delta.get("tool_calls") or []
+                            for tcd in tc_deltas:
+                                idx = int(tcd.get("index", 0))
+                                entry = tool_calls_map.setdefault(
+                                    idx,
+                                    {"id": "", "type": "function", "function": {"name": "", "arguments": ""}},
+                                )
+                                if tcd.get("id"):
+                                    entry["id"] = str(tcd["id"])
+                                fn = tcd.get("function") or {}
+                                if fn.get("name"):
+                                    entry["function"]["name"] += str(fn["name"])
+                                if fn.get("arguments"):
+                                    entry["function"]["arguments"] += str(fn["arguments"])
+
+                        if degenerated:
+                            # Abort degenerate ellipsis/zero-width loop and seamlessly retry on next model!
+                            print(f"[AI] degenerate loop detected on {attempt_model}; switching model", file=sys.stderr, flush=True)
+                            failed_models_in_turn.add(attempt_model)
+                            _mark_model_exhausted(attempt_model, 60.0)
+                            if emitted_in_attempt:
+                                yield ("replace", {"text": ""})
+                            break
+
+                        # Stream completed cleanly with this key & model
+                        active_key = attempt_key
+                        active_model = attempt_model
+                        with _STATE_LOCK:
+                            _LAST_GOOD_KEY_ID = akid
+                        round_succeeded = True
+                        if not model_notified and on_model_selected:
+                            model_notified = True
+                            try:
+                                on_model_selected(active_model)
+                            except Exception:
+                                pass
+                        break
+                    except _GroqAPIError as ge:
+                        last_err = ge
+                        print(
+                            f"[AI] failover model={attempt_model} status={ge.status} scope={ge.failover_scope} retry={ge.retry_after:.0f}s",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                        if ge.should_failover and not emitted_in_attempt:
+                            if ge.failover_scope == "key":
+                                _mark_key_exhausted(attempt_key, ge.retry_after)
+                                failed_keys_in_turn.add(akid)
+                                continue
+                            elif ge.failover_scope == "model":
+                                _mark_model_exhausted(attempt_model, ge.retry_after)
+                                failed_models_in_turn.add(attempt_model)
+                                break
+                            else:
+                                _mark_key_model_exhausted(attempt_key, attempt_model, ge.retry_after, org_id=ge.org_id)
+                                failed_pairs_in_turn.add((akid, attempt_model))
+                                if ge.status == 429 and ge.org_id:
+                                    cnt = same_org_429_counts.get(ge.org_id, 0) + 1
+                                    same_org_429_counts[ge.org_id] = cnt
+                                    if cnt >= 2:
+                                        # Multiple keys hit 429 for the same Groq org on this model -> jump to next model immediately!
+                                        break
+                                continue
+                        raise
 
             if not round_succeeded:
                 if last_err and last_err.status == 429:
@@ -1212,69 +1266,91 @@ def transcribe_audio_groq(
         parts.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
         return b"".join(parts)
 
-    ready_pairs: list[tuple[str, str]] = []
+    ready_by_model: list[tuple[str, list[str]]] = []
     cool_pairs: list[tuple[float, str, str]] = []
     for sm in stt_models:
+        sm_keys: list[str] = []
         for k in keys_pool:
             rem = _pair_cooldown_remaining(k, sm)
             if rem <= 0.0:
-                ready_pairs.append((k, sm))
+                sm_keys.append(k)
             else:
                 cool_pairs.append((rem, k, sm))
+        if sm_keys:
+            ready_by_model.append((sm, sm_keys))
 
-    attempt_pairs = ready_pairs if ready_pairs else [(k, sm) for _, k, sm in sorted(cool_pairs, key=lambda x: x[0])[:4]]
+    if ready_by_model:
+        stt_plan = ready_by_model
+    else:
+        cool_by_model: dict[str, list[str]] = {}
+        for _, k, sm in sorted(cool_pairs, key=lambda x: x[0])[:4]:
+            cool_by_model.setdefault(sm, []).append(k)
+        stt_plan = list(cool_by_model.items())
+
     body_cache: dict[str, bytes] = {}
     last_err: Exception | None = None
 
-    for k, sm in attempt_pairs:
-        # Skip sibling keys whose org already cooled down on this Whisper model
-        if ready_pairs and _pair_cooldown_remaining(k, sm) > 0.0:
-            continue
-        body = body_cache.get(sm)
-        if body is None:
-            body = _build_stt_body(sm)
-            body_cache[sm] = body
-        req = urllib.request.Request(
-            GROQ_STT_URL,
-            data=body,
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {k}",
-                "Content-Type": f"multipart/form-data; boundary={boundary}",
-                "Accept": "application/json",
-                "User-Agent": "SSM/1.0",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30.0) as resp:
-                j = json.loads(resp.read().decode("utf-8"))
-                return str(j.get("text") or "").strip()
-        except urllib.error.HTTPError as e:
-            raw = b""
-            retry_hdr = None
+    for sm, sm_keys in stt_plan:
+        same_org_429_counts: dict[str, int] = {}
+        for k in sm_keys:
+            # Skip sibling keys whose org already cooled down on this Whisper model
+            if ready_by_model and _pair_cooldown_remaining(k, sm) > 0.0:
+                continue
+            body = body_cache.get(sm)
+            if body is None:
+                body = _build_stt_body(sm)
+                body_cache[sm] = body
+            req = urllib.request.Request(
+                GROQ_STT_URL,
+                data=body,
+                method="POST",
+                headers={
+                    "Authorization": f"Bearer {k}",
+                    "Content-Type": f"multipart/form-data; boundary={boundary}",
+                    "Accept": "application/json",
+                    "User-Agent": "SSM/1.0",
+                },
+            )
             try:
-                retry_hdr = e.headers.get("Retry-After") if e.headers else None
-                raw = e.read()
-            except Exception:
-                pass
-            ge = _classify_groq_http_error(raw, e.code, retry_hdr)
-            last_err = ge
-            if e.code == 401:
-                _mark_key_exhausted(k, 3600.0)
+                with urllib.request.urlopen(req, timeout=30.0) as resp:
+                    j = json.loads(resp.read().decode("utf-8"))
+                    return str(j.get("text") or "").strip()
+            except urllib.error.HTTPError as e:
+                raw = b""
+                retry_hdr = None
+                try:
+                    retry_hdr = e.headers.get("Retry-After") if e.headers else None
+                    raw = e.read()
+                except Exception:
+                    pass
+                ge = _classify_groq_http_error(raw, e.code, retry_hdr)
+                last_err = ge
+                print(
+                    f"[AI] stt_failover model={sm} status={e.code} retry={ge.retry_after:.0f}s",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                if e.code == 401:
+                    _mark_key_exhausted(k, 3600.0)
+                    continue
+                if e.code in (404, 410):
+                    _mark_model_exhausted(sm, 3600.0)
+                    break
+                if e.code in (429, 500, 502, 503, 504):
+                    _mark_stt_key_exhausted(k, sm, ge.retry_after, org_id=ge.org_id)
+                    if e.code == 429 and ge.org_id:
+                        cnt = same_org_429_counts.get(ge.org_id, 0) + 1
+                        same_org_429_counts[ge.org_id] = cnt
+                        if cnt >= 2:
+                            break
+                    continue
+                raise RuntimeError(
+                    "Não foi possível transcrever o áudio no momento."
+                    if is_pt else "Could not transcribe audio right now."
+                ) from e
+            except urllib.error.URLError as e:
+                last_err = e
                 continue
-            if e.code in (404, 410):
-                _mark_model_exhausted(sm, 3600.0)
-                continue
-            if e.code in (429, 500, 502, 503, 504):
-                _mark_stt_key_exhausted(k, sm, ge.retry_after, org_id=ge.org_id)
-                continue
-            raise RuntimeError(
-                "Não foi possível transcrever o áudio no momento."
-                if is_pt else "Could not transcribe audio right now."
-            ) from e
-        except urllib.error.URLError as e:
-            last_err = e
-            continue
 
     raise RuntimeError(
         "Limite temporário de transcrição de voz atingido. Tente novamente em instantes ou digite sua mensagem."
