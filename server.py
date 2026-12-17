@@ -16,10 +16,12 @@ import time as _time
 import hmac
 import hashlib
 import secrets
+import logging
+import shlex
 from uuid import uuid4
 from pathlib import Path
-from datetime import datetime, date, timedelta
-from collections import defaultdict
+from datetime import datetime, date, timedelta, timezone
+from collections import defaultdict, deque
 
 from flask import (
     Flask, Response, abort, flash, jsonify, make_response, redirect,
@@ -438,6 +440,7 @@ def _handle_csrf_error(err):
 
 @app.errorhandler(429)
 def _handle_rate_limit_error(err):
+    _audit_log("WARN", "http", f"Rate limit 429 on {request.method} {request.path}")
     msg = _t("Too many attempts. Please wait a moment and try again.")
     if _wants_json_response():
         return jsonify({"ok": False, "error": msg}), 429
@@ -446,6 +449,19 @@ def _handle_rate_limit_error(err):
         f"<body style='font-family:system-ui;padding:32px;background:#141716;color:#f3f4f6'>"
         f"<p>{msg}</p><p><a href='{request.path or '/'}' style='color:#16a34a'>&larr; { _t('Back') }</a></p></body></html>",
         429,
+    )
+
+
+@app.errorhandler(500)
+def _handle_server_error(err):
+    _audit_log("ERROR", "error", f"500 on {request.method} {request.path}: {str(err)[:300]}")
+    if _wants_json_response():
+        return jsonify({"ok": False, "error": _t("Internal server error.")}), 500
+    return (
+        f"<!doctype html><html><head><meta charset='utf-8'><title>SSM</title></head>"
+        f"<body style='font-family:system-ui;padding:32px;background:#1b1c1e;color:#dadbdd'>"
+        f"<p>{_t('Internal server error.')}</p><p><a href='/' style='color:#39a55a'>&larr; {_t('Back')}</a></p></body></html>",
+        500,
     )
 
 if (not _is_cloud_mode()) and (not _SESSION_TOKEN_FROM_ENV):
@@ -484,6 +500,79 @@ def _safe_next_url(raw: str | None) -> str:
     return url_for("home")
 
 
+_MEM_LOGS: deque[dict] = deque(maxlen=250)
+_MEM_LOG_SEQ = 0
+_IN_AUDIT_LOG = False
+
+
+def _audit_log(
+    level: str,
+    category: str,
+    message: str,
+    actor: str | None = None,
+    meta: dict | None = None,
+) -> None:
+    global _MEM_LOG_SEQ, _IN_AUDIT_LOG
+    if _IN_AUDIT_LOG:
+        return
+    _IN_AUDIT_LOG = True
+    try:
+        lvl = str(level or "INFO").strip().upper()[:12]
+        cat = str(category or "system").strip().lower()[:24]
+        msg = str(message or "").strip()[:1000]
+        if not msg:
+            return
+        act = str(actor or "").strip()
+        if not act and has_request_context():
+            try:
+                u = getattr(g, "_ssm_current_user", None)
+                act = str((u or {}).get("email") or _client_ip())
+            except Exception:
+                act = ""
+        m = meta if isinstance(meta, dict) else {}
+        now_iso = datetime.now(timezone.utc).isoformat()
+        _MEM_LOG_SEQ += 1
+        entry = {
+            "id": _MEM_LOG_SEQ,
+            "created_at": now_iso,
+            "level": lvl,
+            "category": cat,
+            "actor": act[:160],
+            "message": msg,
+            "meta": m,
+        }
+        _MEM_LOGS.append(entry)
+        if _use_postgres():
+            with contextlib.suppress(Exception):
+                db_id = _pg.append_app_log(lvl, cat, msg, actor=act, meta=m)
+                if db_id:
+                    entry["id"] = db_id
+    except Exception:
+        pass
+    finally:
+        _IN_AUDIT_LOG = False
+
+
+class _SSMAppLogHandler(logging.Handler):
+    def emit(self, record: logging.LogRecord) -> None:
+        if _IN_AUDIT_LOG:
+            return
+        try:
+            if record.levelno < logging.WARNING:
+                return
+            lvl = "ERROR" if record.levelno >= logging.ERROR else "WARN"
+            msg = self.format(record) if self.formatter else record.getMessage()
+            _audit_log(lvl, "error" if lvl == "ERROR" else "system", msg[:900])
+        except Exception:
+            pass
+
+
+if not any(isinstance(h, _SSMAppLogHandler) for h in app.logger.handlers):
+    _ssm_log_handler = _SSMAppLogHandler()
+    _ssm_log_handler.setLevel(logging.WARNING)
+    app.logger.addHandler(_ssm_log_handler)
+
+
 def _current_user() -> dict | None:
     if not has_request_context():
         return None
@@ -500,17 +589,56 @@ def _current_user() -> dict | None:
         user = _pg.get_user_by_id(int(uid))
     except Exception:
         user = None
-    if not user:
+    if not user or (user.get("is_blocked") and not user.get("is_root_admin")):
         session.pop("user_id", None)
         g._ssm_current_user = None
         return None
     g._ssm_current_user = user
+    # Throttled last_seen_at touch (every 5 minutes)
+    try:
+        now_ts = _time.time()
+        last_touch = float(session.get("_ls_ts") or 0)
+        if now_ts - last_touch >= 300.0:
+            _pg.touch_user_last_seen(int(user["id"]))
+            session["_ls_ts"] = now_ts
+    except Exception:
+        pass
     return user
 
 
 def _current_user_id() -> int | None:
     u = _current_user()
     return int(u["id"]) if u and u.get("id") is not None else None
+
+
+def _is_admin_user(user: dict | None = None) -> bool:
+    if not _is_cloud_mode():
+        # Local non-Postgres dev mode (protected by session token)
+        return True
+    u = user if user is not None else _current_user()
+    if not u:
+        return False
+    if u.get("is_blocked") and not u.get("is_root_admin"):
+        return False
+    return bool(u.get("is_admin") or _pg.is_root_admin(u.get("email")))
+
+
+def _require_admin():
+    """Guard for /admin and /api/admin/*. Returns a Flask response if denied, else None."""
+    if not _is_cloud_mode():
+        return None
+    u = _current_user()
+    if u is None:
+        if _wants_json_response():
+            return jsonify({"ok": False, "error": _t("Authentication required."), "redirect": url_for("login_page")}), 401
+        nxt = request.full_path.rstrip("?")
+        return redirect(url_for("login_page", next=nxt))
+    if not _is_admin_user(u):
+        _audit_log("WARN", "admin", f"Denied admin access to {request.path}", actor=u.get("email"))
+        if _wants_json_response():
+            return jsonify({"ok": False, "error": _t("Forbidden.")}), 403
+        abort(404)
+    return None
 
 
 def _wants_json_response() -> bool:
@@ -784,7 +912,10 @@ def login_page():
             try:
                 user = _pg.get_user_by_email(email_val)
                 if user and check_password_hash(user["password_hash"], password):
-                    if not _mailer.is_email_configured():
+                    if user.get("is_blocked") and not user.get("is_root_admin"):
+                        _audit_log("WARN", "auth", f"Blocked login attempt for {email_val}", actor=email_val)
+                        error = _t("This account has been suspended.")
+                    elif not _mailer.is_email_configured():
                         error = _t("Email delivery is not configured yet.")
                     else:
                         code = f"{secrets.randbelow(1_000_000):06d}"
@@ -804,11 +935,14 @@ def login_page():
                         if not sent_ok:
                             with contextlib.suppress(Exception):
                                 _pg.delete_pending_login(email_val)
+                            _audit_log("ERROR", "auth", f"Failed to send login code to {email_val}: {send_err}", actor=email_val)
                             error = send_err or _t("Failed to send verification email.")
                         else:
+                            _audit_log("AUTH", "auth", f"Login verification code sent to {email_val}", actor=email_val)
                             session["pending_login_email"] = email_val
                             return redirect(url_for("verify_login_page"))
                 else:
+                    _audit_log("WARN", "auth", f"Failed login attempt for {email_val}", actor=email_val)
                     error = _t("Invalid email or password.")
             except Exception as e:
                 app.logger.exception("login failed")
@@ -866,11 +1000,20 @@ def verify_login_page():
                 if not user:
                     session.pop("pending_login_email", None)
                     return redirect(url_for("login_page"))
-                nxt_target = pending.get("next_url") or ""
-                session.clear()
-                session["user_id"] = int(user["id"])
-                session.permanent = True
-                return redirect(_safe_next_url(nxt_target))
+                if user.get("is_blocked") and not user.get("is_root_admin"):
+                    session.pop("pending_login_email", None)
+                    _audit_log("WARN", "auth", f"Blocked login verification for {email_val}", actor=email_val)
+                    error = _t("This account has been suspended.")
+                else:
+                    nxt_target = pending.get("next_url") or ""
+                    session.clear()
+                    session["user_id"] = int(user["id"])
+                    session["_ls_ts"] = _time.time()
+                    session.permanent = True
+                    with contextlib.suppress(Exception):
+                        _pg.touch_user_last_seen(int(user["id"]))
+                    _audit_log("AUTH", "auth", f"Signed in: {user['email']} (id={user['id']})", actor=user["email"])
+                    return redirect(_safe_next_url(nxt_target))
             except Exception as e:
                 app.logger.exception("verify_login failed")
                 error = str(e)
@@ -988,8 +1131,10 @@ def register_page():
                     if not sent_ok:
                         with contextlib.suppress(Exception):
                             _pg.delete_pending_registration(email_val)
+                        _audit_log("ERROR", "auth", f"Failed to send signup verification email to {email_val}: {send_err}", actor=email_val)
                         error = send_err or _t("Failed to send verification email.")
                     else:
+                        _audit_log("AUTH", "account", f"Registration code sent to {email_val}", actor=email_val)
                         session["pending_verify_email"] = email_val
                         return redirect(url_for("verify_email_page"))
             except Exception as e:
@@ -1053,7 +1198,9 @@ def verify_email_page():
                     _pg.delete_pending_registration(email_val)
                     session.clear()
                     session["user_id"] = int(user["id"])
+                    session["_ls_ts"] = _time.time()
                     session.permanent = True
+                    _audit_log("AUTH", "account", f"New account created: {user['email']} (id={user['id']})", actor=user["email"])
                     return redirect(url_for("welcome"))
             except Exception as e:
                 app.logger.exception("verify_email failed")
@@ -1111,6 +1258,9 @@ def resend_verify_code():
 
 @app.route("/logout", methods=["GET", "POST"], endpoint="logout")
 def logout():
+    u = _current_user()
+    if u:
+        _audit_log("AUTH", "auth", f"Signed out: {u.get('email')}", actor=u.get("email"))
     session.clear()
     if _is_cloud_mode():
         return redirect(url_for("login_page"))
@@ -1550,6 +1700,8 @@ def inject():
         MACHINE_LOCALE=_machine_locale(),
         USER_HAS_MANUAL_LANG=_user_has_manual_lang(),
         CURRENT_USER=cur_user,
+        IS_ADMIN=_is_admin_user(cur_user),
+        ROOT_ADMIN_EMAIL=_pg.ROOT_ADMIN_EMAIL,
         IS_CLOUD_MODE=_is_cloud_mode(),
         CLOUD_DB_READY=_use_postgres(),
         EMAIL_CONFIGURED=_mailer.is_email_configured(),
@@ -5195,6 +5347,8 @@ def api_ai_chat():
 
     @stream_with_context
     def _generate():
+        ai_actor = (_current_user() or {}).get("email") or _client_ip()
+        _audit_log("INFO", "ai", f"AI chat request (model={req_model}, len={len(message)})", actor=ai_actor)
         for evt_name, payload in _ai.stream_chat_with_tools(
             api_keys=api_keys,
             model=req_model,
@@ -5207,6 +5361,8 @@ def api_ai_chat():
             if evt_name == "ping":
                 yield ": keepalive\n\n"
                 continue
+            if evt_name == "error" and isinstance(payload, dict):
+                _audit_log("ERROR", "ai", f"AI error: {str(payload.get('error') or '')[:300]}", actor=ai_actor)
             yield f"event: {evt_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
     resp = Response(_generate(), mimetype="text/event-stream")
@@ -5472,3 +5628,628 @@ def api_ai_export_table():
     except Exception as e:
         app.logger.exception("api_ai_export_table failed")
         return jsonify({"ok": False, "error": str(e)}), 500
+
+
+# --------------------------------------------------------------------------------------
+# Admin Panel & Control Terminal (Restricted to ROOT_ADMIN_EMAIL + authorized admins)
+# --------------------------------------------------------------------------------------
+def _admin_actor() -> str:
+    u = _current_user()
+    if u and u.get("email"):
+        return str(u["email"])
+    return _pg.ROOT_ADMIN_EMAIL
+
+
+def _admin_local_overview() -> dict:
+    err_cnt = sum(1 for x in _MEM_LOGS if x.get("level") == "ERROR")
+    sales_list, _ = _load_sales()
+    clients_list = _load_clients_db()
+    return {
+        "total_users": 1,
+        "total_admins": 1,
+        "blocked_users": 0,
+        "active_24h": 1,
+        "pending_registrations": 0,
+        "pending_logins": 0,
+        "total_sales": len(sales_list),
+        "total_clients": len(clients_list),
+        "total_ai_chats": 0,
+        "logs_24h": len(_MEM_LOGS),
+        "errors_24h": err_cnt,
+        "allowlist_count": 1,
+    }
+
+
+def _admin_system_info() -> dict:
+    api_keys, _from_env, _masked = _get_effective_groq_keys()
+    return {
+        "cloud": _is_cloud_mode(),
+        "postgres_ready": _use_postgres(),
+        "email_configured": _mailer.is_email_configured(),
+        "groq_keys_count": len(api_keys),
+        "root_admin": _pg.ROOT_ADMIN_EMAIL,
+        "env": "vercel" if IS_VERCEL else "local",
+    }
+
+
+def _admin_fetch_logs(limit: int = 100, after_id: int | None = None, level: str = "", category: str = "", search: str = "") -> list[dict]:
+    if _use_postgres():
+        return _pg.list_app_logs(
+            limit=limit,
+            after_id=after_id,
+            level=level,
+            category=category,
+            search=search,
+        )
+    rows = list(_MEM_LOGS)
+    if after_id and after_id > 0:
+        rows = [r for r in rows if int(r.get("id") or 0) > after_id]
+    lvl = (level or "").strip().upper()
+    if lvl and lvl != "ALL":
+        rows = [r for r in rows if str(r.get("level") or "").upper() == lvl]
+    cat = (category or "").strip().lower()
+    if cat and cat != "all":
+        rows = [r for r in rows if str(r.get("category") or "").lower() == cat]
+    q = (search or "").strip().lower()
+    if q:
+        rows = [
+            r for r in rows
+            if q in str(r.get("message") or "").lower()
+            or q in str(r.get("actor") or "").lower()
+            or q in str(r.get("category") or "").lower()
+        ]
+    return rows[-max(1, min(int(limit or 100), 300)):]
+
+
+@app.get("/admin", endpoint="admin_page")
+def admin_page():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    return render_template("admin.html", ROOT_ADMIN_EMAIL=_pg.ROOT_ADMIN_EMAIL)
+
+
+@app.get("/api/admin/overview", endpoint="api_admin_overview")
+def api_admin_overview():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    try:
+        if _use_postgres():
+            overview = _pg.admin_get_overview()
+            admins = _pg.admin_list_admins()
+            pending = _pg.admin_list_pending()
+        else:
+            overview = _admin_local_overview()
+            admins = [{
+                "email": _pg.ROOT_ADMIN_EMAIL,
+                "is_root": True,
+                "added_by": "system",
+                "created_at": "",
+                "registered": True,
+                "user_id": 1,
+                "name": "Local Dev",
+            }]
+            pending = {"registrations": [], "logins": []}
+        return jsonify({
+            "ok": True,
+            "overview": overview,
+            "admins": admins,
+            "pending": pending,
+            "system": _admin_system_info(),
+        })
+    except Exception as e:
+        app.logger.exception("api_admin_overview failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.get("/api/admin/users", endpoint="api_admin_users")
+def api_admin_users():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    try:
+        q = (request.args.get("q") or "").strip()
+        filt = (request.args.get("filter") or "all").strip().lower()
+        try:
+            limit = int(request.args.get("limit") or 200)
+        except Exception:
+            limit = 200
+        if _use_postgres():
+            users = _pg.admin_list_users(search=q, filt=filt, limit=limit)
+            admins = _pg.admin_list_admins()
+            pending = _pg.admin_list_pending()
+            overview = _pg.admin_get_overview()
+        else:
+            sales_list, _ = _load_sales()
+            clients_list = _load_clients_db()
+            users = [{
+                "id": 1,
+                "email": _pg.ROOT_ADMIN_EMAIL,
+                "name": "Local Dev",
+                "business_name": str((_load_business() or {}).get("name") or ""),
+                "is_admin": True,
+                "is_root_admin": True,
+                "is_blocked": False,
+                "sales_count": len(sales_list),
+                "sales_total": round(sum(float(s.get("final_amount") or 0) for s in sales_list), 2),
+                "clients_count": len(clients_list),
+                "ai_chats_count": 0,
+                "created_at": "",
+                "last_seen_at": datetime.now(timezone.utc).isoformat(),
+            }]
+            admins = [{
+                "email": _pg.ROOT_ADMIN_EMAIL,
+                "is_root": True,
+                "added_by": "system",
+                "created_at": "",
+                "registered": True,
+                "user_id": 1,
+                "name": "Local Dev",
+            }]
+            pending = {"registrations": [], "logins": []}
+            overview = _admin_local_overview()
+        return jsonify({
+            "ok": True,
+            "users": users,
+            "admins": admins,
+            "pending": pending,
+            "overview": overview,
+            "system": _admin_system_info(),
+        })
+    except Exception as e:
+        app.logger.exception("api_admin_users failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/admins", endpoint="api_admin_add_admin")
+def api_admin_add_admin():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    email_val = str(data.get("email") or "").strip().lower()
+    if not _EMAIL_RE.match(email_val):
+        return jsonify({"ok": False, "error": _t("Please enter a valid email address.")}), 400
+    try:
+        actor = _admin_actor()
+        added = _pg.admin_add_admin(email_val, actor)
+        _audit_log("ADMIN", "admin", f"Authorized admin email: {email_val}", actor=actor)
+        return jsonify({"ok": True, "admin": added, "admins": _pg.admin_list_admins()})
+    except Exception as e:
+        app.logger.exception("api_admin_add_admin failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.delete("/api/admin/admins", endpoint="api_admin_remove_admin")
+def api_admin_remove_admin():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    email_val = str(data.get("email") or "").strip().lower()
+    if not email_val:
+        return jsonify({"ok": False, "error": _t("Please enter a valid email address.")}), 400
+    if _pg.is_root_admin(email_val):
+        return jsonify({"ok": False, "error": _t("Cannot remove the primary admin account.")}), 400
+    try:
+        actor = _admin_actor()
+        ok = _pg.admin_remove_admin(email_val)
+        if not ok:
+            return jsonify({"ok": False, "error": _t("Admin not found.")}), 404
+        _audit_log("ADMIN", "admin", f"Revoked admin email: {email_val}", actor=actor)
+        return jsonify({"ok": True, "admins": _pg.admin_list_admins()})
+    except Exception as e:
+        app.logger.exception("api_admin_remove_admin failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/users/<int:user_id>/toggle_admin", endpoint="api_admin_toggle_admin")
+def api_admin_toggle_admin(user_id: int):
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    try:
+        u = _pg.get_user_by_id(user_id)
+        if not u:
+            return jsonify({"ok": False, "error": _t("Account not found.")}), 404
+        if u.get("is_root_admin"):
+            return jsonify({"ok": False, "error": _t("Cannot change the primary admin account.")}), 400
+        actor = _admin_actor()
+        if u.get("is_admin"):
+            _pg.admin_remove_admin(u["email"])
+            _audit_log("ADMIN", "admin", f"Revoked admin from {u['email']} (id={user_id})", actor=actor)
+            new_state = False
+        else:
+            _pg.admin_add_admin(u["email"], actor)
+            _audit_log("ADMIN", "admin", f"Granted admin to {u['email']} (id={user_id})", actor=actor)
+            new_state = True
+        return jsonify({"ok": True, "is_admin": new_state, "admins": _pg.admin_list_admins()})
+    except Exception as e:
+        app.logger.exception("api_admin_toggle_admin failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/users/<int:user_id>/toggle_block", endpoint="api_admin_toggle_block")
+def api_admin_toggle_block(user_id: int):
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    try:
+        u = _pg.get_user_by_id(user_id)
+        if not u:
+            return jsonify({"ok": False, "error": _t("Account not found.")}), 404
+        if u.get("is_root_admin"):
+            return jsonify({"ok": False, "error": _t("Cannot suspend the primary admin account.")}), 400
+        new_blocked = not bool(u.get("is_blocked"))
+        _pg.admin_set_blocked(user_id, new_blocked)
+        actor = _admin_actor()
+        action = "Suspended" if new_blocked else "Reactivated"
+        _audit_log("ADMIN", "admin", f"{action} account {u['email']} (id={user_id})", actor=actor)
+        return jsonify({"ok": True, "is_blocked": new_blocked})
+    except ValueError as ve:
+        return jsonify({"ok": False, "error": str(ve)}), 400
+    except Exception as e:
+        app.logger.exception("api_admin_toggle_block failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/users/<int:user_id>/update", endpoint="api_admin_update_user")
+def api_admin_update_user(user_id: int):
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    new_name = data.get("name")
+    new_pw = data.get("password")
+    pw_hash = None
+    if new_pw is not None and str(new_pw) != "":
+        if len(str(new_pw)) < 6:
+            return jsonify({"ok": False, "error": _t("Password must be at least 6 characters.")}), 400
+        pw_hash = generate_password_hash(str(new_pw))
+    try:
+        u = _pg.admin_update_user(
+            user_id,
+            name=str(new_name).strip() if new_name is not None else None,
+            password_hash=pw_hash,
+        )
+        if not u:
+            return jsonify({"ok": False, "error": _t("Account not found.")}), 404
+        actor = _admin_actor()
+        changed = []
+        if new_name is not None:
+            changed.append("name")
+        if pw_hash is not None:
+            changed.append("password")
+        _audit_log("ADMIN", "admin", f"Updated account {u['email']} (id={user_id}): {', '.join(changed) or 'noop'}", actor=actor)
+        return jsonify({"ok": True, "user": {"id": u["id"], "email": u["email"], "name": u["name"]}})
+    except Exception as e:
+        app.logger.exception("api_admin_update_user failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/users/<int:user_id>/delete", endpoint="api_admin_delete_user")
+def api_admin_delete_user(user_id: int):
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    try:
+        cur = _current_user()
+        if cur and int(cur.get("id") or 0) == int(user_id):
+            return jsonify({"ok": False, "error": _t("Cannot delete your own active session.")}), 400
+        deleted = _pg.admin_delete_user(user_id)
+        if not deleted:
+            return jsonify({"ok": False, "error": _t("Account not found.")}), 404
+        actor = _admin_actor()
+        _audit_log("ADMIN", "admin", f"Deleted account {deleted['email']} (id={user_id})", actor=actor)
+        return jsonify({"ok": True, "deleted_email": deleted["email"]})
+    except ValueError as ve:
+        return jsonify({"ok": False, "error": str(ve)}), 400
+    except Exception as e:
+        app.logger.exception("api_admin_delete_user failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.post("/api/admin/pending/delete", endpoint="api_admin_delete_pending")
+def api_admin_delete_pending():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    if not _use_postgres():
+        return jsonify({"ok": False, "error": _t("Database not configured yet.")}), 503
+    data = request.get_json(silent=True) or {}
+    email_val = str(data.get("email") or "").strip().lower()
+    if not email_val:
+        return jsonify({"ok": False, "error": _t("Invalid email.")}), 400
+    try:
+        ok = _pg.admin_delete_pending_registration(email_val)
+        if ok:
+            _audit_log("ADMIN", "admin", f"Removed pending registration: {email_val}", actor=_admin_actor())
+        return jsonify({"ok": ok})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.get("/api/admin/logs", endpoint="api_admin_logs")
+def api_admin_logs():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    try:
+        try:
+            limit = int(request.args.get("limit") or 120)
+        except Exception:
+            limit = 120
+        try:
+            after_id = int(request.args.get("after_id") or 0) or None
+        except Exception:
+            after_id = None
+        level = (request.args.get("level") or "").strip()
+        category = (request.args.get("category") or "").strip()
+        q = (request.args.get("q") or "").strip()
+        logs = _admin_fetch_logs(limit=limit, after_id=after_id, level=level, category=category, search=q)
+        last_id = max((int(x.get("id") or 0) for x in logs), default=(after_id or 0))
+        return jsonify({"ok": True, "logs": logs, "last_id": last_id})
+    except Exception as e:
+        app.logger.exception("api_admin_logs failed")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+def _fmt_short_ts(iso_str: str) -> str:
+    s = str(iso_str or "").strip()
+    if not s:
+        return "-"
+    return s.replace("T", " ")[:19]
+
+
+def _execute_admin_command(raw_cmd: str) -> dict:
+    cmd_str = str(raw_cmd or "").strip()
+    if not cmd_str:
+        return {"ok": True, "lines": [], "refresh_users": False}
+    try:
+        parts = shlex.split(cmd_str)
+    except ValueError as ve:
+        return {"ok": False, "lines": [f"syntax error: {ve}"], "refresh_users": False}
+    if not parts:
+        return {"ok": True, "lines": [], "refresh_users": False}
+
+    op = parts[0].lower()
+    args = parts[1:]
+    actor = _admin_actor()
+
+    # Mask passwords before auditing command
+    safe_cmd_for_log = f"passwd {args[0]} ***" if (op == "passwd" and len(args) >= 2) else cmd_str
+
+    if op in ("help", "?"):
+        return {
+            "ok": True,
+            "refresh_users": False,
+            "lines": [
+                "SSM Admin Terminal — available commands:",
+                "  status | health                   System overview & live counters",
+                "  users [query]                     List accounts (filter by email/name/id)",
+                "  user <email|id>                   Inspect account details",
+                "  admins                            List authorized admin emails",
+                "  admin add <email>                 Authorize an admin email",
+                "  admin remove <email>              Revoke an admin email (non-root)",
+                "  block <email|id>                  Suspend an account immediately",
+                "  unblock <email|id>                Reactivate a suspended account",
+                "  passwd <email|id> <new_password>  Reset an account password (min 6 chars)",
+                "  delete <email|id> --confirm       Permanently delete a non-root account",
+                "  logs [limit] [level|category]     Print recent system logs",
+                "  logs clear                        Clear stored logs",
+                "  pending                           List pending signups & login codes",
+                "  ratelimits clear                  Clear rate-limit buckets",
+                "  clear                             Clear terminal screen",
+            ],
+        }
+
+    if op in ("status", "health"):
+        ov = _pg.admin_get_overview() if _use_postgres() else _admin_local_overview()
+        sys_info = _admin_system_info()
+        return {
+            "ok": True,
+            "refresh_users": False,
+            "lines": [
+                f"env={sys_info['env']}  cloud={sys_info['cloud']}  db={'ready' if sys_info['postgres_ready'] else 'local'}  email={'ok' if sys_info['email_configured'] else 'off'}  groq_keys={sys_info['groq_keys_count']}",
+                f"users={ov['total_users']}  admins={ov['total_admins']} (allowlist={ov['allowlist_count']})  blocked={ov['blocked_users']}  active_24h={ov['active_24h']}",
+                f"sales={ov['total_sales']}  clients={ov['total_clients']}  ai_chats={ov['total_ai_chats']}  pending_reg={ov['pending_registrations']}  pending_login={ov['pending_logins']}",
+                f"logs_24h={ov['logs_24h']}  errors_24h={ov['errors_24h']}  root_admin={sys_info['root_admin']}",
+            ],
+        }
+
+    if op == "logs":
+        if args and args[0].lower() == "clear":
+            if _use_postgres():
+                n = _pg.clear_app_logs()
+            else:
+                n = len(_MEM_LOGS)
+                _MEM_LOGS.clear()
+            _audit_log("ADMIN", "admin", f"Cleared {n} logs via terminal", actor=actor)
+            return {"ok": True, "lines": [f"Cleared {n} log entries."], "refresh_users": False, "cleared_logs": True}
+        limit = 30
+        lvl = ""
+        cat = ""
+        for a in args:
+            if a.isdigit():
+                limit = max(1, min(int(a), 200))
+            elif a.upper() in ("INFO", "WARN", "ERROR", "AUTH", "ADMIN"):
+                lvl = a.upper()
+            else:
+                cat = a.lower()
+        rows = _admin_fetch_logs(limit=limit, level=lvl, category=cat)
+        if not rows:
+            return {"ok": True, "lines": ["(no logs matching filter)"], "refresh_users": False}
+        lines = [
+            f"#{r['id']} [{_fmt_short_ts(r['created_at'])}] [{r['level']}/{r['category']}] {r['actor'] or '-'}: {r['message']}"
+            for r in rows
+        ]
+        return {"ok": True, "lines": lines, "refresh_users": False}
+
+    if not _use_postgres():
+        return {"ok": False, "lines": ["Command requires PostgreSQL cloud database."], "refresh_users": False}
+
+    if op == "users":
+        q = " ".join(args).strip()
+        rows = _pg.admin_list_users(search=q, limit=100)
+        if not rows:
+            return {"ok": True, "lines": ["(no accounts found)"], "refresh_users": False}
+        lines = [f"Found {len(rows)} account(s):"]
+        for u in rows:
+            flags = []
+            if u["is_root_admin"]:
+                flags.append("ROOT")
+            elif u["is_admin"]:
+                flags.append("ADMIN")
+            if u["is_blocked"]:
+                flags.append("BLOCKED")
+            tag = f"[{'/'.join(flags)}]" if flags else "[USER]"
+            lines.append(
+                f"  #{u['id']:<4} {tag:<12} {u['email']:<34} sales={u['sales_count']:<4} clients={u['clients_count']:<4} seen={_fmt_short_ts(u['last_seen_at'])}"
+            )
+        return {"ok": True, "lines": lines, "refresh_users": False}
+
+    if op == "user":
+        if not args:
+            return {"ok": False, "lines": ["usage: user <email|id>"], "refresh_users": False}
+        u = _pg.admin_get_user_detail(args[0])
+        if not u:
+            return {"ok": False, "lines": [f"Account not found: {args[0]}"], "refresh_users": False}
+        role = "ROOT ADMIN" if u["is_root_admin"] else ("ADMIN" if u["is_admin"] else "USER")
+        status_txt = "BLOCKED" if u["is_blocked"] else "ACTIVE"
+        lines = [
+            f"id:       #{u['id']}",
+            f"email:    {u['email']}",
+            f"name:     {u['name'] or '-'}",
+            f"business: {u['business_name'] or '-'}",
+            f"role:     {role}  |  status: {status_txt}",
+            f"data:     sales={u['sales_count']} (total={u['sales_total']:.2f}), clients={u['clients_count']}, ai_chats={u['ai_chats_count']}",
+            f"created:  {_fmt_short_ts(u['created_at'])}  |  last_seen: {_fmt_short_ts(u['last_seen_at'])}",
+        ]
+        return {"ok": True, "lines": lines, "refresh_users": False}
+
+    if op == "admins":
+        rows = _pg.admin_list_admins()
+        lines = [f"Authorized admins ({len(rows)}):"]
+        for a in rows:
+            tag = "ROOT" if a["is_root"] else ("ACTIVE" if a["registered"] else "PENDING")
+            lines.append(f"  [{tag:<7}] {a['email']:<36} added_by={a['added_by'] or '-'}")
+        return {"ok": True, "lines": lines, "refresh_users": False}
+
+    if op == "admin":
+        if len(args) < 2 or args[0].lower() not in ("add", "remove", "rm"):
+            return {"ok": False, "lines": ["usage: admin add <email> | admin remove <email>"], "refresh_users": False}
+        sub = args[0].lower()
+        target_email = args[1].strip().lower()
+        if not _EMAIL_RE.match(target_email):
+            return {"ok": False, "lines": [f"Invalid email: {target_email}"], "refresh_users": False}
+        if sub == "add":
+            _pg.admin_add_admin(target_email, actor)
+            _audit_log("ADMIN", "admin", f"terminal: {safe_cmd_for_log}", actor=actor)
+            return {"ok": True, "lines": [f"Authorized admin: {target_email}"], "refresh_users": True}
+        if _pg.is_root_admin(target_email):
+            return {"ok": False, "lines": ["Cannot remove primary root admin."], "refresh_users": False}
+        ok = _pg.admin_remove_admin(target_email)
+        if not ok:
+            return {"ok": False, "lines": [f"Admin not found: {target_email}"], "refresh_users": False}
+        _audit_log("ADMIN", "admin", f"terminal: {safe_cmd_for_log}", actor=actor)
+        return {"ok": True, "lines": [f"Revoked admin: {target_email}"], "refresh_users": True}
+
+    if op in ("block", "unblock"):
+        if not args:
+            return {"ok": False, "lines": [f"usage: {op} <email|id>"], "refresh_users": False}
+        u = _pg.admin_get_user_detail(args[0])
+        if not u:
+            return {"ok": False, "lines": [f"Account not found: {args[0]}"], "refresh_users": False}
+        if u["is_root_admin"]:
+            return {"ok": False, "lines": ["Cannot block the primary root admin."], "refresh_users": False}
+        _pg.admin_set_blocked(u["id"], op == "block")
+        _audit_log("ADMIN", "admin", f"terminal: {safe_cmd_for_log}", actor=actor)
+        verb = "Suspended" if op == "block" else "Reactivated"
+        return {"ok": True, "lines": [f"{verb}: {u['email']} (#{u['id']})"], "refresh_users": True}
+
+    if op == "passwd":
+        if len(args) < 2:
+            return {"ok": False, "lines": ["usage: passwd <email|id> <new_password>"], "refresh_users": False}
+        u = _pg.admin_get_user_detail(args[0])
+        if not u:
+            return {"ok": False, "lines": [f"Account not found: {args[0]}"], "refresh_users": False}
+        if len(args[1]) < 6:
+            return {"ok": False, "lines": ["Password must be at least 6 characters."], "refresh_users": False}
+        _pg.admin_update_user(u["id"], password_hash=generate_password_hash(args[1]))
+        _audit_log("ADMIN", "admin", f"terminal: {safe_cmd_for_log}", actor=actor)
+        return {"ok": True, "lines": [f"Password updated for {u['email']} (#{u['id']})."], "refresh_users": False}
+
+    if op == "delete":
+        if not args:
+            return {"ok": False, "lines": ["usage: delete <email|id> --confirm"], "refresh_users": False}
+        u = _pg.admin_get_user_detail(args[0])
+        if not u:
+            return {"ok": False, "lines": [f"Account not found: {args[0]}"], "refresh_users": False}
+        if u["is_root_admin"]:
+            return {"ok": False, "lines": ["Cannot delete the primary root admin."], "refresh_users": False}
+        cur = _current_user()
+        if cur and int(cur.get("id") or 0) == int(u["id"]):
+            return {"ok": False, "lines": ["Cannot delete your own active session."], "refresh_users": False}
+        if "--confirm" not in args:
+            return {
+                "ok": False,
+                "lines": [f"Refused without --confirm. Run: delete {u['email']} --confirm"],
+                "refresh_users": False,
+            }
+        _pg.admin_delete_user(u["id"])
+        _audit_log("ADMIN", "admin", f"terminal: {safe_cmd_for_log}", actor=actor)
+        return {"ok": True, "lines": [f"Deleted account: {u['email']} (#{u['id']}) and all associated data."], "refresh_users": True}
+
+    if op == "pending":
+        if len(args) >= 2 and args[0].lower() == "clear":
+            ok = _pg.admin_delete_pending_registration(args[1])
+            if ok:
+                _audit_log("ADMIN", "admin", f"terminal: {safe_cmd_for_log}", actor=actor)
+            return {"ok": ok, "lines": [f"Removed pending signup: {args[1]}" if ok else f"Not found: {args[1]}"], "refresh_users": ok}
+        p = _pg.admin_list_pending()
+        lines = [f"Pending registrations ({len(p['registrations'])}):"]
+        for r in p["registrations"]:
+            st = "EXPIRED" if r["expired"] else "ACTIVE"
+            lines.append(f"  [{st}] {r['email']} (attempts={r['attempts']}, created={_fmt_short_ts(r['created_at'])})")
+        lines.append(f"Pending logins ({len(p['logins'])}):")
+        for l in p["logins"]:
+            st = "EXPIRED" if l["expired"] else "ACTIVE"
+            lines.append(f"  [{st}] {l['email']} (user=#{l['user_id']}, attempts={l['attempts']})")
+        return {"ok": True, "lines": lines, "refresh_users": False}
+
+    if op == "ratelimits" and args and args[0].lower() == "clear":
+        n = _pg.admin_clear_rate_limits()
+        _audit_log("ADMIN", "admin", f"Cleared {n} rate-limit buckets via terminal", actor=actor)
+        return {"ok": True, "lines": [f"Cleared {n} rate-limit bucket(s)."], "refresh_users": False}
+
+    return {"ok": False, "lines": [f"Unknown command: {op}. Type 'help' for available commands."], "refresh_users": False}
+
+
+@app.post("/api/admin/terminal", endpoint="api_admin_terminal")
+def api_admin_terminal():
+    denied = _require_admin()
+    if denied is not None:
+        return denied
+    data = request.get_json(silent=True) or {}
+    raw_cmd = str(data.get("command") or "").strip()
+    if len(raw_cmd) > 400:
+        return jsonify({"ok": False, "lines": ["Command too long."]}), 400
+    try:
+        res = _execute_admin_command(raw_cmd)
+        return jsonify(res)
+    except Exception as e:
+        app.logger.exception("api_admin_terminal failed")
+        return jsonify({"ok": False, "lines": [f"error: {e}"]}), 500

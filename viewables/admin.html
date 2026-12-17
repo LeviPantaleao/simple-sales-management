@@ -1,0 +1,1271 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Admin') }}{% endblock %}
+
+{% block head %}
+<style>
+/* ===== SSM Admin Console (Minimalist, Direct, Cohesive with SSM UI) ===== */
+body.main-chrome .app{
+  padding:20px 28px 24px !important;
+  display:flex;
+  flex-direction:column;
+  height:calc(100vh - 54px);
+  overflow:hidden !important;
+}
+
+.adm-wrap{
+  width:100%;
+  max-width:1060px;
+  margin:0 auto;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+/* Top header: view tabs + compact KPI pills */
+.adm-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.adm-tabs{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+.adm-tab{
+  height:32px;
+  padding:0 14px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--muted);
+  font-size:.86rem;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  transition:background .14s ease, color .14s ease;
+}
+.adm-tab:hover{ color:var(--text); background:var(--hover-bg); }
+.adm-tab.active{
+  background:color-mix(in srgb, var(--accent) 18%, transparent);
+  color:var(--text);
+}
+.adm-tab svg{ width:15px; height:15px; flex:0 0 auto; }
+.adm-tab.active svg{ color:var(--accent); }
+
+.adm-kpis{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.adm-kpi{
+  height:36px;
+  padding:0 11px;
+  border-radius:9px;
+  background:var(--card);
+  border:1px solid var(--border);
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:.82rem;
+  color:var(--muted);
+}
+.adm-kpi strong{
+  color:var(--text);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.adm-kpi.err strong{ color:#e56b6f; }
+.adm-kpi-btn{
+  width:36px;
+  height:36px;
+  padding:0;
+  justify-content:center;
+  cursor:pointer;
+  color:var(--icon);
+}
+.adm-kpi-btn:hover{ background:var(--hover-bg); }
+.adm-kpi-btn svg{ width:16px; height:16px; }
+.adm-kpi-btn.spinning svg{ animation:admSpin .7s linear infinite; }
+@keyframes admSpin{ to{ transform:rotate(360deg); } }
+
+/* Main panel shell */
+.adm-panel{
+  flex:1 1 auto;
+  min-height:0;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.adm-panel[hidden]{ display:none !important; }
+
+/* Authorized Admins bar */
+.adm-admins-bar{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  background:color-mix(in srgb, var(--bg) 35%, var(--card));
+}
+.adm-chips{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  min-width:0;
+  flex:1 1 320px;
+}
+.adm-chips-label{
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  margin-right:4px;
+}
+.adm-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 9px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--text);
+  font-size:.8rem;
+  font-weight:600;
+  max-width:100%;
+}
+.adm-chip.root{
+  border-color:color-mix(in srgb, var(--accent) 45%, var(--border));
+  background:color-mix(in srgb, var(--accent) 12%, var(--card));
+}
+.adm-chip-tag{
+  font-size:.7rem;
+  font-weight:700;
+  color:var(--accent);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.adm-chip-tag.pend{ color:var(--muted); }
+.adm-chip-rm{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  padding:0 2px;
+  font-size:.95rem;
+  line-height:1;
+}
+.adm-chip-rm:hover{ color:var(--text); }
+
+.adm-add-form{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:0 1 310px;
+}
+.adm-input{
+  height:34px;
+  padding:0 10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:.84rem;
+  outline:none;
+  min-width:0;
+  flex:1 1 auto;
+}
+.adm-input:focus{ border-color:var(--accent); }
+.adm-btn{
+  height:34px;
+  padding:0 12px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:.82rem;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:background .12s ease, border-color .12s ease;
+}
+.adm-btn:hover{ background:var(--hover-bg); }
+.adm-btn.primary{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--paper);
+}
+.adm-btn.primary:hover{ filter:brightness(1.06); }
+.adm-btn.danger{ color:#e56b6f; }
+.adm-btn.danger:hover{
+  background:color-mix(in srgb, #e56b6f 14%, var(--bg));
+  border-color:color-mix(in srgb, #e56b6f 45%, var(--border));
+}
+.adm-btn.sm{ height:28px; padding:0 9px; font-size:.77rem; border-radius:7px; }
+.adm-btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+/* Accounts toolbar */
+.adm-toolbar{
+  padding:10px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.adm-search{
+  flex:1 1 240px;
+  max-width:360px;
+  position:relative;
+}
+.adm-search input{
+  width:100%;
+  padding-left:32px;
+}
+.adm-search svg{
+  position:absolute;
+  left:10px;
+  top:50%;
+  transform:translateY(-50%);
+  width:15px;
+  height:15px;
+  color:var(--muted);
+  pointer-events:none;
+}
+.adm-filters{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.adm-pill{
+  height:30px;
+  padding:0 11px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--muted);
+  font-size:.8rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .12s ease, color .12s ease, border-color .12s ease;
+}
+.adm-pill:hover{ color:var(--text); background:var(--hover-bg); }
+.adm-pill.active{
+  color:var(--text);
+  background:color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color:color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+/* Accounts list */
+.adm-list{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:10px 14px 16px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.adm-row{
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:color-mix(in srgb, var(--bg) 55%, var(--card));
+  padding:12px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.adm-row.blocked{
+  border-color:color-mix(in srgb, #e56b6f 40%, var(--border));
+}
+.adm-user-main{
+  min-width:0;
+  flex:1 1 280px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.adm-user-top{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.adm-user-name{
+  font-size:.94rem;
+  font-weight:700;
+  color:var(--text);
+}
+.adm-user-id{
+  font-size:.78rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.adm-badge{
+  font-size:.7rem;
+  font-weight:700;
+  padding:2px 7px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  color:var(--muted);
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.adm-badge.root, .adm-badge.admin{
+  color:var(--accent);
+  border-color:color-mix(in srgb, var(--accent) 45%, var(--border));
+  background:color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.adm-badge.blocked{
+  color:#e56b6f;
+  border-color:color-mix(in srgb, #e56b6f 45%, var(--border));
+  background:color-mix(in srgb, #e56b6f 14%, transparent);
+}
+.adm-user-sub{
+  font-size:.82rem;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.adm-user-sub .em{ color:var(--text); opacity:.86; }
+.adm-user-meta{
+  font-size:.77rem;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.adm-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.adm-empty{
+  padding:38px 16px;
+  text-align:center;
+  color:var(--muted);
+  font-size:.88rem;
+}
+
+/* ===== Terminal & Logs Panel ===== */
+.term-toolbar{
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.term-live{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+}
+.term-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--muted);
+}
+.term-live.on .term-dot{
+  background:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.term-screen{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:12px 14px;
+  background:#141517;
+  color:#d6d8dc;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size:.8rem;
+  line-height:1.52;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.term-line{
+  padding:1px 0;
+  display:flex;
+  gap:8px;
+  align-items:baseline;
+}
+.term-ts{ color:#7a7f87; flex:0 0 auto; }
+.term-lvl{ font-weight:700; flex:0 0 auto; }
+.term-lvl.INFO{ color:#8d949e; }
+.term-lvl.AUTH{ color:#4ac26b; }
+.term-lvl.ADMIN{ color:#58a6ff; }
+.term-lvl.WARN{ color:#e3b341; }
+.term-lvl.ERROR{ color:#f87171; }
+.term-lvl.CMD{ color:#4ac26b; }
+.term-lvl.OUT{ color:#d6d8dc; }
+.term-act{ color:#a3aab5; flex:0 0 auto; }
+.term-msg{ color:#e5e7eb; flex:1 1 auto; min-width:0; }
+.term-line.is-cmd{
+  margin-top:6px;
+  padding-top:6px;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.term-line.is-err .term-msg{ color:#fca5a5; }
+
+.term-quick{
+  padding:8px 14px;
+  border-top:1px solid var(--border);
+  background:color-mix(in srgb, var(--bg) 45%, var(--card));
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  flex:0 0 auto;
+}
+.term-qbtn{
+  height:25px;
+  padding:0 9px;
+  border-radius:6px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--muted);
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.75rem;
+  cursor:pointer;
+}
+.term-qbtn:hover{ color:var(--text); border-color:var(--accent); }
+
+.term-prompt-bar{
+  padding:10px 14px;
+  border-top:1px solid var(--border);
+  background:#181a1c;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:0 0 auto;
+}
+.term-ps1{
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.84rem;
+  font-weight:700;
+  color:#4ac26b;
+  white-space:nowrap;
+}
+.term-input{
+  flex:1 1 auto;
+  min-width:0;
+  border:0;
+  background:transparent;
+  color:#f2f1ed;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size:.86rem;
+  outline:none;
+}
+.term-input::placeholder{ color:#6e747d; }
+
+/* Compact Modal (Edit User / Delete Confirm) */
+.adm-modal-bg{
+  position:fixed;
+  inset:0;
+  z-index:6000;
+  background:rgba(0,0,0,.55);
+  display:grid;
+  place-items:center;
+  padding:16px;
+}
+.adm-modal-bg[hidden]{ display:none !important; }
+.adm-modal{
+  width:min(420px, 100%);
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+}
+.adm-modal-head{
+  padding:14px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-weight:700;
+  font-size:.95rem;
+}
+.adm-modal-body{
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.adm-field{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.adm-field label{
+  font-size:.8rem;
+  font-weight:700;
+  color:var(--muted);
+}
+.adm-modal-foot{
+  padding:12px 16px;
+  border-top:1px solid var(--border);
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+}
+
+.adm-toast{
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  z-index:7000;
+  padding:10px 14px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--card);
+  color:var(--text);
+  font-size:.84rem;
+  font-weight:600;
+  opacity:0;
+  transform:translateY(8px);
+  pointer-events:none;
+  transition:opacity .16s ease, transform .16s ease;
+}
+.adm-toast.show{ opacity:1; transform:translateY(0); }
+.adm-toast.err{ border-color:color-mix(in srgb, #e56b6f 60%, var(--border)); color:#fca5a5; }
+
+/* Mobile layout */
+@media (max-width: 768px){
+  body.main-chrome .app{
+    padding:10px 10px calc(76px + env(safe-area-inset-bottom)) !important;
+    height:auto !important;
+    min-height:calc(100dvh - 54px);
+    overflow:visible !important;
+  }
+  .adm-wrap{ gap:10px; }
+  .adm-kpis{ width:100%; }
+  .adm-kpi{ flex:1 1 auto; justify-content:center; height:32px; font-size:.78rem; }
+  .adm-kpi-btn{ flex:0 0 32px; width:32px; }
+  .adm-panel{ min-height:62dvh; }
+  .adm-add-form{ flex:1 1 100%; }
+  .adm-search{ max-width:none; }
+  .term-screen{ min-height:48dvh; max-height:58dvh; font-size:.76rem; }
+  .adm-toast{ right:12px; left:12px; bottom:84px; text-align:center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="adm-wrap" id="admRoot">
+  <div class="adm-top">
+    <div class="adm-tabs" role="tablist">
+      <button type="button" class="adm-tab active" data-tab="accounts" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span>{{ _('Accounts') }}</span>
+      </button>
+      <button type="button" class="adm-tab" data-tab="terminal" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+        <span>{{ _('Terminal & Logs') }}</span>
+      </button>
+    </div>
+
+    <div class="adm-kpis">
+      <div class="adm-kpi"><span>{{ _('Accounts') }}</span><strong id="kpiUsers">-</strong></div>
+      <div class="adm-kpi"><span>{{ _('Active 24h') }}</span><strong id="kpiActive">-</strong></div>
+      <div class="adm-kpi"><span>{{ _('Sales') }}</span><strong id="kpiSales">-</strong></div>
+      <div class="adm-kpi err" id="kpiErrWrap"><span>{{ _('Errors 24h') }}</span><strong id="kpiErrors">-</strong></div>
+      <button type="button" class="adm-kpi adm-kpi-btn" id="btnRefreshAll" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: ACCOUNTS -->
+  <section class="adm-panel" id="panelAccounts">
+    <div class="adm-admins-bar">
+      <div class="adm-chips" id="adminChips">
+        <span class="adm-chips-label">{{ _('Admins') }}</span>
+      </div>
+      <form class="adm-add-form" id="formAddAdmin">
+        <input type="email" class="adm-input" id="inputAddAdmin" placeholder="{{ _('Authorize admin email...') }}" required autocomplete="off"/>
+        <button type="submit" class="adm-btn primary">{{ _('Add') }}</button>
+      </form>
+    </div>
+
+    <div class="adm-toolbar">
+      <div class="adm-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="search" class="adm-input" id="inputUserSearch" placeholder="{{ _('Search by email, name, business or ID...') }}" autocomplete="off"/>
+      </div>
+      <div class="adm-filters" id="userFilters">
+        <button type="button" class="adm-pill active" data-filter="all">{{ _('All') }}</button>
+        <button type="button" class="adm-pill" data-filter="admins">{{ _('Admins') }}</button>
+        <button type="button" class="adm-pill" data-filter="blocked">{{ _('Blocked') }}</button>
+        <button type="button" class="adm-pill" data-filter="pending">{{ _('Pending') }}</button>
+      </div>
+    </div>
+
+    <div class="adm-list" id="accountsList">
+      <div class="adm-empty">{{ _('Loading accounts...') }}</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TERMINAL & LOGS -->
+  <section class="adm-panel" id="panelTerminal" hidden>
+    <div class="term-toolbar">
+      <div class="adm-filters" id="logFilters">
+        <button type="button" class="adm-pill active" data-logcat="all">{{ _('All') }}</button>
+        <button type="button" class="adm-pill" data-logcat="auth">{{ _('Auth') }}</button>
+        <button type="button" class="adm-pill" data-logcat="ai">{{ _('AI') }}</button>
+        <button type="button" class="adm-pill" data-logcat="admin">{{ _('Admin') }}</button>
+        <button type="button" class="adm-pill" data-logcat="error">{{ _('Errors') }}</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <input type="search" class="adm-input" id="inputLogSearch" placeholder="{{ _('Filter logs...') }}" style="width:170px;height:30px;font-size:.8rem" autocomplete="off"/>
+        <button type="button" class="adm-btn sm term-live on" id="btnLiveToggle">
+          <span class="term-dot"></span>
+          <span>{{ _('Live') }}</span>
+        </button>
+        <button type="button" class="adm-btn sm" id="btnClearScreen">{{ _('Clear screen') }}</button>
+      </div>
+    </div>
+
+    <div class="term-screen" id="termScreen" aria-live="polite"></div>
+
+    <div class="term-quick">
+      <button type="button" class="term-qbtn" data-cmd="status">status</button>
+      <button type="button" class="term-qbtn" data-cmd="users">users</button>
+      <button type="button" class="term-qbtn" data-cmd="admins">admins</button>
+      <button type="button" class="term-qbtn" data-cmd="logs 30">logs 30</button>
+      <button type="button" class="term-qbtn" data-cmd="pending">pending</button>
+      <button type="button" class="term-qbtn" data-cmd="help">help</button>
+    </div>
+
+    <form class="term-prompt-bar" id="formTerm">
+      <span class="term-ps1">ssm-admin $</span>
+      <input type="text" class="term-input" id="termInput" placeholder="{{ _('Type a command (help, status, users, block, passwd, logs...)') }}" autocomplete="off" spellcheck="false"/>
+    </form>
+  </section>
+</div>
+
+<!-- Edit User Modal -->
+<div class="adm-modal-bg" id="editModal" hidden>
+  <div class="adm-modal" role="dialog" aria-modal="true">
+    <div class="adm-modal-head">
+      <span id="editModalTitle">{{ _('Edit Account') }}</span>
+      <button type="button" class="adm-btn sm" id="btnEditClose">&times;</button>
+    </div>
+    <form id="formEditUser">
+      <div class="adm-modal-body">
+        <div class="adm-field">
+          <label>{{ _('Email') }}</label>
+          <input type="text" class="adm-input" id="editEmail" disabled/>
+        </div>
+        <div class="adm-field">
+          <label for="editName">{{ _('Name') }}</label>
+          <input type="text" class="adm-input" id="editName" autocomplete="off"/>
+        </div>
+        <div class="adm-field">
+          <label for="editPassword">{{ _('New Password (optional)') }}</label>
+          <input type="password" class="adm-input" id="editPassword" placeholder="{{ _('Leave blank to keep current') }}" minlength="6" autocomplete="new-password"/>
+        </div>
+      </div>
+      <div class="adm-modal-foot">
+        <button type="button" class="adm-btn" id="btnEditCancel">{{ _('Cancel') }}</button>
+        <button type="submit" class="adm-btn primary">{{ _('Save') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="adm-modal-bg" id="deleteModal" hidden>
+  <div class="adm-modal" role="dialog" aria-modal="true">
+    <div class="adm-modal-head">
+      <span>{{ _('Delete Account') }}</span>
+      <button type="button" class="adm-btn sm" id="btnDelClose">&times;</button>
+    </div>
+    <div class="adm-modal-body">
+      <p id="deleteModalText" style="margin:0;font-size:.88rem;line-height:1.5;color:var(--text)"></p>
+    </div>
+    <div class="adm-modal-foot">
+      <button type="button" class="adm-btn" id="btnDelCancel">{{ _('Cancel') }}</button>
+      <button type="button" class="adm-btn danger" id="btnDelConfirm">{{ _('Delete permanently') }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="adm-toast" id="admToast"></div>
+
+<script>
+(function(){
+  var I18N = {{ {
+    "adminsLabel": _("Admins"),
+    "primary": _("Primary"),
+    "pending": _("Pending"),
+    "admin": _("Admin"),
+    "blocked": _("Blocked"),
+    "sales": _("sales"),
+    "clients": _("clients"),
+    "aiChats": _("AI chats"),
+    "created": _("Created"),
+    "lastSeen": _("Last seen"),
+    "never": _("never"),
+    "makeAdmin": _("Make admin"),
+    "revokeAdmin": _("Revoke admin"),
+    "block": _("Block"),
+    "unblock": _("Unblock"),
+    "edit": _("Edit"),
+    "delete": _("Delete"),
+    "remove": _("Remove"),
+    "noAccounts": _("No accounts found."),
+    "noPending": _("No pending registrations."),
+    "expired": _("Expired"),
+    "active": _("Active"),
+    "deleteConfirm": _("Permanently delete account {email} and all of its sales, clients, and AI history?"),
+    "saved": _("Account updated."),
+    "deleted": _("Account deleted."),
+    "adminAdded": _("Admin authorized."),
+    "adminRemoved": _("Admin removed."),
+    "blockedOk": _("Account suspended."),
+    "unblockedOk": _("Account reactivated."),
+    "welcomeLine": _("SSM Admin Terminal connected. Type 'help' to list commands.")
+  }|tojson }};
+
+  var state = {
+    tab: "accounts",
+    filter: "all",
+    search: "",
+    users: [],
+    admins: [],
+    pending: { registrations: [], logins: [] },
+    logCat: "all",
+    logSearch: "",
+    lastLogId: 0,
+    live: true,
+    pollTimer: null,
+    editUserId: null,
+    deleteUserId: null,
+    cmdHistory: [],
+    cmdIdx: -1
+  };
+
+  var KNOWN_CMDS = ["help", "status", "health", "users", "user ", "admins", "admin add ", "admin remove ", "block ", "unblock ", "passwd ", "delete ", "logs ", "logs clear", "pending", "ratelimits clear", "clear"];
+
+  function qs(sel, root){ return (root || document).querySelector(sel); }
+  function qsa(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  var toastTimer = null;
+  function showToast(msg, isErr){
+    var el = qs("#admToast");
+    if(!el) return;
+    el.textContent = String(msg || "");
+    el.classList.toggle("err", !!isErr);
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtDate(iso){
+    if(!iso) return I18N.never;
+    try{
+      var d = new Date(iso);
+      if(isNaN(d.getTime())) return String(iso).slice(0, 16);
+      return d.toLocaleString(undefined, { day:"2-digit", month:"2-digit", year:"2-digit", hour:"2-digit", minute:"2-digit" });
+    }catch(_e){ return String(iso).slice(0, 16); }
+  }
+
+  function fmtTime(iso){
+    if(!iso) return "--:--:--";
+    try{
+      var d = new Date(iso);
+      if(isNaN(d.getTime())) return String(iso).slice(11, 19);
+      return d.toLocaleTimeString(undefined, { hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false });
+    }catch(_e){ return String(iso).slice(11, 19); }
+  }
+
+  async function api(url, opts){
+    var res = await fetch(url, Object.assign({
+      headers: { "Content-Type": "application/json", "Accept": "application/json" }
+    }, opts || {}));
+    var data = await res.json().catch(function(){ return { ok: false, error: "HTTP " + res.status }; });
+    if(!res.ok && data.ok !== false) data.ok = false;
+    return data;
+  }
+
+  function renderKpis(ov){
+    if(!ov) return;
+    qs("#kpiUsers").textContent = String(ov.total_users || 0);
+    qs("#kpiActive").textContent = String(ov.active_24h || 0);
+    qs("#kpiSales").textContent = String(ov.total_sales || 0);
+    qs("#kpiErrors").textContent = String(ov.errors_24h || 0);
+    qs("#kpiErrWrap").classList.toggle("err", (ov.errors_24h || 0) > 0);
+  }
+
+  function renderAdmins(){
+    var box = qs("#adminChips");
+    if(!box) return;
+    var html = '<span class="adm-chips-label">' + esc(I18N.adminsLabel) + '</span>';
+    (state.admins || []).forEach(function(a){
+      var cls = a.is_root ? "adm-chip root" : "adm-chip";
+      var tag = a.is_root
+        ? '<span class="adm-chip-tag">' + esc(I18N.primary) + '</span>'
+        : (!a.registered ? '<span class="adm-chip-tag pend">' + esc(I18N.pending) + '</span>' : '');
+      var rm = a.is_root
+        ? ''
+        : '<button type="button" class="adm-chip-rm" data-rm-admin="' + esc(a.email) + '" title="' + esc(I18N.revokeAdmin) + '">&times;</button>';
+      html += '<span class="' + cls + '"><span>' + esc(a.email) + '</span>' + tag + rm + '</span>';
+    });
+    box.innerHTML = html;
+  }
+
+  function renderAccounts(){
+    var list = qs("#accountsList");
+    if(!list) return;
+
+    if(state.filter === "pending"){
+      var regs = (state.pending && state.pending.registrations) || [];
+      if(!regs.length){
+        list.innerHTML = '<div class="adm-empty">' + esc(I18N.noPending) + '</div>';
+        return;
+      }
+      list.innerHTML = regs.map(function(r){
+        var badge = r.expired
+          ? '<span class="adm-badge blocked">' + esc(I18N.expired) + '</span>'
+          : '<span class="adm-badge admin">' + esc(I18N.active) + '</span>';
+        return '<div class="adm-row">'
+          + '<div class="adm-user-main">'
+          +   '<div class="adm-user-top"><span class="adm-user-name">' + esc(r.name || r.email) + '</span>' + badge + '</div>'
+          +   '<div class="adm-user-sub"><span class="em">' + esc(r.email) + '</span><span>' + esc(I18N.created) + ': ' + esc(fmtDate(r.created_at)) + '</span></div>'
+          + '</div>'
+          + '<div class="adm-actions">'
+          +   '<button type="button" class="adm-btn sm danger" data-del-pending="' + esc(r.email) + '">' + esc(I18N.remove) + '</button>'
+          + '</div>'
+          + '</div>';
+      }).join("");
+      return;
+    }
+
+    var rows = state.users || [];
+    if(!rows.length){
+      list.innerHTML = '<div class="adm-empty">' + esc(I18N.noAccounts) + '</div>';
+      return;
+    }
+
+    list.innerHTML = rows.map(function(u){
+      var badges = "";
+      if(u.is_root_admin) badges += '<span class="adm-badge root">' + esc(I18N.primary) + '</span>';
+      else if(u.is_admin) badges += '<span class="adm-badge admin">' + esc(I18N.admin) + '</span>';
+      if(u.is_blocked) badges += '<span class="adm-badge blocked">' + esc(I18N.blocked) + '</span>';
+
+      var biz = u.business_name ? '<span>· ' + esc(u.business_name) + '</span>' : '';
+      var actions = '';
+      if(!u.is_root_admin){
+        actions += '<button type="button" class="adm-btn sm" data-act="toggle-admin" data-id="' + u.id + '">' + esc(u.is_admin ? I18N.revokeAdmin : I18N.makeAdmin) + '</button>';
+        actions += '<button type="button" class="adm-btn sm" data-act="toggle-block" data-id="' + u.id + '">' + esc(u.is_blocked ? I18N.unblock : I18N.block) + '</button>';
+      }
+      actions += '<button type="button" class="adm-btn sm" data-act="edit" data-id="' + u.id + '">' + esc(I18N.edit) + '</button>';
+      if(!u.is_root_admin){
+        actions += '<button type="button" class="adm-btn sm danger" data-act="delete" data-id="' + u.id + '">' + esc(I18N.delete) + '</button>';
+      }
+
+      return '<div class="adm-row' + (u.is_blocked ? ' blocked' : '') + '">'
+        + '<div class="adm-user-main">'
+        +   '<div class="adm-user-top">'
+        +     '<span class="adm-user-name">' + esc(u.name || u.email) + '</span>'
+        +     '<span class="adm-user-id">#' + u.id + '</span>'
+        +     badges
+        +   '</div>'
+        +   '<div class="adm-user-sub"><span class="em">' + esc(u.email) + '</span>' + biz + '</div>'
+        +   '<div class="adm-user-meta">'
+        +     '<span>' + u.sales_count + ' ' + esc(I18N.sales) + '</span>'
+        +     '<span>' + u.clients_count + ' ' + esc(I18N.clients) + '</span>'
+        +     '<span>' + u.ai_chats_count + ' ' + esc(I18N.aiChats) + '</span>'
+        +     '<span>' + esc(I18N.created) + ': ' + esc(fmtDate(u.created_at)) + '</span>'
+        +     '<span>' + esc(I18N.lastSeen) + ': ' + esc(fmtDate(u.last_seen_at)) + '</span>'
+        +   '</div>'
+        + '</div>'
+        + '<div class="adm-actions">' + actions + '</div>'
+        + '</div>';
+    }).join("");
+  }
+
+  async function loadAccounts(){
+    var btn = qs("#btnRefreshAll");
+    if(btn) btn.classList.add("spinning");
+    try{
+      var filt = state.filter === "pending" ? "all" : state.filter;
+      var url = "/api/admin/users?filter=" + encodeURIComponent(filt) + "&q=" + encodeURIComponent(state.search);
+      var data = await api(url);
+      if(!data.ok){
+        showToast(data.error || "Error", true);
+        return;
+      }
+      state.users = data.users || [];
+      state.admins = data.admins || [];
+      state.pending = data.pending || { registrations: [], logins: [] };
+      renderKpis(data.overview);
+      renderAdmins();
+      renderAccounts();
+    }finally{
+      if(btn) btn.classList.remove("spinning");
+    }
+  }
+
+  /* ===== Terminal & Logs ===== */
+  function appendTermLine(opts){
+    var screen = qs("#termScreen");
+    if(!screen) return;
+    var atBottom = (screen.scrollHeight - screen.scrollTop - screen.clientHeight) < 40;
+    var row = document.createElement("div");
+    row.className = "term-line" + (opts.isCmd ? " is-cmd" : "") + (opts.isErr ? " is-err" : "");
+    var parts = [];
+    if(opts.ts) parts.push('<span class="term-ts">' + esc(opts.ts) + '</span>');
+    if(opts.badge) parts.push('<span class="term-lvl ' + esc(opts.lvl || "OUT") + '">[' + esc(opts.badge) + ']</span>');
+    if(opts.actor) parts.push('<span class="term-act">' + esc(opts.actor) + '</span>');
+    parts.push('<span class="term-msg">' + esc(opts.msg || "") + '</span>');
+    row.innerHTML = parts.join("");
+    screen.appendChild(row);
+    while(screen.children.length > 500){
+      screen.removeChild(screen.firstChild);
+    }
+    if(atBottom || opts.forceScroll){
+      screen.scrollTop = screen.scrollHeight;
+    }
+  }
+
+  async function fetchLogs(reset){
+    if(reset){
+      state.lastLogId = 0;
+      var sc = qs("#termScreen");
+      if(sc) sc.innerHTML = "";
+      appendTermLine({ ts: fmtTime(new Date().toISOString()), badge: "SSM", lvl: "CMD", msg: I18N.welcomeLine, forceScroll: true });
+    }
+    var params = ["limit=" + (reset ? "80" : "60")];
+    if(!reset && state.lastLogId > 0) params.push("after_id=" + state.lastLogId);
+    if(state.logCat === "error") params.push("level=ERROR");
+    else if(state.logCat && state.logCat !== "all") params.push("category=" + encodeURIComponent(state.logCat));
+    if(state.logSearch) params.push("q=" + encodeURIComponent(state.logSearch));
+
+    var data = await api("/api/admin/logs?" + params.join("&"));
+    if(!data.ok) return;
+    var logs = data.logs || [];
+    logs.forEach(function(l){
+      var id = Number(l.id || 0);
+      if(id > state.lastLogId) state.lastLogId = id;
+      appendTermLine({
+        ts: fmtTime(l.created_at),
+        badge: (l.level || "INFO") + "/" + (l.category || "sys"),
+        lvl: l.level || "INFO",
+        actor: l.actor ? (l.actor + ":") : "",
+        msg: l.message || "",
+        isErr: (l.level === "ERROR")
+      });
+    });
+  }
+
+  function startLogPolling(){
+    stopLogPolling();
+    if(!state.live || state.tab !== "terminal") return;
+    state.pollTimer = setInterval(function(){
+      if(document.visibilityState === "visible" && state.tab === "terminal" && state.live){
+        fetchLogs(false);
+      }
+    }, 3000);
+  }
+  function stopLogPolling(){
+    if(state.pollTimer){ clearInterval(state.pollTimer); state.pollTimer = null; }
+  }
+
+  async function runCommand(cmd){
+    var clean = String(cmd || "").trim();
+    if(!clean) return;
+    state.cmdHistory.push(clean);
+    if(state.cmdHistory.length > 50) state.cmdHistory.shift();
+    state.cmdIdx = state.cmdHistory.length;
+
+    if(clean.toLowerCase() === "clear"){
+      qs("#termScreen").innerHTML = "";
+      return;
+    }
+
+    appendTermLine({
+      ts: fmtTime(new Date().toISOString()),
+      badge: "$",
+      lvl: "CMD",
+      msg: clean.toLowerCase().startsWith("passwd ") ? (clean.split(/\s+/).slice(0, 2).join(" ") + " ***") : clean,
+      isCmd: true,
+      forceScroll: true
+    });
+
+    var data = await api("/api/admin/terminal", {
+      method: "POST",
+      body: JSON.stringify({ command: clean })
+    });
+    var lines = (data && Array.isArray(data.lines)) ? data.lines : [data && data.error ? data.error : "Error"];
+    lines.forEach(function(line){
+      appendTermLine({
+        msg: line,
+        lvl: "OUT",
+        isErr: !data.ok,
+        forceScroll: true
+      });
+    });
+    if(data && data.cleared_logs){
+      state.lastLogId = 0;
+    }
+    if(data && data.refresh_users){
+      loadAccounts();
+    }
+  }
+
+  /* ===== Tab switching ===== */
+  function setTab(tab){
+    state.tab = tab;
+    qsa(".adm-tab").forEach(function(b){
+      var on = b.getAttribute("data-tab") === tab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    qs("#panelAccounts").hidden = (tab !== "accounts");
+    qs("#panelTerminal").hidden = (tab !== "terminal");
+    if(tab === "terminal"){
+      if(!qs("#termScreen").children.length) fetchLogs(true);
+      startLogPolling();
+      setTimeout(function(){ var ti = qs("#termInput"); if(ti) ti.focus(); }, 40);
+    }else{
+      stopLogPolling();
+    }
+  }
+
+  qsa(".adm-tab").forEach(function(b){
+    b.addEventListener("click", function(){ setTab(b.getAttribute("data-tab")); });
+  });
+
+  qs("#btnRefreshAll").addEventListener("click", function(){
+    loadAccounts();
+    if(state.tab === "terminal") fetchLogs(true);
+  });
+
+  /* Add / Remove Admin */
+  qs("#formAddAdmin").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var inp = qs("#inputAddAdmin");
+    var email = (inp.value || "").trim();
+    if(!email) return;
+    var data = await api("/api/admin/admins", { method: "POST", body: JSON.stringify({ email: email }) });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    inp.value = "";
+    showToast(I18N.adminAdded);
+    loadAccounts();
+  });
+
+  qs("#adminChips").addEventListener("click", async function(e){
+    var btn = e.target.closest("[data-rm-admin]");
+    if(!btn) return;
+    var email = btn.getAttribute("data-rm-admin");
+    var data = await api("/api/admin/admins", { method: "DELETE", body: JSON.stringify({ email: email }) });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    showToast(I18N.adminRemoved);
+    loadAccounts();
+  });
+
+  /* Search & Filters */
+  var searchTimer = null;
+  qs("#inputUserSearch").addEventListener("input", function(e){
+    state.search = (e.target.value || "").trim();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadAccounts, 180);
+  });
+
+  qs("#userFilters").addEventListener("click", function(e){
+    var pill = e.target.closest("[data-filter]");
+    if(!pill) return;
+    state.filter = pill.getAttribute("data-filter");
+    qsa("#userFilters .adm-pill").forEach(function(p){ p.classList.toggle("active", p === pill); });
+    if(state.filter === "pending") renderAccounts();
+    else loadAccounts();
+  });
+
+  /* Row actions */
+  qs("#accountsList").addEventListener("click", async function(e){
+    var pendBtn = e.target.closest("[data-del-pending]");
+    if(pendBtn){
+      var pe = pendBtn.getAttribute("data-del-pending");
+      var pd = await api("/api/admin/pending/delete", { method: "POST", body: JSON.stringify({ email: pe }) });
+      if(pd.ok){ showToast(I18N.deleted); loadAccounts(); }
+      else showToast(pd.error || "Error", true);
+      return;
+    }
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var act = btn.getAttribute("data-act");
+    var uid = Number(btn.getAttribute("data-id"));
+    var user = (state.users || []).find(function(x){ return x.id === uid; });
+    if(!user) return;
+
+    if(act === "toggle-admin"){
+      var r1 = await api("/api/admin/users/" + uid + "/toggle_admin", { method: "POST" });
+      if(!r1.ok){ showToast(r1.error || "Error", true); return; }
+      showToast(r1.is_admin ? I18N.adminAdded : I18N.adminRemoved);
+      loadAccounts();
+    }else if(act === "toggle-block"){
+      var r2 = await api("/api/admin/users/" + uid + "/toggle_block", { method: "POST" });
+      if(!r2.ok){ showToast(r2.error || "Error", true); return; }
+      showToast(r2.is_blocked ? I18N.blockedOk : I18N.unblockedOk);
+      loadAccounts();
+    }else if(act === "edit"){
+      state.editUserId = uid;
+      qs("#editEmail").value = user.email;
+      qs("#editName").value = user.name || "";
+      qs("#editPassword").value = "";
+      qs("#editModal").hidden = false;
+      setTimeout(function(){ qs("#editName").focus(); }, 30);
+    }else if(act === "delete"){
+      state.deleteUserId = uid;
+      qs("#deleteModalText").textContent = I18N.deleteConfirm.replace("{email}", user.email);
+      qs("#deleteModal").hidden = false;
+    }
+  });
+
+  /* Edit Modal */
+  function closeEdit(){ qs("#editModal").hidden = true; state.editUserId = null; }
+  qs("#btnEditClose").addEventListener("click", closeEdit);
+  qs("#btnEditCancel").addEventListener("click", closeEdit);
+  qs("#editModal").addEventListener("click", function(e){ if(e.target === this) closeEdit(); });
+  qs("#formEditUser").addEventListener("submit", async function(e){
+    e.preventDefault();
+    if(!state.editUserId) return;
+    var payload = { name: (qs("#editName").value || "").trim() };
+    var pw = qs("#editPassword").value || "";
+    if(pw) payload.password = pw;
+    var data = await api("/api/admin/users/" + state.editUserId + "/update", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    closeEdit();
+    showToast(I18N.saved);
+    loadAccounts();
+  });
+
+  /* Delete Modal */
+  function closeDel(){ qs("#deleteModal").hidden = true; state.deleteUserId = null; }
+  qs("#btnDelClose").addEventListener("click", closeDel);
+  qs("#btnDelCancel").addEventListener("click", closeDel);
+  qs("#deleteModal").addEventListener("click", function(e){ if(e.target === this) closeDel(); });
+  qs("#btnDelConfirm").addEventListener("click", async function(){
+    if(!state.deleteUserId) return;
+    var data = await api("/api/admin/users/" + state.deleteUserId + "/delete", { method: "POST" });
+    if(!data.ok){ showToast(data.error || "Error", true); return; }
+    closeDel();
+    showToast(I18N.deleted);
+    loadAccounts();
+  });
+
+  /* Terminal Controls */
+  qs("#logFilters").addEventListener("click", function(e){
+    var pill = e.target.closest("[data-logcat]");
+    if(!pill) return;
+    state.logCat = pill.getAttribute("data-logcat");
+    qsa("#logFilters .adm-pill").forEach(function(p){ p.classList.toggle("active", p === pill); });
+    fetchLogs(true);
+  });
+
+  var logSearchTimer = null;
+  qs("#inputLogSearch").addEventListener("input", function(e){
+    state.logSearch = (e.target.value || "").trim();
+    clearTimeout(logSearchTimer);
+    logSearchTimer = setTimeout(function(){ fetchLogs(true); }, 220);
+  });
+
+  qs("#btnLiveToggle").addEventListener("click", function(){
+    state.live = !state.live;
+    this.classList.toggle("on", state.live);
+    if(state.live){ fetchLogs(false); startLogPolling(); }
+    else stopLogPolling();
+  });
+
+  qs("#btnClearScreen").addEventListener("click", function(){
+    qs("#termScreen").innerHTML = "";
+  });
+
+  qsa(".term-qbtn").forEach(function(b){
+    b.addEventListener("click", function(){
+      runCommand(b.getAttribute("data-cmd"));
+      qs("#termInput").focus();
+    });
+  });
+
+  qs("#formTerm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var inp = qs("#termInput");
+    var val = inp.value;
+    inp.value = "";
+    runCommand(val);
+  });
+
+  qs("#termInput").addEventListener("keydown", function(e){
+    if(e.key === "ArrowUp"){
+      if(!state.cmdHistory.length) return;
+      e.preventDefault();
+      state.cmdIdx = Math.max(0, state.cmdIdx - 1);
+      this.value = state.cmdHistory[state.cmdIdx] || "";
+    }else if(e.key === "ArrowDown"){
+      if(!state.cmdHistory.length) return;
+      e.preventDefault();
+      state.cmdIdx = Math.min(state.cmdHistory.length, state.cmdIdx + 1);
+      this.value = state.cmdHistory[state.cmdIdx] || "";
+    }else if(e.key === "Tab"){
+      e.preventDefault();
+      var v = (this.value || "").toLowerCase();
+      if(!v) return;
+      var hit = KNOWN_CMDS.find(function(c){ return c.startsWith(v); });
+      if(hit) this.value = hit;
+    }
+  });
+
+  /* Initial load */
+  loadAccounts();
+})();
+</script>
+{% endblock %}

@@ -134,3 +134,38 @@ CREATE TABLE IF NOT EXISTS ai_conversations (
 
 CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated
     ON ai_conversations (user_id, updated_at DESC);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS admin_allowlist (
+    email      TEXT PRIMARY KEY,
+    added_by   TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO admin_allowlist (email, added_by)
+VALUES ('contatolevipantaleao@gmail.com', 'system')
+ON CONFLICT (email) DO NOTHING;
+
+UPDATE users
+SET is_admin = TRUE, is_blocked = FALSE
+WHERE LOWER(email) = 'contatolevipantaleao@gmail.com'
+  AND (is_admin IS DISTINCT FROM TRUE OR is_blocked IS DISTINCT FROM FALSE);
+
+CREATE TABLE IF NOT EXISTS app_logs (
+    id         BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    level      TEXT NOT NULL DEFAULT 'INFO',
+    category   TEXT NOT NULL DEFAULT 'system',
+    actor      TEXT NOT NULL DEFAULT '',
+    message    TEXT NOT NULL DEFAULT '',
+    meta       JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS idx_app_logs_created
+    ON app_logs (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_app_logs_level_cat
+    ON app_logs (level, category, created_at DESC);

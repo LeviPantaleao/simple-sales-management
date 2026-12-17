@@ -8,6 +8,7 @@
   'list_combined': _('All'),
   'new_sale': _('New Sale'),
   'ai_chat_page': _('AI Assistant'),
+  'admin_page': _('Admin'),
   'settings_page': _('Settings'),
   'business': _('Business'),
   'login_page': _('Sign In'),
@@ -16,7 +17,7 @@
   'verify_login_page': _('Verify Sign In')
 }.get(_ep, _('All')) %}
 
-{% set _show_chrome = _ep in ['list_sales','list_clients','list_combined','new_sale','ai_chat_page'] %}
+{% set _show_chrome = _ep in ['list_sales','list_clients','list_combined','new_sale','ai_chat_page','admin_page'] %}
 {% set _has_list_search = _ep in ['list_sales','list_clients','list_combined'] %}
 {% set _is_ai_page = _ep == 'ai_chat_page' %}
 {% set _is_landing = _ep in ['home','landing_page'] %}
@@ -1303,6 +1304,18 @@
         <span class="nav-item-label">{{ _('AI Assistant') }}</span>
       </a>
 
+      {% if IS_ADMIN %}
+      <a href="{{ url_for('admin_page') }}" class="nav-item {% if _ep == 'admin_page' %}active{% endif %}">
+        <span class="nav-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </span>
+        <span class="nav-item-label">{{ _('Admin') }}</span>
+      </a>
+      {% endif %}
+
       <div class="sidebar-bottom">
         <span class="nav-item-label biz-label" title="{{ BUSINESS.name or _('Business') }}">{{ BUSINESS.name or _('Business') }}</span>
 
@@ -1328,6 +1341,14 @@
             <path d="M8 21V13h8v8"></path>
           </svg>
         </a>
+        {% if IS_ADMIN %}
+        <a href="{{ url_for('admin_page') }}" class="iconbtn mobile-only-btn{% if _ep == 'admin_page' %} active{% endif %}" title="{{ _('Admin') }}" aria-label="{{ _('Admin') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </a>
+        {% endif %}
         {% if CURRENT_USER %}
         <a href="{{ url_for('logout') }}" class="iconbtn" title="{{ _('Sign Out') }} ({{ CURRENT_USER.email }})" aria-label="{{ _('Sign Out') }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

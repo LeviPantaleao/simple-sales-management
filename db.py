@@ -137,7 +137,40 @@ CREATE TABLE IF NOT EXISTS ai_conversations (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_ai_conversations_user_updated ON ai_conversations (user_id, updated_at DESC);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS admin_allowlist (
+    email      TEXT PRIMARY KEY,
+    added_by   TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO admin_allowlist (email, added_by)
+VALUES ('contatolevipantaleao@gmail.com', 'system')
+ON CONFLICT (email) DO NOTHING;
+UPDATE users
+SET is_admin = TRUE, is_blocked = FALSE
+WHERE LOWER(email) = 'contatolevipantaleao@gmail.com'
+  AND (is_admin IS DISTINCT FROM TRUE OR is_blocked IS DISTINCT FROM FALSE);
+CREATE TABLE IF NOT EXISTS app_logs (
+    id         BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    level      TEXT NOT NULL DEFAULT 'INFO',
+    category   TEXT NOT NULL DEFAULT 'system',
+    actor      TEXT NOT NULL DEFAULT '',
+    message    TEXT NOT NULL DEFAULT '',
+    meta       JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX IF NOT EXISTS idx_app_logs_created ON app_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_app_logs_level_cat ON app_logs (level, category, created_at DESC);
 """
+
+ROOT_ADMIN_EMAIL = "contatolevipantaleao@gmail.com"
+_LOG_WRITE_COUNTER = 0
+
+
+def is_root_admin(email: str | None) -> bool:
+    return (email or "").strip().lower() == ROOT_ADMIN_EMAIL
 
 
 def get_database_url() -> str:
@@ -263,6 +296,18 @@ def _naive_local_dt(dt: Any) -> datetime:
 # --------------------------------------------------------------------------------------
 # Users
 # --------------------------------------------------------------------------------------
+def _enrich_user_row(row: dict | None) -> dict | None:
+    if not row:
+        return None
+    d = dict(row)
+    em = str(d.get("email") or "").strip().lower()
+    d["email"] = em
+    d["is_root_admin"] = is_root_admin(em)
+    d["is_admin"] = bool(d.get("is_admin") or d["is_root_admin"])
+    d["is_blocked"] = False if d["is_root_admin"] else bool(d.get("is_blocked"))
+    return d
+
+
 def get_user_by_email(email: str) -> dict | None:
     ensure_schema()
     norm = (email or "").strip().lower()
@@ -271,11 +316,18 @@ def get_user_by_email(email: str) -> dict | None:
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, email, name, password_hash, created_at FROM users WHERE email = %s",
-                (norm,),
+                """
+                SELECT u.id, u.email, u.name, u.password_hash, u.created_at,
+                       (u.is_admin OR a.email IS NOT NULL OR LOWER(u.email) = %s) AS is_admin,
+                       u.is_blocked, u.last_seen_at
+                FROM users u
+                LEFT JOIN admin_allowlist a ON a.email = LOWER(u.email)
+                WHERE LOWER(u.email) = %s
+                """,
+                (ROOT_ADMIN_EMAIL, norm),
             )
             row = cur.fetchone()
-            return dict(row) if row else None
+            return _enrich_user_row(row)
 
 
 def get_user_by_id(user_id: int) -> dict | None:
@@ -283,11 +335,18 @@ def get_user_by_id(user_id: int) -> dict | None:
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, email, name, created_at FROM users WHERE id = %s",
-                (int(user_id),),
+                """
+                SELECT u.id, u.email, u.name, u.created_at,
+                       (u.is_admin OR a.email IS NOT NULL OR LOWER(u.email) = %s) AS is_admin,
+                       u.is_blocked, u.last_seen_at
+                FROM users u
+                LEFT JOIN admin_allowlist a ON a.email = LOWER(u.email)
+                WHERE u.id = %s
+                """,
+                (ROOT_ADMIN_EMAIL, int(user_id)),
             )
             row = cur.fetchone()
-            return dict(row) if row else None
+            return _enrich_user_row(row)
 
 
 def create_user(email: str, name: str, password_hash: str) -> dict:
@@ -296,17 +355,30 @@ def create_user(email: str, name: str, password_hash: str) -> dict:
     clean_name = (name or "").strip()
     with get_conn() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM admin_allowlist WHERE email = %s", (norm,))
+            grant_admin = is_root_admin(norm) or (cur.fetchone() is not None)
             cur.execute(
                 """
-                INSERT INTO users (email, name, password_hash)
-                VALUES (%s, %s, %s)
-                RETURNING id, email, name, created_at
+                INSERT INTO users (email, name, password_hash, is_admin, is_blocked, last_seen_at)
+                VALUES (%s, %s, %s, %s, FALSE, NOW())
+                RETURNING id, email, name, created_at, is_admin, is_blocked, last_seen_at
                 """,
-                (norm, clean_name, password_hash),
+                (norm, clean_name, password_hash, grant_admin),
             )
             row = cur.fetchone()
         conn.commit()
-        return dict(row)
+        return _enrich_user_row(row) or {}
+
+
+def touch_user_last_seen(user_id: int) -> None:
+    ensure_schema()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET last_seen_at = NOW() WHERE id = %s",
+                (int(user_id),),
+            )
+        conn.commit()
 
 
 # --------------------------------------------------------------------------------------
@@ -993,3 +1065,458 @@ def delete_ai_conversation(user_id: int, conv_id: str) -> bool:
             deleted = cur.rowcount > 0
         conn.commit()
         return deleted
+
+
+# --------------------------------------------------------------------------------------
+# Admin Management & Persistent App Logs
+# --------------------------------------------------------------------------------------
+def _iso(dt: Any) -> str:
+    if isinstance(dt, datetime):
+        return dt.isoformat()
+    return str(dt or "")
+
+
+def admin_get_overview() -> dict:
+    ensure_schema()
+    now_ts = time.time()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    (SELECT COUNT(*) FROM users) AS total_users,
+                    (SELECT COUNT(*) FROM users u
+                        LEFT JOIN admin_allowlist a ON a.email = LOWER(u.email)
+                        WHERE u.is_admin OR a.email IS NOT NULL OR LOWER(u.email) = %s) AS total_admins,
+                    (SELECT COUNT(*) FROM users WHERE is_blocked AND LOWER(email) <> %s) AS blocked_users,
+                    (SELECT COUNT(*) FROM users WHERE last_seen_at >= NOW() - INTERVAL '24 hours') AS active_24h,
+                    (SELECT COUNT(*) FROM pending_registrations WHERE expires_at >= %s) AS pending_registrations,
+                    (SELECT COUNT(*) FROM pending_logins WHERE expires_at >= %s) AS pending_logins,
+                    (SELECT COUNT(*) FROM sales) AS total_sales,
+                    (SELECT COUNT(*) FROM clients) AS total_clients,
+                    (SELECT COUNT(*) FROM ai_conversations) AS total_ai_chats,
+                    (SELECT COUNT(*) FROM app_logs WHERE created_at >= NOW() - INTERVAL '24 hours') AS logs_24h,
+                    (SELECT COUNT(*) FROM app_logs WHERE level = 'ERROR' AND created_at >= NOW() - INTERVAL '24 hours') AS errors_24h,
+                    (SELECT COUNT(*) FROM admin_allowlist) AS allowlist_count
+                """,
+                (ROOT_ADMIN_EMAIL, ROOT_ADMIN_EMAIL, now_ts, now_ts),
+            )
+            row = cur.fetchone() or {}
+            return {k: int(v or 0) for k, v in dict(row).items()}
+
+
+def admin_list_users(search: str = "", filt: str = "all", limit: int = 200) -> list[dict]:
+    ensure_schema()
+    q = (search or "").strip().lower()
+    f = (filt or "all").strip().lower()
+    lim = max(1, min(int(limit or 200), 500))
+    where_parts = ["1=1"]
+    params: list[Any] = [ROOT_ADMIN_EMAIL]
+    if q:
+        like = f"%{q}%"
+        where_parts.append(
+            "(LOWER(u.email) LIKE %s OR LOWER(u.name) LIKE %s OR LOWER(COALESCE(b.name, '')) LIKE %s OR CAST(u.id AS TEXT) = %s)"
+        )
+        params.extend([like, like, like, q])
+    if f == "admins":
+        where_parts.append("(u.is_admin OR a.email IS NOT NULL OR LOWER(u.email) = %s)")
+        params.append(ROOT_ADMIN_EMAIL)
+    elif f == "blocked":
+        where_parts.append("(u.is_blocked AND LOWER(u.email) <> %s)")
+        params.append(ROOT_ADMIN_EMAIL)
+    params.append(lim)
+    sql = f"""
+        SELECT
+            u.id,
+            u.email,
+            u.name,
+            u.created_at,
+            u.last_seen_at,
+            (u.is_admin OR a.email IS NOT NULL OR LOWER(u.email) = %s) AS is_admin,
+            u.is_blocked,
+            COALESCE(b.name, '') AS business_name,
+            COALESCE(s.cnt, 0) AS sales_count,
+            COALESCE(s.total_final, 0) AS sales_total,
+            COALESCE(c.cnt, 0) AS clients_count,
+            COALESCE(ai.cnt, 0) AS ai_chats_count
+        FROM users u
+        LEFT JOIN admin_allowlist a ON a.email = LOWER(u.email)
+        LEFT JOIN businesses b ON b.user_id = u.id
+        LEFT JOIN (
+            SELECT user_id, COUNT(*) AS cnt, COALESCE(SUM(final_amount), 0) AS total_final
+            FROM sales GROUP BY user_id
+        ) s ON s.user_id = u.id
+        LEFT JOIN (
+            SELECT user_id, COUNT(*) AS cnt
+            FROM clients GROUP BY user_id
+        ) c ON c.user_id = u.id
+        LEFT JOIN (
+            SELECT user_id, COUNT(*) AS cnt
+            FROM ai_conversations GROUP BY user_id
+        ) ai ON ai.user_id = u.id
+        WHERE {' AND '.join(where_parts)}
+        ORDER BY u.created_at DESC, u.id DESC
+        LIMIT %s
+    """
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            rows = cur.fetchall() or []
+            out = []
+            for r in rows:
+                em = str(r.get("email") or "").strip().lower()
+                root = is_root_admin(em)
+                out.append({
+                    "id": int(r["id"]),
+                    "email": em,
+                    "name": str(r.get("name") or ""),
+                    "business_name": str(r.get("business_name") or ""),
+                    "is_admin": bool(r.get("is_admin") or root),
+                    "is_root_admin": root,
+                    "is_blocked": False if root else bool(r.get("is_blocked")),
+                    "sales_count": int(r.get("sales_count") or 0),
+                    "sales_total": round(float(r.get("sales_total") or 0.0), 2),
+                    "clients_count": int(r.get("clients_count") or 0),
+                    "ai_chats_count": int(r.get("ai_chats_count") or 0),
+                    "created_at": _iso(r.get("created_at")),
+                    "last_seen_at": _iso(r.get("last_seen_at")),
+                })
+            return out
+
+
+def admin_get_user_detail(identifier: str) -> dict | None:
+    ident = str(identifier or "").strip().lower()
+    if not ident:
+        return None
+    users = admin_list_users(search=ident, limit=50)
+    for u in users:
+        if u["email"] == ident or str(u["id"]) == ident:
+            return u
+    return None
+
+
+def admin_list_admins() -> list[dict]:
+    ensure_schema()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    LOWER(a.email) AS email,
+                    a.added_by,
+                    a.created_at,
+                    u.id AS user_id,
+                    COALESCE(u.name, '') AS name
+                FROM admin_allowlist a
+                LEFT JOIN users u ON LOWER(u.email) = LOWER(a.email)
+                ORDER BY (LOWER(a.email) = %s) DESC, a.created_at ASC
+                """,
+                (ROOT_ADMIN_EMAIL,),
+            )
+            rows = cur.fetchall() or []
+            seen = set()
+            out = []
+            for r in rows:
+                em = str(r.get("email") or "").strip().lower()
+                if not em or em in seen:
+                    continue
+                seen.add(em)
+                out.append({
+                    "email": em,
+                    "is_root": is_root_admin(em),
+                    "added_by": str(r.get("added_by") or ""),
+                    "created_at": _iso(r.get("created_at")),
+                    "registered": r.get("user_id") is not None,
+                    "user_id": int(r["user_id"]) if r.get("user_id") is not None else None,
+                    "name": str(r.get("name") or ""),
+                })
+            # Also include any user with is_admin=TRUE not yet in allowlist
+            cur.execute(
+                "SELECT id, LOWER(email) AS email, name, created_at FROM users WHERE is_admin = TRUE"
+            )
+            for r in (cur.fetchall() or []):
+                em = str(r.get("email") or "").strip().lower()
+                if em and em not in seen:
+                    seen.add(em)
+                    out.append({
+                        "email": em,
+                        "is_root": is_root_admin(em),
+                        "added_by": "system",
+                        "created_at": _iso(r.get("created_at")),
+                        "registered": True,
+                        "user_id": int(r["id"]),
+                        "name": str(r.get("name") or ""),
+                    })
+            return out
+
+
+def admin_add_admin(email: str, added_by: str) -> dict:
+    ensure_schema()
+    norm = (email or "").strip().lower()
+    by = (added_by or "").strip().lower()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO admin_allowlist (email, added_by)
+                VALUES (%s, %s)
+                ON CONFLICT (email) DO NOTHING
+                """,
+                (norm, by),
+            )
+            cur.execute(
+                "UPDATE users SET is_admin = TRUE, is_blocked = FALSE WHERE LOWER(email) = %s RETURNING id, name",
+                (norm,),
+            )
+            u = cur.fetchone()
+        conn.commit()
+    return {
+        "email": norm,
+        "is_root": is_root_admin(norm),
+        "registered": u is not None,
+        "user_id": int(u["id"]) if u else None,
+        "name": str(u.get("name") or "") if u else "",
+    }
+
+
+def admin_remove_admin(email: str) -> bool:
+    ensure_schema()
+    norm = (email or "").strip().lower()
+    if not norm or is_root_admin(norm):
+        return False
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM admin_allowlist WHERE LOWER(email) = %s", (norm,))
+            c1 = cur.rowcount
+            cur.execute("UPDATE users SET is_admin = FALSE WHERE LOWER(email) = %s", (norm,))
+            c2 = cur.rowcount
+        conn.commit()
+    return (c1 + c2) > 0
+
+
+def admin_set_blocked(user_id: int, blocked: bool) -> dict | None:
+    ensure_schema()
+    u = get_user_by_id(user_id)
+    if not u:
+        return None
+    if u.get("is_root_admin"):
+        raise ValueError("Cannot block the root admin account.")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET is_blocked = %s WHERE id = %s",
+                (bool(blocked), int(user_id)),
+            )
+            if blocked:
+                cur.execute("DELETE FROM pending_logins WHERE user_id = %s", (int(user_id),))
+        conn.commit()
+    return get_user_by_id(user_id)
+
+
+def admin_update_user(user_id: int, *, name: str | None = None, password_hash: str | None = None) -> dict | None:
+    ensure_schema()
+    u = get_user_by_id(user_id)
+    if not u:
+        return None
+    sets = []
+    params: list[Any] = []
+    if name is not None:
+        sets.append("name = %s")
+        params.append(str(name).strip()[:120])
+    if password_hash is not None:
+        sets.append("password_hash = %s")
+        params.append(str(password_hash))
+    if not sets:
+        return u
+    params.append(int(user_id))
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = %s", params)
+        conn.commit()
+    return get_user_by_id(user_id)
+
+
+def admin_delete_user(user_id: int) -> dict | None:
+    ensure_schema()
+    u = get_user_by_id(user_id)
+    if not u:
+        return None
+    if u.get("is_root_admin"):
+        raise ValueError("Cannot delete the root admin account.")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM admin_allowlist WHERE LOWER(email) = %s", (u["email"],))
+            cur.execute("DELETE FROM pending_registrations WHERE LOWER(email) = %s", (u["email"],))
+            cur.execute("DELETE FROM users WHERE id = %s", (int(user_id),))
+        conn.commit()
+    return u
+
+
+def admin_list_pending() -> dict:
+    ensure_schema()
+    now_ts = time.time()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT email, name, attempts, expires_at, created_at
+                FROM pending_registrations
+                ORDER BY created_at DESC
+                LIMIT 50
+                """
+            )
+            regs = []
+            for r in (cur.fetchall() or []):
+                regs.append({
+                    "email": str(r.get("email") or ""),
+                    "name": str(r.get("name") or ""),
+                    "attempts": int(r.get("attempts") or 0),
+                    "expired": float(r.get("expires_at") or 0) < now_ts,
+                    "created_at": _iso(r.get("created_at")),
+                })
+            cur.execute(
+                """
+                SELECT email, user_id, attempts, expires_at, created_at
+                FROM pending_logins
+                ORDER BY created_at DESC
+                LIMIT 50
+                """
+            )
+            logins = []
+            for r in (cur.fetchall() or []):
+                logins.append({
+                    "email": str(r.get("email") or ""),
+                    "user_id": int(r.get("user_id") or 0),
+                    "attempts": int(r.get("attempts") or 0),
+                    "expired": float(r.get("expires_at") or 0) < now_ts,
+                    "created_at": _iso(r.get("created_at")),
+                })
+            return {"registrations": regs, "logins": logins}
+
+
+def admin_delete_pending_registration(email: str) -> bool:
+    ensure_schema()
+    norm = (email or "").strip().lower()
+    if not norm:
+        return False
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM pending_registrations WHERE LOWER(email) = %s", (norm,))
+            deleted = cur.rowcount > 0
+        conn.commit()
+    return deleted
+
+
+def admin_clear_rate_limits() -> int:
+    ensure_schema()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM rate_limits")
+            n = cur.rowcount
+        conn.commit()
+    return int(n or 0)
+
+
+def append_app_log(
+    level: str,
+    category: str,
+    message: str,
+    actor: str = "",
+    meta: dict | None = None,
+) -> int | None:
+    global _LOG_WRITE_COUNTER
+    ensure_schema()
+    lvl = str(level or "INFO").strip().upper()[:12]
+    cat = str(category or "system").strip().lower()[:24]
+    msg = str(message or "").strip()[:1000]
+    act = str(actor or "").strip()[:160]
+    m = meta if isinstance(meta, dict) else {}
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO app_logs (level, category, actor, message, meta)
+                VALUES (%s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (lvl, cat, act, msg, Jsonb(m)),
+            )
+            row = cur.fetchone()
+            _LOG_WRITE_COUNTER += 1
+            if _LOG_WRITE_COUNTER % 50 == 0:
+                cur.execute(
+                    """
+                    DELETE FROM app_logs
+                    WHERE id NOT IN (
+                        SELECT id FROM app_logs ORDER BY id DESC LIMIT 2500
+                    )
+                    """
+                )
+        conn.commit()
+        return int(row["id"]) if row else None
+
+
+def list_app_logs(
+    limit: int = 100,
+    after_id: int | None = None,
+    level: str = "",
+    category: str = "",
+    search: str = "",
+) -> list[dict]:
+    ensure_schema()
+    lim = max(1, min(int(limit or 100), 300))
+    where_parts = ["1=1"]
+    params: list[Any] = []
+    if after_id is not None and int(after_id) > 0:
+        where_parts.append("id > %s")
+        params.append(int(after_id))
+    lvl = (level or "").strip().upper()
+    if lvl and lvl != "ALL":
+        where_parts.append("level = %s")
+        params.append(lvl)
+    cat = (category or "").strip().lower()
+    if cat and cat != "all":
+        where_parts.append("category = %s")
+        params.append(cat)
+    q = (search or "").strip().lower()
+    if q:
+        like = f"%{q}%"
+        where_parts.append("(LOWER(message) LIKE %s OR LOWER(actor) LIKE %s OR LOWER(category) LIKE %s)")
+        params.extend([like, like, like])
+    params.append(lim)
+    order_dir = "ASC" if (after_id is not None and int(after_id) > 0) else "DESC"
+    sql = f"""
+        SELECT id, created_at, level, category, actor, message, meta
+        FROM app_logs
+        WHERE {' AND '.join(where_parts)}
+        ORDER BY id {order_dir}
+        LIMIT %s
+    """
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            rows = cur.fetchall() or []
+    out = []
+    for r in rows:
+        out.append({
+            "id": int(r["id"]),
+            "created_at": _iso(r.get("created_at")),
+            "level": str(r.get("level") or "INFO"),
+            "category": str(r.get("category") or "system"),
+            "actor": str(r.get("actor") or ""),
+            "message": str(r.get("message") or ""),
+            "meta": r.get("meta") if isinstance(r.get("meta"), dict) else {},
+        })
+    if order_dir == "DESC":
+        out.reverse()
+    return out
+
+
+def clear_app_logs() -> int:
+    ensure_schema()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM app_logs")
+            n = cur.rowcount
+        conn.commit()
+    return int(n or 0)
