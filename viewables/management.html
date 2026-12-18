@@ -390,8 +390,10 @@ textarea{ min-height:110px; max-height:60vh; resize:none; field-sizing:content }
   gap:6px 12px;
   background:var(--card);
   cursor:pointer;
+  contain:layout style paint;
+  content-visibility:auto;
+  contain-intrinsic-size:auto 58px;
   transition:transform .12s ease, opacity .14s ease, background .14s ease;
-  will-change:transform,opacity;
   min-width:0;
 }
 .client-item:hover{ background:color-mix(in srgb, var(--text) 4%, var(--card)) }
@@ -504,8 +506,11 @@ textarea{ min-height:110px; max-height:60vh; resize:none; field-sizing:content }
   border:1px solid var(--border);background:var(--card);border-radius:10px;
   padding:16px 18px;box-shadow:var(--shadow);display:grid;
   grid-template-columns:1fr auto;gap:6px 16px;align-items:center;cursor:pointer;
-  position:relative; will-change: transform;
-  transition:box-shadow .15s ease,border-color .15s ease,background-color .16s ease,opacity .12s ease,transform .12s ease;
+  position:relative;
+  contain:layout style paint;
+  content-visibility:auto;
+  contain-intrinsic-size:auto 82px;
+  transition:border-color .15s ease,background-color .16s ease,opacity .12s ease,transform .12s ease;
 }
 .card > *{ min-width:0; }
 .card:not(.empty-state):hover{background:var(--hover-bg);box-shadow:var(--shadow-strong)}
@@ -2177,7 +2182,6 @@ body.main-chrome.app-scrolled .page-search{margin-bottom:calc(18px - var(--page-
 
   /* ⚠️ NÃO use paint containment aqui: ele CLIPA o FAB no modo não-compacto */
   contain:layout;
-  will-change:top,left,width,transform;
   backface-visibility:hidden;
 }
 
@@ -3222,14 +3226,17 @@ body.main-chrome #bulkPanel{display:none!important}
       revealOnce();
     }
 
-    var ticking=false;
+    var ticking=false, lastScrolled=null;
     function setScrolledFlag(){
       if(ticking) return;
       ticking=true;
       (w.requestAnimationFrame||setTimeout)(function(){
         ticking=false;
-        var y=scroller.scrollTop||0;
-        d.body.classList.toggle('app-scrolled',y>2);
+        var scrolled=(scroller.scrollTop||0)>2;
+        if(scrolled!==lastScrolled){
+          lastScrolled=scrolled;
+          d.body.classList.toggle('app-scrolled',scrolled);
+        }
       },0);
     }
 
@@ -4662,23 +4669,46 @@ const cards = document.getElementById('cards');
     try{ btn.style.left = getContentCenterX() + 'px'; }catch(e){}
   }
 
+  let lastShow = null;
+  let scrollRaf = 0;
   function sync(){
     const show = scroller.scrollTop > THRESHOLD && !anyHintOrBulkActive();
-    btn.classList.toggle('show', show);
-    reposition();
+    if(show !== lastShow){
+      lastShow = show;
+      btn.classList.toggle('show', show);
+    }
   }
-  scroller.addEventListener('scroll', sync, { passive:true });
-  window.addEventListener('resize', reposition);
+  function onScroll(){
+    if(scrollRaf) return;
+    scrollRaf = requestAnimationFrame(()=>{
+      scrollRaf = 0;
+      sync();
+    });
+  }
+  scroller.addEventListener('scroll', onScroll, { passive:true });
+  window.addEventListener('resize', reposition, { passive:true });
   reposition();
   sync();
 
+  let lastSidebarCollapsed = document.body.classList.contains('sidebar-collapsed');
+  let lastBulkOn = document.body.classList.contains('bulk-on');
+  let repoTimer = 0;
   const mo = new MutationObserver(()=>{
-    sync();
-    // sidebar recolhe/expande com transição de largura: reposiciona de novo
-    // no fim da animação para acompanhar a nova largura da lista.
-    setTimeout(reposition, 260);
+    const sc = document.body.classList.contains('sidebar-collapsed');
+    const bo = document.body.classList.contains('bulk-on');
+    if(bo !== lastBulkOn){
+      lastBulkOn = bo;
+      sync();
+    }
+    if(sc !== lastSidebarCollapsed){
+      lastSidebarCollapsed = sc;
+      reposition();
+      clearTimeout(repoTimer);
+      repoTimer = setTimeout(reposition, 260);
+    }
   });
-  hintEls.forEach(el => mo.observe(el, { attributes:true, attributeFilter:['hidden'] }));
+  const moHints = new MutationObserver(()=>{ sync(); });
+  hintEls.forEach(el => moHints.observe(el, { attributes:true, attributeFilter:['hidden'] }));
   mo.observe(document.body, { attributes:true, attributeFilter:['class'] });
 
   // ✅ painel de seleção em massa: mesma centralização sobre a lista
@@ -4686,8 +4716,18 @@ const cards = document.getElementById('cards');
   if(bulkPanelEl){
     const repositionBulk = ()=>{ try{ bulkPanelEl.style.left = getContentCenterX() + 'px'; }catch(e){} };
     repositionBulk();
-    window.addEventListener('resize', repositionBulk);
-    const moBulk = new MutationObserver(()=>{ repositionBulk(); setTimeout(repositionBulk, 260); });
+    window.addEventListener('resize', repositionBulk, { passive:true });
+    let lastBulkSide = document.body.classList.contains('sidebar-collapsed');
+    let bulkTimer = 0;
+    const moBulk = new MutationObserver(()=>{
+      const sc = document.body.classList.contains('sidebar-collapsed');
+      if(sc !== lastBulkSide){
+        lastBulkSide = sc;
+        repositionBulk();
+        clearTimeout(bulkTimer);
+        bulkTimer = setTimeout(repositionBulk, 260);
+      }
+    });
     moBulk.observe(document.body, { attributes:true, attributeFilter:['class'] });
   }
 

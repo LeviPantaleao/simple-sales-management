@@ -1624,7 +1624,12 @@
         },{capture:true});
       });
 
+      var saveTimer=0;
       function save(){ try{ sessionStorage.setItem(KEY_SCROLL,String(scroller.scrollTop||0)); }catch(e){} }
+      function saveDebounced(){
+        if(saveTimer) clearTimeout(saveTimer);
+        saveTimer=setTimeout(function(){ saveTimer=0; save(); }, 180);
+      }
 
       function restore(){
         var keep=false, force=false;
@@ -1644,7 +1649,7 @@
       }
 
       try{ sessionStorage.setItem(KEY_URL,location.href); }catch(e){}
-      scroller.addEventListener('scroll',save,{passive:true});
+      scroller.addEventListener('scroll',saveDebounced,{passive:true});
       w.addEventListener('pagehide',save);
       d.addEventListener('visibilitychange',function(){ if(d.visibilityState==='hidden') save(); },{passive:true});
 
